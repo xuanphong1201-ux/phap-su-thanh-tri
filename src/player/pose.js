@@ -24,7 +24,7 @@ export function poseGesture(action,s=1){
     return {...pose(curls,.305,.68-.014*kick,.42,.12+.11*kick,.65),pinch:contact}
   }
   if((stage&&stage!=='drawing'||i===13)&&t<.13)return pose(open,.25,.6)
-  const forms={6:[.45,.54,.56,.54,.52],7:[.9,0,0,0,1],9:[0,1,1,1,0]}
+  const forms={6:[.8,0,0,1,1],7:[.9,0,0,0,1],9:[0,1,1,1,0]}
   if(forms[i]){
     if(stage)return pose(forms[i],.22,.58,.12,.06,.22)
     if(t<.48)return pose(open,.2,.5+.15*ease(t/.48),.24,-.75,.25)

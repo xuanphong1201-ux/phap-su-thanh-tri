@@ -85,11 +85,16 @@ function combos(state,h,s,events,fists,locked){
       if(s.width<Math.min(.48,state.width*.65))return finish('end')
       return
     }
+    // Spear: squeeze the raised fingers shut to throw; an open palm calls it off.
+    if(i===6){
+      if(fist)return finish('end')
+      if(s.open)return finish('cancel')
+    }
     if(i===10&&fists>1)return finish('cancel')
-    const holding=({6:h.claw,7:h.together,9:h.call,10:fist,14:h.cross})[i]
+    const holding=({6:h.spear,7:h.together,9:h.call,10:fist,14:h.cross})[i]
     if(holding)state.seen=t
     if(t-state.seen>350)return finish('cancel')
-    if(holding&&(i===6||i===14)&&state.history.some(old=>old.t>=state.armedAt&&t-old.t<=260&&old.span>0&&s.span>old.span*1.23))return finish('end')
+    if(holding&&i===14&&state.history.some(old=>old.t>=state.armedAt&&t-old.t<=260&&old.span>0&&s.span>old.span*1.23))return finish('end')
     if(s.open)return finish(i===14?'cancel':'end')
     return
   }
@@ -102,7 +107,7 @@ function combos(state,h,s,events,fists,locked){
   }
   if(t-state.palmAt>2000){state.candidate=null;return}
   h.combo={ready:true}
-  const next=s.open?0:h.fox?13:h.cross?14:h.call?9:h.pinky?12:h.pinched?11:h.claw?6:h.together?7:fist&&fists===1?10:0
+  const next=s.open?0:h.fox?13:h.cross?14:h.call?9:h.pinky?12:h.pinched?11:h.spear?6:h.together?7:fist&&fists===1?10:0
   if(next!==state.candidate){state.candidate=next;state.since=t}
   if(!next)return
   const delay=({10:300,13:240,14:180,11:50,12:60})[next]||150

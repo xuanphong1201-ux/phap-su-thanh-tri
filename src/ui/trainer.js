@@ -13,7 +13,7 @@ const drills=[
   {name:'Thiên thạch',how:'Hai tay xòe, chụm lại gần nhau',pose:4},
   {name:'Đạn Búng',how:'Ép trỏ vào ngón cái rồi búng ra',event:5},
   ...spells.slice(6).map((s,j)=>({name:s.name,event:j+6,how:[
-    'Xòe → móng vuốt → giữ → xòe hoặc đẩy','Xòe → ba ngón sát nhau → giữ → xòe','Xòe hai tay → vỗ',
+    'Xòe → trỏ + giữa, giữ → nắm tay để phóng','Xòe → ba ngón sát nhau → giữ → xòe','Xòe hai tay → vỗ',
     'Xòe → cái và út → giữ → xòe','Xòe → nắm 0,3 giây → xòe','Xòe → chụm cái và trỏ → vẽ → nắm',
     'Xòe → chỉ duỗi út → nắm','Xòe → dấu đầu sói → xoay ngang','Xòe → bắt chéo trỏ và giữa → đẩy'
   ][j]}))

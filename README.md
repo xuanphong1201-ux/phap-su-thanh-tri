@@ -56,7 +56,7 @@ Chạy `npm test` để kiểm tra đường dẫn mô-đun, máy chủ, cử ch
 
 | Phép | Sau khi xòe tay | Bàn phím và chuột |
 |---|---|---|
-| Thương Lửa Thần | Co nửa các ngón như móng vuốt, giữ rồi xòe hoặc đẩy tới | Giữ 5, thả |
+| Thương Lửa Thần | Xòe 5 ngón → giơ ngón trỏ và ngón giữa, giữ để gồng → nắm tay để phóng | Giữ 5, thả |
 | Bão Băng | Giơ sát nhau ba ngón trỏ, giữa và áp út, giữ rồi xòe | Giữ 6, thả |
 | Sóng Âm | Xòe cả hai tay rồi vỗ nhanh | 7 |
 | Thánh Quang | Duỗi riêng ngón cái và út như gọi điện, giữ rồi xòe, di tay quét tia | Giữ Q, thả và di chuột |

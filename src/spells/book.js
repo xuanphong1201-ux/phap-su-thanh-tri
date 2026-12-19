@@ -7,7 +7,7 @@ export const spells=[
   {name:'Đạn Búng',cost:2,cd:.25,light:0x42ffd3,core:0xd9fffa,color:'#67ffde',icon:'flick',
     hint:'Búng tay · Chạm đầu ngón trỏ hoặc ngón giữa vào ngón cái rồi bật thẳng thật nhanh để bắn đạn.'},
   {name:'Thương Lửa Thần',cost:30,cd:5,light:0xff5012,core:0xfff3ad,color:'#ff8852',icon:'spear',unlock:'spear',
-    hint:'Xòe → co nửa các ngón như móng vuốt → giữ rồi xòe hoặc đẩy tới. Thương xuyên quái và nổ cuối đường.',price:90,upgrade:'Tăng sát thương xuyên và bán kính nổ',charge:2.5},
+    hint:'Xòe 5 ngón → giơ ngón trỏ và ngón giữa, giữ để gồng → gập lại (nắm tay) để phóng. Xòe lại để hủy. Thương xuyên quái và nổ cuối đường.',price:90,upgrade:'Tăng sát thương xuyên và bán kính nổ',charge:2.5},
   {name:'Bão Băng',cost:44,cd:9,light:0x39caff,core:0xedffff,color:'#84eeff',icon:'storm',unlock:'storm',
     hint:'Xòe → giơ sát nhau ba ngón trỏ, giữa, áp út → giữ rồi xòe. Bão gây sát thương liên tục, tích đầy sẽ đóng băng quái.',price:125,upgrade:'Bão rộng hơn và gây thêm sát thương',charge:2.5},
   {name:'Sóng Âm',cost:34,cd:12,light:0xffb62e,core:0xfff4bb,color:'#ffd279',icon:'echo',unlock:'echo',
