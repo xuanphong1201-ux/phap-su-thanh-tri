@@ -1,3 +1,4 @@
+import {handUI} from '../input/picker.js'
 import {spells} from '../spells/book.js'
 import {drawLandmarks,getCalibration,setCalibration,getReach,setReach} from '../input/gestures.js'
 
@@ -12,16 +13,23 @@ const drills=[
   {name:'Xòe tay',how:'Duỗi thẳng 5 ngón',pose:-2},
   {name:'Thiên thạch',how:'Hai tay xòe, chụm lại gần nhau',pose:4},
   {name:'Đạn Búng',how:'Ép trỏ vào ngón cái rồi búng ra',event:5},
+  {name:'Đẩy yêu tinh',how:'Xòe một tay rồi đẩy nhanh về camera · F / chuột phải',event:-3},
+  {name:'Cuồng Nộ',how:'Giơ cao hai bàn tay xòe xa nhau 0,5 giây · R',raised:true},
+  {name:'Nhặt đồ',how:'Chỉ vào vòng tròn giữa hình 0,22 giây · E',hold:220},
+  {name:'Đặt phòng thủ',how:'Chỉ vào vòng tròn 0,6 giây hoặc chụm trỏ và cái · Tab, Enter',hold:600},
+  {name:'Chọn thẻ',how:'Chỉ vào vòng tròn 0,6 giây hoặc chụm trỏ và cái',hold:600},
+  {name:'Đổi thẻ',how:'Nắm tay 0,85 giây',hold:850},
   ...spells.slice(6).map((s,j)=>({name:s.name,event:j+6,how:[
     'Xòe → trỏ + giữa, giữ → nắm tay để phóng','Xòe → ba ngón sát nhau → giữ → xòe','Xòe hai tay → vỗ',
     'Xòe → cái và út → giữ → xòe','Xòe → nắm 0,3 giây → xòe','Xòe → chụm cái và trỏ → vẽ → nắm',
     'Xòe → chỉ duỗi út → nắm','Xòe → dấu đầu sói → xoay ngang','Xòe → bắt chéo trỏ và giữa → đẩy'
-  ][j]}))
+  ][j]||s.hint}))
 ]
 const actionNames={cast:'ra chiêu',arm:'sẵn sàng',start:'bắt đầu',move:null,end:'tung',cancel:'hủy',bite:'cắn'}
 
 export function openTrainer(read,{onPlay,onBack}){
   const root=document.getElementById('trainer')
+  const controls=handUI()
   root.hidden=false
   root.innerHTML=`
     <div class="tr-main">
@@ -50,7 +58,13 @@ export function openTrainer(read,{onPlay,onBack}){
   let target=0,log=[],calib=null,raf=0,closed=false,successAt=-Infinity
   $('.tr-drills').innerHTML=drills.map((d,i)=>`<button data-drill="${i}"><b>${d.name}</b><small>${d.how}</small></button>`).join('')
   const drillButtons=[...root.querySelectorAll('[data-drill]')]
+  let startHold=null,lastSample,holdSide
+  const ring=document.createElement('div')
+  ring.className='practiceRing'
+  $('.tr-view').append(ring)
   function paintDrills(){
+    startHold=null
+    ring.hidden=!drills[target].hold||drills[target].hold===850
     drillButtons.forEach((b,i)=>{b.classList.toggle('on',i===target);b.classList.toggle('done',done.has(i))})
     $('.tr-tip').textContent='Bài tập: '+drills[target].name+' · '+drills[target].how
   }
@@ -69,7 +83,7 @@ export function openTrainer(read,{onPlay,onBack}){
     if(act==='play'){close();onPlay()}
     paintCalib()
   }
-  function close(){closed=true;cancelAnimationFrame(raf);root.hidden=true;root.innerHTML='';root.onclick=null}
+  function close(){document.getElementById('handDot').hidden=true;closed=true;cancelAnimationFrame(raf);root.hidden=true;root.innerHTML='';root.onclick=null}
   // Average the raw curls of the visible hand over ~2 seconds.
   function stepCalib(now,hand){
     if(!calib)return
@@ -94,6 +108,8 @@ export function openTrainer(read,{onPlay,onBack}){
     raf=requestAnimationFrame(frame)
     let sign
     try{sign=read(now)}catch(err){$('.tr-gesture').textContent='Lỗi camera: '+err.message;return}
+    if(!calib)controls(sign,{mode:'trainer'},root)
+    if(closed)return
     const video=read.video
     const w=video.videoWidth||640,h=video.videoHeight||480
     if(canvas.width!==w){canvas.width=w;canvas.height=h;overlay.width=w;overlay.height=h}
@@ -118,13 +134,22 @@ export function openTrainer(read,{onPlay,onBack}){
       (sign.hands.length===2?'2 tay · ':'')+(name||'Chưa rõ cử chỉ')+(sign.progress>0&&sign.progress<1?' '+Math.round(sign.progress*100)+'%':'')
     for(const e of sign.events||[]){
       const verb=actionNames[e.action]
-      if(verb)log.unshift(spells[e.i].name+' · '+verb)
+      if(verb)log.unshift((spells[e.i]?.name||'Đẩy yêu tinh')+' · '+verb)
       const d=drills[target]
       if(d.event===e.i&&['end','cast'].includes(e.action))successAt=now
     }
     log=log.slice(0,6)
     $('.tr-log').innerHTML=log.length?'<b>Vừa nhận:</b><br>'+log.join('<br>'):'<b>Vừa nhận:</b><br>(chưa có)'
     const d=drills[target]
+    if(d.raised&&sign.raised)successAt=now
+    if(d.hold){
+      const valid=d.hold===850?hand?.id===3&&!hand.pinched:hand?.id===0&&!hand.pinched&&Math.hypot(hand.aimX-.5,hand.aimY-.5)<.1
+      if(sign.time-lastSample>250||holdSide!==hand?.side)startHold=null
+      if(d.hold===600&&hand?.pinched&&startHold!=null&&sign.time-startHold>=60)successAt=now
+      startHold=valid?startHold??sign.time:null
+      holdSide=hand?.side;lastSample=sign.time
+      if(valid&&sign.time-startHold>=d.hold)successAt=now
+    }
     if(d.pose!==undefined&&(sign.id===d.pose&&(sign.progress>=1||d.pose===-2)))successAt=now
     const ok=now-successAt<700
     root.classList.toggle('success',ok)

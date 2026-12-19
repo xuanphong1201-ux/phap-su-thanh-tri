@@ -135,7 +135,17 @@ function clap({h:a,state:left,s:{t}},{h:b,state:right},aspect){
   })
 }
 
-export function createMotionTracker(){
+export function pushed(history,s){
+  if(!s.open||s.span<.09)return false
+  for(let j=history.length-1;j>=0;j--){
+    const p=history[j],dt=s.t-p.t
+    if(!p.open||dt>260)break
+    if(dt>=70&&p.span>.055&&s.span>p.span*1.26&&Math.hypot(s.x-p.x,s.y-p.y)<.15)return true
+  }
+  return false
+}
+export function createMotionTracker(enabled=()=>false){
+  let pairAt=-Infinity,candidate=0,since=0,release=false
   const states=new Map()
   let lockUntil=-Infinity
   return (hands,points,world,t,aspect)=>{
@@ -145,8 +155,18 @@ export function createMotionTracker(){
       if(t-last.t<=250&&hands.some(h=>h.side===side))continue
       if(state.armed)events.push(event(state.armed,'cancel',last))
       states.delete(side)
+      pairAt=-Infinity;candidate=0
     }
     const fists=hands.filter(h=>h.id===3).length
+    const fist=hands.find(h=>h.id===3),other=hands.find(h=>h!==fist)
+    if(hands.length===2&&hands.every(h=>h.id===-2)&&Math.abs(hands[0].x-hands[1].x)>.34){
+      if(t>=lockUntil&&hands.every(h=>t-states.get(h.side)?.palmAt<250))pairAt=t
+      release=false
+    }
+    const pair=fist&&other&&other.id>=0&&other.id<=2?15+other.id+(fist.side===1?3:0):0
+    const fusion=pair&&enabled(pair)&&t-pairAt<=2000&&t>=lockUntil?pair:0
+    if(candidate!==fusion){candidate=fusion;since=t}
+    if(!pair)release=false
     const frames=hands.map((h,i)=>{
       if(!states.has(h.side))states.set(h.side,{
         history:[],pressed:[],palmAt:-Infinity,
@@ -154,14 +174,31 @@ export function createMotionTracker(){
       const state=states.get(h.side)
       const s=sample(h,points[i],world?.[i],t,aspect)
       contacts(state,h,s,events)
-      combos(state,h,s,events,fists,t<lockUntil)
+      if(hands.length===1&&!state.armed&&t>=(state.shoveUntil||0)&&pushed(state.history,s)){
+        events.push(event(-3,'cast',h))
+        state.shoveUntil=t+700
+      }
+      if(!fusion&&!release)combos(state,h,s,events,fists,t<lockUntil)
+      else if(state.armed){
+        events.push(event(state.armed,'cancel',h))
+        state.armed=0
+      }
       return {h,state,s}
     })
+    if(fusion||release){
+      for(const h of hands)h.fusing=true
+      if(fusion)other.combo={i:fusion,progress:unit((t-since)/200)}
+      if(fusion&&t-since>=200){
+        events.push(event(fusion,'cast',other))
+        pairAt=-Infinity;release=true
+      }
+    }
     const [a,b]=frames
     if(a?.s.open&&b?.s.open&&frames.every(f=>t-f.state.palmAt<=2000)&&t>=lockUntil&&clap(a,b,aspect)){
       events.push(event(8,'cast',{side:0,x:(a.h.x+b.h.x)/2,y:(a.h.y+b.h.y)/2}))
     }
     if(events.some(e=>e.i>=6&&['end','cast'].includes(e.action))){
+      pairAt=-Infinity
       lockUntil=t+420
       for(const {state,h,s} of frames){
         if(state.armed)events.push(event(state.armed,'cancel',h))

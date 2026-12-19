@@ -34,3 +34,20 @@ export const spells=[
 
 export const maxRank=4
 export const training=spells.filter(s=>s.price).map(s=>[s.unlock,s.name,s.upgrade,s.price])
+
+export const fusions=[
+  [0,2,'Lôi Hỏa Long','Z',0xff5722,'Rồng sét đốt cả đường'],
+  [1,12,'Băng Sơn Giáng','X',0x71eaff,'Núi băng đè bẹp và đóng băng'],
+  [6,9,'Thần Thương Ánh Sáng','C',0xffd649,'Mưa thương xuyên giáp'],
+  [13,1,'Sói Băng','V',0x449fff,'Đàn sói cắn và đóng băng'],
+  [4,12,'Hố Đen','B',0x974fff,'Hút quái vào tâm rồi nghiền nát'],
+  [8,10,'Trống Trời','N',0xdb93ff,'Sóng sét làm choáng diện rộng']
+].map(([a,b,name,key,light,effect],j)=>{
+  const pose=['trỏ','chữ V','ba ngón tách'][j%3]
+  const hint='Xòe hai tay cách xa nhau → nắm tay '+(j<3?'trái':'phải')+', tay kia giơ '+pose+' trong 0,2 giây. '+effect+'.'
+  const spell={name,key,light,color:'#'+light.toString(16).padStart(6,'0'),core:0xfffaff,icon:spells[b].icon,hint,cost:48,cd:9,unlock:'merge'+j,pair:[a,b]}
+  spells.push(spell)
+  return spell
+})
+export const consumed=(p,i)=>fusions.some(s=>p[s.unlock]&&s.pair.includes(i))
+export const rankOf=(p,i)=>consumed(p,i)?0:spells[i].unlock?p[spells[i].unlock]||0:p['rank'+i]||1

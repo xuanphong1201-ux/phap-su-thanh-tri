@@ -7,10 +7,6 @@ export const upgrades=[
   ['wall','Gia cố cổng','+60 máu tối đa và hiện tại',45],
   ['haste','Thi triển nhanh','Giảm 8% hồi chiêu',55],
   ['repair','Sửa cổng','Hồi 100 máu',25],
-  ['ice','Học Băng tiễn','Bắn quạt, làm chậm',55],
-  ['bolt','Học Sét liên hoàn','Đánh lan đến 6 mục tiêu',110],
-  ['meteor','Học Thiên thạch','Nổ diện rộng',220],
-  ...training
 ]
 const ranked=new Set(training.map(item=>item[0]))
 const key='thanh-tri-v1'
@@ -27,13 +23,14 @@ export function save(p){
   try{localStorage.setItem(key,JSON.stringify(p));return true}catch{return false}
 }
 export const maxHP=p=>300+60*p.wall
-export const maxMana=p=>100+25*p.capacity
+export const maxMana=p=>Math.round((100+25*p.capacity)*(p.bonusMana?1.05:1))
 export function price(p,[id,,,base]){
   if(id==='repair')return base
-  const limit=ranked.has(id)?maxRank:['ice','bolt','meteor'].includes(id)?1:id==='haste'?7:12
+  const limit=id==='haste'?7:12
   return p[id]>=limit?Infinity:base+25*p[id]
 }
 export function buy(game,item){
+  if(!upgrades.includes(item))return false
   const {p}=game,cost=price(p,item),id=item[0]
   if(cost>p.gold || (id==='repair'&&game.hp>=maxHP(p)))return false
   p.gold-=cost
@@ -45,7 +42,7 @@ export function buy(game,item){
 }
 
 // A broken gate ends the run: gold, upgrades and learned spells are wiped.
-// Only the best wave ever reached survives, as a record to beat.
+// The wave record and achievement journal live outside the run save.
 export function fresh(){
   const p={gold:0,power:0,regen:0,capacity:0,wall:0,haste:0,ice:0,bolt:0,meteor:0}
   for(const id of ranked)p[id]=0

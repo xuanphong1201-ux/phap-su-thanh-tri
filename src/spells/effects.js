@@ -14,7 +14,7 @@ export function effects(g,r){
     ctx.fillStyle=grad;ctx.fillRect(u-radius,v-radius,2*radius,2*radius)
   }
   g.burst=(x,y,z,color,n)=>{
-    for(let i=0;i<n;i++)g.effects.push({kind:'dust',x,y,z,color,life:.35+Math.random()*.5,
+    for(let i=0;i<n&&g.effects.length<400;i++)g.effects.push({kind:'dust',x,y,z,color,life:.35+Math.random()*.5,
       vx:12*Math.random()-6,vy:Math.random()*9,vz:Math.random()*10-5})
   }
   function tick(dt){

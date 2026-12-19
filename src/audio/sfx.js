@@ -150,12 +150,14 @@ const pan=x=>clamp((x||0)/14,-1,1)
 
 export function cast(i,x){if(ctx&&spells[i])spells[i](ctx.currentTime,pan(x))}
 export function impact(i,x,end){if(ctx&&impacts[i]&&(i!==14||end))impacts[i](ctx.currentTime,pan(x))}
-export function hit(x,dmg=40){
+export function hit(x,dmg=40,type){
   if(!ctx)return
   const t=ctx.currentTime
   if(t-lastHit<.04)return
   lastHit=t
   const w=clamp(dmg/120,.35,1.4),p=pan(x)
+  if(type==='guard')tone('triangle',rand(1200,1600),530,.2,{pan:p,peak:.2})
+  if(type==='orc'||type==='troll')tone('sawtooth',100,38,.17,{pan:p,peak:.16})
   tone('sine',rand(170,230),45,.1+.08*w,{t,peak:.55*w,pan:p,a:.001})
   noise(.09,{t,peak:.5*w,pan:p,type:'lowpass',f0:2600,f1:350})
   noise(.015,{t,peak:.35*w,pan:p,type:'highpass',f0:3500})
@@ -170,6 +172,8 @@ export function kill(x,type){
   if(type==='bat'||type==='monarch')return tone('sawtooth',type==='bat'?1800:800,130,.43,{t,pan:p,peak:.15})
   if(type==='troll')return growl(t,p,1.2)
   if(type==='boss'){squawk(t,p,1.4);boom(t+.2,p,2.2);return}
+  if(type==='orc')return growl(t,p,.43)
+  if(type==='archer')return tone('triangle',920,60,.52,{pan:p})
   thump(t,p,.9)
   tone('sine',rand(900,1300),rand(180,260),.4,{t,peak:.25,pan:p,a:.01})
   noise(.05,{t:t+.38,peak:.6,pan:p,f0:2500,q:.7});tone('sine',600,200,.08,{t:t+.38,peak:.4,pan:p})
@@ -185,6 +189,21 @@ function squawk(t,p,len=.6){
 }
 export function boss(type){if(ctx)type==='boss'?squawk(ctx.currentTime,0,1.1):growl(ctx.currentTime,0,1)}
 export function hurt(){if(!ctx)return;const t=ctx.currentTime;boom(t,0,.6);noise(.2,{t,peak:.5,f0:400,f1:150,q:3})}
+export function pickup(){if(ctx)coin(ctx.currentTime)}
+export function punch(){
+  if(!ctx)return
+  const t=ctx.currentTime
+  thump(t,0)
+  tone('triangle',350,830,.21,{t,peak:.45})
+  tone('sawtooth',620,1240,.18,{t:t+.08,peak:.11})
+}
+export function beat(fast){
+  if(!ctx)return
+  const t=ctx.currentTime
+  tone('sine',fast?170:105,37,.26,{t,peak:.85})
+  if(fast)noise(.09,{t:t+.14,f0:2900,peak:.22})
+  else tone('sine',88,40,.22,{t:t+.19,peak:.58})
+}
 export function waveStart(){
   if(!ctx)return
   const t=ctx.currentTime
@@ -223,10 +242,10 @@ export function channel(i){
 }
 
 // Ambient bed: wind through the valley and the odd bird.
-export function startAmbient(){
+export function startAmbient(map=0){
   if(!ctx||ambient)return
   const s=ctx.createBufferSource();s.buffer=noiseBuf;s.loop=true
-  const f=ctx.createBiquadFilter();f.type='bandpass';f.frequency.value=420;f.Q.value=.6
+  const f=ctx.createBiquadFilter();f.type='bandpass';f.frequency.value=[420,930,1750,320,115][map];f.Q.value=.6
   const g=ctx.createGain();g.gain.value=.08
   const lfo=ctx.createOscillator(),depth=ctx.createGain();lfo.frequency.value=.11;depth.gain.value=.05
   lfo.connect(depth);depth.connect(g.gain)
@@ -234,9 +253,18 @@ export function startAmbient(){
   s.start();lfo.start()
   const birds=setInterval(()=>{
     if(Math.random()<.55)return
-    const t=ctx.currentTime,p=rand(-.9,.9),n=2+Math.floor(rand(0,4)),base=rand(2600,3800)
+    const t=ctx.currentTime,p=rand(-.9,.9),n=2+Math.floor(rand(0,4)),base=[rand(2600,3800),630,1530,215,78][map]
+    if(map===4||map===1){noise(1.3,{t,pan:p,f0:base,f1:base/2,peak:.12,dest:amb});return}
     for(let k=0;k<n;k++)tone('sine',base,base*rand(1.15,1.4),.07,{t:t+k*.11,peak:.035,pan:p,dest:amb})
   },1800)
   ambient={stop(){clearInterval(birds);s.stop();lfo.stop()}}
 }
 export function stopAmbient(){ambient?.stop();ambient=null}
+
+export function chord(j){
+  if(!ctx)return
+  const root=[110,196,293,147,73,220][j]
+  for(const [n,k] of [1,1.5,2,3].entries()){
+    tone(j%2?'sine':'triangle',root*k,root*k*(j===4?.25:1.5),.68,{t:ctx.currentTime+n*.065,peak:.26})
+  }
+}

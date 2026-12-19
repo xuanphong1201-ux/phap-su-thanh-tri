@@ -34,19 +34,47 @@ Ngắm bằng đầu ngón trỏ, điểm giữa hai đầu ngón chữ V hoặc
 
 Nhấn **P** hoặc **Esc** để tạm dừng hoặc tiếp tục. Chọn **Sổ phép** để xem cách chơi. Chọn **Về trình đơn** để tắt camera hoặc đổi chế độ điều khiển.
 
-## Cửa hàng và lưu tiến trình
+## Lĩnh ngộ và kết hợp phép
 
-Ban đầu bạn có Hỏa cầu, Đạn Búng và Hộ thuẫn. Sau mỗi đợt, dùng vàng để học các phép còn lại, tăng sát thương, hồi ma lực, tăng sức chứa, giảm hồi chiêu, gia cố hoặc sửa cổng. Cổng giữ lượng máu còn lại khi chuyển đợt. Ma lực được nạp đầy.
+Khởi đầu với Hỏa cầu, Đạn Búng và Hộ thuẫn. Hạ 15 quái để Lĩnh ngộ lần đầu, sau đó cần thêm 20, 25, 30… mạng mỗi cấp. Trận đấu dừng để chọn một thẻ. Có năm loại **Học chiêu mới**, **Hiệu ứng chiêu**, **Tăng cấp sát thương** (tối đa 4), **Kết hợp 2 chiêu** và **Bùa**. Ví dụ, Băng tiễn có thể xuyên quái, Thiên Lôi gọi ba tia, Kiếm Ảnh để lại lửa. Lần đổi thẻ đầu mỗi lượt chọn miễn phí, sau đó tốn 30, 60, 90… vàng. Vé đổi miễn phí dùng trước vàng.
 
-Vàng, phép đã học và cấp nâng cấp được lưu tự động vào `localStorage` với khóa `thanh-tri-v1`. Hãy dùng cùng trình duyệt và địa chỉ để giữ tiến trình. Mỗi ván mới bắt đầu từ đợt 1 với cổng đầy máu. Xóa dữ liệu trang sẽ đặt lại tiến trình.
+Khi cả hai phép đạt cấp 2 trở lên, có thể chọn thẻ hợp nhất. Phép mới thay cả hai trên thanh phép và vô hiệu hai phím cũ. **Xòe cả hai tay cách nhau hơn một phần ba khung hình**, chờ nhận diện, rồi trong 2 giây đổi sang thế dưới đây và giữ 0,2 giây. Xòe lại sau mỗi lần dùng. Phòng luyện tay có đủ sáu bài.
+
+| Phím | Phép | Thành phần | Tay trái | Tay phải |
+| --- | --- | --- | --- | --- |
+| Z | Lôi Hỏa Long | Hỏa cầu + Sét liên hoàn | Nắm | Trỏ |
+| X | Băng Sơn Giáng | Băng tiễn + Trọng Lực | Nắm | Chữ V |
+| C | Thần Thương Ánh Sáng | Thương Lửa Thần + Thánh Quang | Nắm | Ba ngón tách |
+| V | Sói Băng | Sói Hồn + Băng tiễn | Trỏ | Nắm |
+| B | Hố Đen | Thiên thạch + Trọng Lực | Chữ V | Nắm |
+| N | Trống Trời | Sóng Âm + Thiên Lôi | Ba ngón tách | Nắm |
+
+## Công thành và dân làng
+
+- Khi thấy thang, đợi yêu tinh ló lên rồi **xòe một bàn tay, đẩy nhanh thẳng về camera**. Có thể dùng **F** hoặc **chuột phải**. Sau khoảng 4 giây, nó tặng bạn một chiếc dép và lấy 35 ma lực. Thử bài Đẩy yêu tinh trong phòng luyện tay.
+- Máy bắn đá có thanh máu riêng, đứng xa ném đá mỗi 5 giây. Phá xe phá cổng trước khi nó kịp húc. Mỗi cú húc thường gây 105 sát thương.
+- Dân làng có dấu xanh. Tự ngắm bỏ qua họ nhưng đạn và vùng nổ vẫn có thể trúng. Mỗi người an toàn thưởng 40 vàng, bắn nhầm mất 25 vàng.
+- Theo dõi mục tiêu phụ dưới thanh Lĩnh ngộ. Đạt mục tiêu nhận 50 vàng ở đợt lẻ hoặc một vé đổi ở đợt chẵn. Giới hạn 30 giây tính từ khi trùm xuất hiện.
+- Mỗi đợt chuyển từ sáng sang trưa, hoàng hôn, đêm rồi lặp lại. Ban đêm đốt đuốc, lửa mạnh thêm 15%. Khi mưa, sét mạnh thêm 20% và lửa giảm 10%. Mưa thời tiết khác với biến cố Mưa Vàng.
+
+## Cửa hàng, chế độ và lưu tiến trình
+
+Vàng dùng để tăng chỉ số, sửa cổng, đổi thẻ và mua công trình. Chọn loại rồi nhấp vào ô hoặc chỉ ngón trỏ ở đó 0,65 giây. Hai ô tường dành cho Nỏ Thần tự bắn và Tháp Băng làm chậm. Hai ô đường dành cho Bẫy Lửa nổ một lần và Bù Nhìn hút đòn đến khi hết máu. Nâng công trình trong cửa hàng đến cấp 3.
+
+- **Chiến dịch** giữ lịch trùm mỗi 5 đợt. **Vô tận** ghi 5 điểm cao nhất trên máy khi thua, mỗi đợt vượt được 1.000 điểm và mỗi mạng 10 điểm.
+- **Đấu Boss** gặp trùm mỗi đợt, có lượt chọn thẻ kèm lựa chọn Bùa giữa hai trận.
+- **Thử thách hằng ngày** dùng ngày UTC khi bắt đầu làm hạt giống. Quái chạy nhanh gấp đôi. Lịch đợt, biến cố, thời tiết và lượt rút thẻ giống nhau khi có cùng lựa chọn. Thưởng Tháp không áp dụng.
+- Mỗi đợt vượt qua và mỗi thành tựu mới cho 1 **Sao Pháp Sư**. Vào **Tháp Pháp Sư** để mua vốn 100 vàng (3 sao), thêm 5% ma lực (4), một phép khởi đầu có thể đổi miễn phí sau khi mua (6), hoặc lựa chọn thứ tư (9).
+- **Chơi tiếp** ở trình đơn bắt đầu lại đợt đã lưu, giữ tài nguyên, phép, bùa, công trình, nộ, mục tiêu và biến cố. Khi tạm dừng, Chơi tiếp trở lại đúng khoảnh khắc đó. Qua cửa hàng, cổng giữ máu còn lại và ma lực đầy. Đóng trang khi mua sắm sẽ tiếp tục từ đợt kế. Ván mới cần xác nhận nếu còn lượt lưu.
+- Dữ liệu nằm trong localStorage của cùng trình duyệt và địa chỉ. Khóa thanh-tri-run-2 chứa lượt chơi, thanh-tri-tower chứa sao, điểm và đặc quyền. Vỡ cổng xóa lượt chơi, vẫn giữ Tháp, thành tựu, kỷ lục và thiết lập.
 
 ## Hiệu năng và kiểm thử
 
 Cảnh dùng `InstancedMesh`, tái sử dụng quái, đạn và hạt hiệu ứng, giới hạn số nhóm đổ bóng. Tỉ lệ điểm ảnh tối đa là 1,5 và tự giảm khi tốc độ khung hình thấp. Mục tiêu là 60 khung hình/giây. Bộ nhận diện tay chạy trong Web Worker, tối đa 30 lần/giây và chỉ xử lý một khung hình mỗi lần.
 
-Chạy `npm test` để kiểm tra đường dẫn mô-đun, máy chủ, cử chỉ mô phỏng, hồi chiêu, sát thương, lưu tiến trình và một ván bằng bàn phím qua đợt 5 với cửa hàng. Các bài kiểm thử tự động không cần camera, mạng hay GPU.
+Chạy `npm test` để kiểm tra đường dẫn mô-đun, máy chủ, cử chỉ mô phỏng, hồi chiêu, sát thương, lưu tiến trình bùa, chuỗi hạ quái, kết hợp nguyên tố, biến cố, thành tựu và một ván bằng bàn phím qua đợt 5, mất cổng rồi chơi lại. Các bài kiểm thử tự động không cần camera, mạng hay GPU.
 
-Để kiểm tra trực tiếp, mở game khi có mạng, xem hai tay trên tường thành rồi thử **Chơi bằng bàn phím**. Giữ **1**, dùng **4** để hồi ma lực, mua phép sau mỗi đợt và kiểm tra thanh máu Gà Trùm ở đợt 5. Sau đó thử **Bật camera**, giơ riêng từng tay, gập từng ngón và so sánh với hình xem trước. Hai bàn tay chữ V không kích hoạt Thiên thạch.
+Để kiểm tra trực tiếp, mở game khi có mạng, xem hai tay trên tường thành rồi thử **Chơi bằng bàn phím**. Giữ **1**, dùng **4** để hồi ma lực, chọn thẻ khi đầy Lĩnh ngộ và kiểm tra thanh máu Gà Trùm ở đợt 5. Sau đó thử **Bật camera**, giơ riêng từng tay, gập từng ngón và so sánh với hình xem trước. Hai bàn tay chữ V không kích hoạt Thiên thạch.
 
 ## Cử chỉ và phép nâng cao
 
@@ -68,7 +96,7 @@ Chạy `npm test` để kiểm tra đường dẫn mô-đun, máy chủ, cử ch
 
 Thương Lửa Thần, Bão Băng và Thánh Quang tích tối đa 2,5 giây. Theo dõi vòng sáng trên tay và cao độ âm thanh. Thương xuyên địch rồi nổ, bão làm chậm và đóng băng khi tích đầy, tia sáng đi theo tâm ngắm. Mỗi phép nâng cao có 4 cấp. Nhấn **M** để tắt hoặc bật âm thanh.
 
-Để thử nhanh, mở [liên kết mở khóa](http://127.0.0.1:5173/?mokhoa). Liên kết lưu mọi phép ở cấp 1 trở lên và nâng vàng lên ít nhất 5.000. Dữ liệu cũ chỉ giữ các phép còn trong Sổ phép.
+Để thử nhanh, mở [liên kết mở khóa](http://127.0.0.1:5173/?mokhoa). Liên kết mở mọi phép gốc cho ván mới ở cấp 1 trở lên và nâng vàng lên ít nhất 5.000. Dữ liệu cũ chỉ giữ các phép còn trong Sổ phép.
 
 ## Luyện tay & hiệu chỉnh
 
@@ -83,4 +111,34 @@ Mặc định bật: chiêu tự khóa vào quái gần chỗ tay/chuột chỉ 
 
 ## Thua cuộc
 
-Cổng thành vỡ là mất hết: vàng, nâng cấp và chiêu đã học trở về 0, chơi lại từ đợt 1. Game chỉ giữ lại kỷ lục số đợt cao nhất.
+Cổng thành vỡ là mất hết: vàng, nâng cấp và chiêu đã học trở về 0, chơi lại từ đợt 1. Kỷ lục số đợt đã vượt, thành tựu, hiệu chỉnh tay và tùy chọn cá nhân vẫn còn. Bảng cuối ván ghi số đợt qua, quái đã hạ, chuỗi cao nhất, phép dùng nhiều nhất, sát thương thực, vàng kiếm được và số bùa.
+
+## Bùa, chiến lợi phẩm và Cuồng Nộ
+
+Bùa xuất hiện cùng những thẻ Lĩnh ngộ khác. Có 25 bùa thuộc ba độ hiếm **Thường**, **Hiếm**, **Huyền thoại**. Tay to, Thu phí và Suối nguồn cộng dồn. Rê chuột lên biểu tượng dưới thanh Cuồng Nộ để đọc tác dụng. Bùa, nộ và thống kê chỉ thuộc ván hiện tại, mất khi thua hoặc bắt đầu ván mới.
+
+- Quái có thể rơi tiền, ngọc hồi 25 ma lực hoặc rương chứa bùa miễn phí hay 150 vàng. Chỉ tay hoặc rê chuột trên đồ trong 0,22 giây. Sau 4 giây hoặc khi qua đợt, đồ tự về túi.
+- Hạ quái cách nhau tối đa 2 giây để nối chuỗi. Cứ 3 mạng tăng hệ số vàng thêm 0,5, tối đa ×3 ở mạng thứ 12. Nghe âm báo và xem lời bình khi chạm mốc.
+- Mỗi mạng nạp 10% nộ ngoài lúc đang Cuồng Nộ. Khi đầy, nhấn **R** hoặc **giơ hai bàn tay xòe ở phần trên khung hình, cách xa nhau hơn một phần ba chiều ngang, giữ nửa giây**. Đưa hai tay gần nhau vẫn là Thiên thạch. Cuồng Nộ kéo dài 8 giây, miễn ma lực, giảm một nửa hồi chiêu còn lại và hồi chiêu mới. Vẫn cần xòe tay để mở phép nâng cao.
+- Trình đơn **Thành tựu** theo dõi 19 thử thách. Tiến độ lưu ở `thanh-tri-medals`, tách khỏi kỷ lục `thanh-tri-best` và dữ liệu ván.
+
+## Kết hợp nguyên tố
+
+| Kết hợp | Tác dụng |
+| --- | --- |
+| Hơi Nước Nổ | Dùng Hỏa cầu, Thương Lửa Thần hoặc Thiên thạch lên quái đóng băng bằng Bão Băng tích đầy hoặc bùa Tủ đông để nổ lan. Làm chậm đơn thuần chưa đủ. |
+| Điện Giật Tập Thể | Sét liên hoàn chạm quái trên sông hoặc đang đóng băng sẽ lan gấp đôi số mục tiêu và gây choáng 2 giây. Thiên Lôi cũng gây choáng khi đánh trúng những mục tiêu này. |
+| Ép Thành Bánh | Trong 4 giây sau Trọng Lực, Thiên thạch gây sát thương gấp đôi lên quái bị ép. |
+| Gió Thổi Lửa Bùng | Dùng lửa trong 4 giây sau luồng gió từ Sóng Âm để tăng 75% sát thương và nổ lan. |
+
+## Biến cố và trùm
+
+Từ đợt 3, mỗi đợt có 35% cơ hội gặp một trong năm biến cố.
+
+- **Trăng Máu** làm quái chạy nhanh hơn 30% nhưng cho gấp đôi vàng hạ quái.
+- **Mưa Vàng** thả tiền, thưởng thêm 15 vàng khi diệt quái trong 5 giây đầu kể từ lúc nó xuất hiện.
+- **Sương Mù** che đường tiến quân, quái thường lộ diện gần sông hơn.
+- **Quái Khổng Lồ** có một gã to gấp đôi, máu và vàng gấp bốn.
+- **Bão Sét** đánh ngẫu nhiên vào quái, đôi khi trúng cả cổng. Hộ thuẫn chặn được sét.
+
+Trùm xuất hiện kèm màn chào sân. Vạch sáng ở giữa thanh máu đánh dấu lúc trùm nổi giận. Cổng còn 25% máu trở xuống sẽ có viền đỏ và tiếng tim đập.

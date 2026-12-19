@@ -1,3 +1,4 @@
+import {burn} from './combat.js'
 import {gate,spawn} from '../enemies/road.js'
 import {spells} from './book.js'
 
@@ -27,7 +28,8 @@ function swept(g,a,b,radius,seen,visit,firstOnly=false){
 }
 
 function blast(g,i,point,level,charge,hit){
-  const radius=i===8?12+level:i===10?5+charge*3+level*.5:10+level*.85
+  const radius=(i===8?12+level:i===10?5+charge*3+level*.5:10+level*.85)*(g.mods?.special12&&i===12?1.5:1)
+  g.collateral?.(point,radius)
   const site={i,...point,y:.18,radius,charge,duration:5+level}
   for(const e of g.enemies){
     if(e.hp<=0||distance(e,point)>radius)continue
@@ -55,7 +57,7 @@ export function releaseSpell(g,i,sign,start,hit){
   if(i===14){
     const charge=clamp(sign.charge||0)
     const d=Math.max(.01,distance(start,point)),speed=34
-    Object.assign(p,{charge,radius:3+charge*2.6+level*.6,
+    Object.assign(p,{charge,radius:(3+charge*2.6+level*.6)*(g.mods?.special14?1.5:1),
       damage:(150+270*charge)*(1+.23*level),
       vx:(point.x-start.x)*speed/d,vz:Math.min(-8,(point.z-start.z)*speed/d),y:Math.max(1.4,start.y)})
     shake(g,8+charge*10)
@@ -71,6 +73,7 @@ export function releaseSpell(g,i,sign,start,hit){
         radius:.55+q,range:d+Math.min(8,Math.max(0,spawn+point.z))})
     }else{
       Object.assign(p,point,{y:.24,radius:(i===7?4:1.1)*(1+q)+level*.34,life:i===7?3+q*2:1+q*1.6,originCursor:g.cursor})
+      if(g.mods?.['special'+i])p.radius*=i===7?1.5:2
       impact(g,p)
     }
     g.shots.push(p)
@@ -91,9 +94,15 @@ export function releaseSpell(g,i,sign,start,hit){
     const d=Math.max(.01,distance(start,point))
     Object.assign(p,{vx:(point.x-start.x)*speed/d,vz:(point.z-start.z)*speed/d,vy:(1-start.y)*speed/d})
   }
+  if(i===5&&g.mods?.special5)for(const side of [-1,1])g.shots.push({...p,vx:p.vx+side*7})
   g.shots.push(p)
 }
 
+function trail(g,p){
+  if(!g.mods?.['special'+p.i]||p.age<(p.nextFire||0))return
+  p.nextFire=p.age+.08
+  burn(g,p,true)
+}
 export function moveDynamic(g,p,dt,hit){
   p.age+=dt
   const {i,level,start,point}=p
@@ -101,6 +110,7 @@ export function moveDynamic(g,p,dt,hit){
     const prev={x:p.x,z:p.z}
     p.x+=p.vx*dt;p.z+=p.vz*dt
     p.y+=(1.6+p.radius*.32-p.y)*Math.min(1,dt*6)
+    g.collateral?.(p,p.radius)
     swept(g,prev,p,p.radius,p.seen,e=>{
       hit(g,e,p.damage)
       if(e.hp>0){
@@ -121,6 +131,7 @@ export function moveDynamic(g,p,dt,hit){
     p.y=start.y*(1-t)+19*t*(1-t)
     if(t<1)return true
     blast(g,i,point,level,p.charge,hit)
+    if(g.mods?.special10)for(const side of [-1,1])blast(g,i,{...point,x:point.x+side*5},level,p.charge*.5,hit)
     return false
   }
   if(i===11){
@@ -132,6 +143,8 @@ export function moveDynamic(g,p,dt,hit){
       const next={x:a.x+(b.x-a.x)*t,z:a.z+(b.z-a.z)*t}
       swept(g,p,next,p.radius,p.seen,e=>hit(g,e,p.damage))
       Object.assign(p,next)
+      g.collateral?.(p,p.radius+1)
+      trail(g,p)
       if(t<1)return true
       p.travel+=len
       if(p.segment===p.path.length-1)break
@@ -148,6 +161,7 @@ export function moveDynamic(g,p,dt,hit){
       p.x+=(q.x-p.x)*follow;p.z+=(q.z-p.z)*follow
     }
     if((p.tick-=dt)<=0){
+      g.collateral?.(p,p.radius)
       p.tick+=i===7?.38:.14
       for(const e of g.enemies){
         if(e.hp<=0||distance(p,e)>p.radius+.5*e.size)continue
@@ -160,11 +174,14 @@ export function moveDynamic(g,p,dt,hit){
   }
   const prev={x:p.x,z:p.z}
   p.z+=p.vz*dt;p.x+=p.vx*dt
+  g.collateral?.(p,p.radius||1)
   if(i===6){
+    trail(g,p)
     p.y=Math.max(1.15,start.y-p.age*14)
     swept(g,prev,p,p.radius,p.seen,e=>hit(g,e,66*p.damage))
     if(p.age*55<p.range)return true
     p.radius=3+4*p.charge+.5*level
+    g.collateral?.(p,p.radius)
     for(const e of g.enemies)if(e.hp>0&&distance(e,p)<p.radius)hit(g,e,54*p.damage)
     p.y=.26
     impact(g,p)
@@ -185,6 +202,7 @@ const LUNGE=.5,SNAP=.62,DRAG=1.5
 export function summonWolves(g,start,level,side=1,point=g.aim){
   g.wolves??=[]
   const sides=level>=2?[side,-side]:[side]
+  if(g.mods?.special13)sides.push(-sides.at(-1))
   sides.forEach((s,n)=>{
     const p={x:point.x+n*1.5*s,z:Math.min(-gate,point.z-n*3)}
     g.wolves.push({side:s,point:p,x:s*30,z:p.z,age:-n*.55,level,jaw:0,
@@ -225,11 +243,12 @@ export function stepWolves(g,dt,hit){
   g.wolves=g.wolves.filter(w=>!w.done)
 }
 function chomp(g,w,hit){
+  g.collateral?.(w.point,w.radius)
   shake(g,14+2*w.level)
   impact(g,{i:13,x:w.point.x,y:1.2,z:w.point.z,radius:w.radius})
   for(const e of g.enemies){
     if(e.hp<=0||e.grabbed||distance(e,w.point)>w.radius+.5*e.size)continue
-    if(e.boss||e.type==='boss'){hit(g,e,(220+60*w.level));continue}
+    if(e.machine||e.boss||e.type==='boss'){hit(g,e,(220+60*w.level));continue}
     hit(g,e,8+4*w.level)
     if(e.hp<=0)continue
     e.grabbed=true;e.wolfSerial=e.serial

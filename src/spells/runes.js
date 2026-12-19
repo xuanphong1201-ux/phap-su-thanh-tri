@@ -188,7 +188,7 @@ export function createRunes(scene,crater){
       if(p.i===7||p.i===9)place(circle(),p.i,p.x,p.z,2*p.radius,time,.62,time)
       if(p.i!==4||!p.point)continue
       const t=Math.min(1,(p.age||0)/(23/32))
-      place(circle(),4,p.point.x,p.point.z,4+16*Math.min(1,t*2),time*1.4,.9,time)
+      place(circle(),4,p.point.x,p.point.z,4+(2*p.radius-4)*Math.min(1,t*2),time*1.4,.9,time)
       portal.visible=true
       portal.position.set(p.point.x,24,p.point.z-6)
       portal.lookAt(0,5.6,0)
@@ -211,7 +211,7 @@ export function createRunes(scene,crater){
     if(event.i===14&&!event.end)return
     if(rubble[event.i])debris(event.x,event.z,rubble[event.i],{4:9,12:7,14:6,10:5}[event.i]||3.5)
     if(!looks[event.i]||event.i===11)return
-    const size={4:20,10:9,12:20,13:7,14:8}[event.i]||6
+    const size={4:2*(event.radius||10),10:9,12:20,13:7,14:8}[event.i]||6
     flashes.push({i:event.i,x:event.x,z:event.z,size,age:0})
     if(flashes.length>8)flashes.shift()
   }

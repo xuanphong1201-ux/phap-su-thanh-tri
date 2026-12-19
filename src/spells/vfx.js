@@ -403,7 +403,7 @@ export function createVFX(scene,camera,crater) {
     const site=V(x,y,z)
     if(type===4) {
       site.y=.19
-      burst(site,book[type].light,10,true)
+      burst(site,book[type].light,event.radius||10,true)
       for(let i=0;i<67;i++) {
         const v=radialVelocity(rand(2,11),rand(1,8.7));
         const q=site.clone().addScaledVector(v,.11);
@@ -461,6 +461,14 @@ export function createVFX(scene,camera,crater) {
     }
     used.fill(0)
     for(const p of g.shots)if(p.i<5)drawShot(p,dt)
+    for(const f of g.fires||[]){
+      const center=sample.set(f.x,.15,f.z)
+      ring(center,4,0xff5810,.75+.2*sin(time*9))
+      if(dt>0&&Math.random()<dt*18){
+        center.x+=rand(-2.6,2.6);center.z+=rand(-2.6,2.6)
+        emit('fire',center,V(0,rand(1,3),0),0xff680d,rand(.6,1.4),.38)
+      }
+    }
     dynamic.update(g,dt,time)
     for(let type=0;type<pool.length;type++){
       const items=pool[type]
@@ -475,7 +483,7 @@ export function createVFX(scene,camera,crater) {
     }
     shield.visible=g.shield>0
     if(shield.visible){
-      const t=clamp((2-g.shield)/.32)
+      const t=clamp(((g.perks?.guard?3:2)-g.shield)/.32)
       shield.position.set(0,4.78,-3.7).lerp(fist,1-t)
       ring(shield.position,.6+1.76*t,0xe7acff,1.3+.5*sin(time*8),true)
       shield.rotation.z=time*1.47

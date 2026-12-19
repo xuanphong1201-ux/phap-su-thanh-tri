@@ -33,5 +33,5 @@ export function createLights(canvas){
   handsScene.add(handSun,new T.HemisphereLight(0xffefd9,0xb79777,1.08));
   const rim=new T.DirectionalLight(0xffebc2,1.55);
   rim.position.set(2,3,-4);handsScene.add(rim);
-  return {renderer,scene,handsScene,camera,handCamera,height}
+  return {sun,renderer,scene,handsScene,camera,handCamera,height}
 }

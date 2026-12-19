@@ -23,12 +23,13 @@ export function createValley(renderer,scene,handsScene,height) {
   },false);
   const skyWorld=new T.Scene();
   const sky=mesh(skyWorld,new T.SphereGeometry(132,48,32),new T.ShaderMaterial({
-    side:T.BackSide,depthWrite:false,uniforms:{cloudMap:{value:skyNoise},wind:{value:0}},
+    side:T.BackSide,depthWrite:false,uniforms:{cloudMap:{value:skyNoise},wind:{value:0},tint:{value:new T.Color(0xffffff)}},
     vertexShader:`varying vec3 dir;
       void main(){dir=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
     fragmentShader:`varying vec3 dir;
       uniform sampler2D cloudMap;
       uniform float wind;
+      uniform vec3 tint;
       float fbm(vec2 p){
         float v=0.,amp=.54;
         for(int i=0;i<5;i++){
@@ -50,7 +51,7 @@ export function createValley(renderer,scene,handsScene,height) {
         sky=mix(sky,mix(vec3(1.36,1.23,1.02),vec3(.63,.687,.735),smoothstep(.5,.8,m)),cover*.86);
         sky+=vec3(.43,.305,.15)*glow;
         sky=mix(vec3(.14,.109,.073),sky,smoothstep(-.25,.0,d.y));
-        gl_FragColor=vec4(sky,1.);
+        gl_FragColor=vec4(sky*tint,1.);
       }`
   }));
   const pmrem=new T.PMREMGenerator(renderer);
@@ -506,5 +507,5 @@ export function createValley(renderer,scene,handsScene,height) {
   }
   finishLand();
   land.traverse(o=>{if(o.isMesh)o.material.onBeforeCompile=limitHighlights});
-  return {sky,skyNoise,sway,crater:createCrater(terrain,groundCover)}
+  return {land,sky,skyNoise,sway,crater:createCrater(terrain,groundCover)}
 }

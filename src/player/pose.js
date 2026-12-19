@@ -12,10 +12,28 @@ const fox=[.62,0,.8,.78,0],cross=[.9,0,.04,1,1]
 export function poseGesture(action,s=1){
   if(!action||action.i<5)return null
   const {i,stage,age:t=0,cursor,finger=1}=action
-  if(i!==8&&(action.side||1)!==s)return null
+  if(i!==8&&i<15&&(action.side||1)!==s)return null
   const pose=(curls,x,y,roll=.32,pitch=.1,yaw=.42)=>({
     curls,x:.5+s*x,y,roll:s*roll,pitch,yaw:s*yaw,pinch:false,finger
   })
+  if(i===22&&t<.7){
+    const rise=ease(t/.26)*(1-ease((t-.41)/.29))
+    return pose(t<.34?open:fist,.28,.67-.37*rise,.16,.18,.27)
+  }
+  if((i===23||i===24)&&s===1&&t<.62){
+    const reach=ease(t/.23)*(1-ease((t-.31)/.31))
+    return pose(t<.21?[.82,0,1,1,1]:t<.39?pinch:i===23?fist:open,.29-.14*reach,.67-.16*reach,.31,-.42*reach,.38)
+  }
+  if(i===21&&t<.5){
+    const reach=ease(t/.11)*(1-ease((t-.16)/.34))
+    return pose(open,.28-.16*reach,.66-.18*reach,.15,.2-.75*reach,.2)
+  }
+  if(i>=15&&i<=20&&t<.68){
+    const folded=s===(i<18?-1:1)
+    const fingers=[1,0,i%3>=1?0:1,i%3===2?0:1,1]
+    const thrust=ease(t/.19)*(1-ease((t-.34)/.34))
+    return pose(t<.08?open:folded?fist:fingers,.27-.11*thrust,.62-.15*thrust,.13,.24-.47*thrust,.17)
+  }
   if(i===5&&t<.23){
     const contact=t<.038
     const kick=Math.sin(Math.PI*saturate((t-.03)/.13))
@@ -27,7 +45,7 @@ export function poseGesture(action,s=1){
   const forms={6:[.8,0,0,1,1],7:[.9,0,0,0,1],9:[0,1,1,1,0]}
   if(forms[i]){
     if(stage)return pose(forms[i],.22,.58,.12,.06,.22)
-    if(t<.48)return pose(open,.2,.5+.15*ease(t/.48),.24,-.75,.25)
+    if(t<.48)return pose(i===6?fist:open,.2,.5+.15*ease(t/.48),.24,-.75,.25)
   }
   if(i===8&&t<.49){
     const contact=ease(t/.095)*(1-ease((t-.152)/.29))

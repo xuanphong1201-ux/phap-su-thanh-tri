@@ -1,4 +1,15 @@
-import {startWave,advance,types,bossType} from './enemies/waves.js'
+import {handUI} from './input/picker.js'
+import {mapMenu} from './ui/maps.js'
+import {mapOf,campaignMap,initTerrain,terrainTick} from './state/maps.js'
+import {rankOf} from './spells/book.js'
+import {recordMap,prepareRun,saveRun,loadRun,wipe,threshold,earn,score} from './state/progress.js'
+import {achieved,beginField,fieldTick,collateral,build,slots,structures,shove} from './state/field.js'
+import {refresh,showTower} from './ui/tower.js'
+import {beginRun,beginWave,tickRun,finishWave} from './state/run.js'
+import {journal} from './state/medals.js'
+import {toast,rewards,achievements,draft,summary} from './ui/rewards.js'
+import {hit} from './spells/combat.js'
+import {startWave,advance,types} from './enemies/waves.js'
 import {cast,stepMagic,spells} from './spells/magic.js'
 import {load,save,maxHP,maxMana,fresh,best,record} from './state/save.js'
 import {keyboard} from './input/keyboard.js'
@@ -10,11 +21,12 @@ import {openTrainer} from './ui/trainer.js'
 import {assist,autoAim} from './input/aim.js'
 
 
-const g={mode:'menu',p:load(),effects:[],enemies:[],arrows:[],shots:[],active:0,shield:0,shake:0}
+const g={map:0,rotate:false,mode:'menu',p:load(),effects:[],enemies:[],arrows:[],shots:[],active:0,shield:0,shake:0}
 // Test link: http://localhost:5173/?mokhoa learns every spell (rank 1) and
 // tops gold up to 5000, then removes itself from the address bar.
-if(new URLSearchParams(globalThis.location?.search||'').has('mokhoa')){
-  for(const s of spells)if(s.unlock)g.p[s.unlock]=Math.max(1,g.p[s.unlock]||0)
+let debug=new URLSearchParams(globalThis.location?.search||'').has('mokhoa')
+if(debug){
+  for(const s of spells)if(s.unlock&&!s.pair)g.p[s.unlock]=Math.max(1,g.p[s.unlock]||0)
   g.p.gold=Math.max(g.p.gold,5000)
   save(g.p)
   history.replaceState(null,'',location.pathname)
@@ -26,10 +38,16 @@ const showcase=[
 ].map(([type,x,z,phase])=>({...types[type],type,x,z,phase,special:6}))
 let worldClock=0,readHands,controller,timeout,clock=0,previous=0,ending=0,dirty=true
 init(i=>{
-  if(i<6)return use(i)
+  if(i<6||i>=15)return use(i)
   if(i===8||i===13)return act({i,action:'cast'})
   act({i,action:g.channel?.i===i&&g.channel.stage==='holding'?'end':'arm',cursor:g.cursor})
 })
+g.medals=journal(name=>{toast(name);earn(g)})
+g.collateral=(p,r)=>collateral(g,p,r)
+g.shove=()=>{if(!ending&&g.mode==='play')shove(g)}
+$('mode').onchange=refresh
+$('tower').onclick=()=>showTower(close)
+$('achievements').onclick=()=>achievements(g,close)
 $('help').onclick=()=>guide(close)
 
 async function openScene(){
@@ -46,6 +64,7 @@ async function openScene(){
   return createCanvas($('world'),g,emit)
 }
 const view=await openScene()
+const menuHands=handUI(),mapLabel=mapMenu(g,view,debug,close)
 const words=floaters(view)
 g.number=words.number
 g.fx=view
@@ -67,6 +86,7 @@ function feel(i,end){
   if(flash){g.flashA=Math.max(g.flashA||0,flash);flashEl.style.background=color}
 }
 const flashEl=$('flash')
+g.wallHit=()=>{flashEl.style.background='#ff3523';sfx.hurt()}
 for(const [name,play] of [['launch',(i)=>{sfx.cast(i,g.aim?.x);if(i===2)feel(2)}],['impact',(e)=>{sfx.impact(e.i,e.x,e.end);feel(e.i,e.end)}],['kill',(e)=>{sfx.kill(e.x,e.type);g.hitstop=Math.max(g.hitstop||0,e.boss?.3:.03)}]]){
   const base=view[name]
   if(typeof base==='function')view[name]=(...args)=>{play(...args);return base.apply(view,args)}
@@ -88,10 +108,42 @@ $('loading').textContent=view.webgl?'':'Đang dùng đồ họa dự phòng.'
 const train=/** @type {HTMLButtonElement} */($('train'))
 cam.disabled=keys.disabled=train.disabled=false
 $('pause').onclick=pause
-keys.onclick=()=>{stopCamera();start()}
+let restoring=null
+function newGame(camera,confirmed=false){
+  if(!confirmed&&loadRun()){
+    const question='Bắt đầu lại sẽ xóa lượt đang chơi?'
+    if(readHands)return modal(question,'',[
+      ['Bắt đầu lại',()=>{close();newGame(camera,true)}],['Quay lại',close]
+    ])
+    if(!confirm(question))return
+  }
+  restoring=null
+  if(camera)return connect(start)
+  stopCamera();start()
+}
+keys.onclick=()=>newGame(false)
+function resumeMenu(){
+  refresh()
+  const saved=loadRun()
+  $('resume').hidden=!saved
+  if(!saved)return
+  $('resume').textContent='Chơi tiếp · Đợt '+saved.wave+(saved.map?' · '+mapOf(saved.map).name:'')
+  $('resume').onclick=()=>{
+    const resume=camera=>{
+      close()
+      restoring=saved
+      if(camera)return connect(start)
+      stopCamera();start()
+    }
+    if(saved.camera)return resume(true)
+    modal('Chơi tiếp · Đợt '+saved.wave,'<p>Chọn cách điều khiển</p>',[['Chơi bằng bàn phím',()=>resume(false)],['Bật camera',()=>resume(true)],['Quay lại',close]])
+  }
+}
+resumeMenu()
 let training=false
 async function connect(then,forTrainer=false){
   training=forTrainer
+  if(controller&&!readHands)stopCamera()
   if(readHands){then();return}
   cam.disabled=train.disabled=true
   $('loading').textContent='Đang khởi động camera và nhận diện tay (lần đầu có thể mất ~20 giây)… Có thể chọn bàn phím ngay.'
@@ -107,14 +159,28 @@ async function connect(then,forTrainer=false){
     then()
   }catch{if(!signal.aborted)fallback()}
 }
-cam.onclick=()=>connect(start)
+cam.onclick=()=>newGame(true)
+$('handMenu').onclick=()=>{
+  if(readHands){stopCamera();$('loading').textContent='';return}
+  connect(()=>{
+    cam.disabled=false
+    $('handMenu').textContent='Tắt camera trình đơn'
+    $('loading').textContent='Chỉ 0,6 giây hoặc chụm trỏ và cái · Chỉ mép để cuộn'
+  },true)
+}
 // The training room works from the menu and from the pause screen.
 function trainer(back){
   sfx.unlock()
-  connect(()=>openTrainer(readHands,{onPlay:()=>{if(g.mode==='pause'){pause()}else start()},onBack:back}),true)
+  const keepCamera=!!readHands
+  connect(()=>{
+    readHands.enabled=()=>true
+    openTrainer(readHands,{onPlay:()=>{if(g.mode==='pause')pause();else newGame(true)},onBack:()=>{if(g.mode==='menu'&&!keepCamera)stopCamera();back()}})
+  },true)
 }
 train.onclick=()=>trainer(()=>{$('loading').textContent=''})
 function stopCamera(){
+  $('handMenu').textContent='Điều khiển trình đơn bằng tay'
+  $('handDot').hidden=true
   clearTimeout(timeout);controller?.abort();readHands=null;g.camera=false
   $('preview').hidden=true;cam.disabled=train.disabled=false
 }
@@ -127,48 +193,134 @@ function fallback(){
 
 let warned=false
 g.persist=()=>{
-  if(!save(g.p)&&!warned){warned=true;notice('Không thể lưu tiến trình trên trình duyệt này.')}
+  if(!['play','pause','draft','shop','place'].includes(g.mode)||!g.hp)return
+  const between=g.mode==='shop'||g.mode==='place'||g.pending==='rush'&&!g.replayingOffer
+  const state=between?{...g,map:campaignMap(g.startMap,g.wave+1,g.rotate&&g.kind==='campaign'),wave:g.wave+1,mana:maxMana(g.p),event:undefined,goal:null,clean:true,pure:true}:g
+  if((!saveRun(state)||!save(g.p))&&!warned){warned=true;notice('Không thể lưu tiến trình trên trình duyệt này.')}
 }
-g.hurt=damage=>{
+window.addEventListener('pagehide',g.persist)
+document.addEventListener?.('visibilitychange',()=>{if(document.hidden){if(g.mode==='play')pause();else g.persist()}})
+g.hurt=(damage,source)=>{
   if(g.shield>0)return
+  g.clean=false
+  if(g.perks.armor)damage=Math.round(damage*.75)
+  if(g.goal.type==='gate')g.goal.count+=Math.min(g.hp,damage)
   g.hp=Math.max(0,g.hp-damage)
+  if(!g.hp&&g.perks.last&&!g.revived){
+    g.revived=true;g.hp=Math.round(maxHP(g.p)*.4)
+    rewards.pop('banner','Cửa sau · Còn thở là còn gỡ!')
+  }
+  if(source&&g.perks.thorn&&g.hp)hit(g,source,48)
   sfx.hurt()
   g.shake=Math.max(g.shake,damage*.52)
   g.number(0,4,-6,'−'+damage,'#ff725c')
 }
 function close(){$('modal').hidden=true}
 function resetScene(){
+  rewards.clear();rewards.weather(null)
+  g.hazard=null;g.sand=0;g.thaw=0;g.vision=null;g.climber=null;g.villagers=[];g.day=1;g.rain=false;g.flash=null
+  g.event=null;g.zoom=0;g.fires=[];g.loot=[]
   held.clear();words.clear();view.clear()
   cancelAction(g);g.wolves=[];g.combo=null;g.advancedLock=0;readHands?.reset()
   g.shots=[];g.arrows=[];g.shield=g.shake=ending=0;g.active=0;g.hitstop=g.punch=g.flashA=0
   g.cursor=null;g.aim={x:0,z:-18}
 }
 function menu(){
-  stopCamera();close();resetScene();g.mode='menu'
+  g.persist();close();resetScene();g.mode='menu';resumeMenu();mapLabel()
+  if(readHands){cam.disabled=false;$('handMenu').textContent='Tắt camera trình đơn'}
   sfx.stopAmbient();sfx.channel(null)
-  g.enemies=[]
+  g.enemies=[];g.perks={};g.fury=g.meter=0
   $('hud').hidden=true;$('menu').hidden=false
   $('loading').textContent=view.webgl?'':'Đang dùng đồ họa dự phòng.'
 }
-function start(){
-  $('menu').hidden=true;$('hud').hidden=false
-  g.hp=maxHP(g.p);g.wave=0
-  sfx.unlock();sfx.startAmbient()
-  next()
+function tracking(){
+  if(readHands){
+    readHands.enabled=i=>!!rankOf(g.p,i)
+    readHands.reset()
+  }
 }
-function next(){
-  g.mode='play';close();resetScene()
-  g.mana=maxMana(g.p);g.cool=spells.map(()=>0)
-  startWave(g)
-  sfx.waveStart()
-  if(g.wave%5===0){notice('Đợt trùm · '+types[bossType(g.wave)].name+' nổi giận!');setTimeout(()=>sfx.boss(bossType(g.wave)),700)}
+function start(){
+  const saved=restoring
+  restoring=null
+  const p=debug?g.p:null
+  debug=false
+  Object.assign(g,prepareRun($('mode').value),{map:g.map,startMap:g.map,rotate:g.rotate})
+  if(p&&g.kind!=='daily')g.p=p
+  $('menu').hidden=true;$('hud').hidden=false
+  beginRun(g,rewards)
+  g.hp=maxHP(g.p);g.wave=0
+  if(saved){
+    const camera=g.camera
+    Object.assign(g,saved,{camera,wave:saved.wave-1})
+    rewards.owned(g)
+  }
+  sfx.unlock()
+  next(saved)
+}
+function next(saved=null){
+  g.mode='play';close();resetScene();tracking()
+  g.mana=saved?.mana??maxMana(g.p);g.cool=spells.map(()=>0)
+  const {last,chain}=g.run
+  const rotate=g.rotate&&g.kind==='campaign'
+  g.map=campaignMap(g.startMap,g.wave+1,rotate)
+  startWave(g);beginWave(g);beginField(g);initTerrain(g)
+  recordMap(g.map,rotate?(g.wave-1)%10+1:g.wave)
+  sfx.stopAmbient();sfx.startAmbient(g.map)
+  if(g.map||rotate)notice(mapOf(g.map).name+' · '+mapOf(g.map).tip,3200)
+  if(saved){
+    Object.assign(g.run,{last,chain})
+    if(saved.goal)Object.assign(g,{goal:saved.goal,clean:saved.clean,pure:saved.pure})
+    if(saved.event!==undefined)g.event=saved.event
+    rewards.weather(g.event)
+    g.drum=0
+  }
+  $('rainfall').hidden=!g.rain
+  g.replayingOffer=!!g.pending
+  g.persist();sfx.waveStart()
+  if(g.pending)cards(()=>{
+    g.replayingOffer=false
+    g.mode='play';close();g.persist()
+  })
+}
+function cards(done){
+  readHands?.reset()
+  g.mode='draft';held.clear();cancelAction(g);sfx.channel(null)
+  g.persist()
+  draft(g,()=>{tracking();done()})
+}
+function shopping(){
+  $('placements').hidden=true
+  g.placeFill=0;g.mode='shop';g.persist()
+  shop(g,()=>next())
+}
+
+g.install=(type,j)=>{
+  if(build(g,type,j)){sfx.pickup();view.cue(24);g.animate=.72}
+  shopping()
+}
+g.place=type=>{
+  g.mode='place';close();dirty=true;readHands?.reset()
+  const box=$('placements')
+  box.hidden=false;box.textContent=''
+  function marker(x,y,label,action){
+    const b=document.createElement('button')
+    b.style.left=x+'px';b.style.top=y+'px';b.textContent=label;b.onclick=action
+    box.append(b)
+  }
+  slots.forEach(([x,z],j)=>{
+    if(g.defenses[j]||(j<2)!==['bow','frost'].includes(type))return
+    const [u,v]=view.project(x,j<2?3.6:1,z)
+    marker(Math.max(80,Math.min(innerWidth-80,u)),v,'Ô '+(j+1)+' · '+structures[type][0],()=>g.install(type,j))
+  })
+  marker(innerWidth/2,innerHeight*.84,'Quay lại',shopping)
 }
 function pause(){
-  if(g.mode==='pause'){readHands?.reset();g.mode='play';close();return}
+  if(g.mode==='place')return shopping()
+  if(g.mode==='pause'){tracking();g.mode='play';close();return}
   if(g.mode!=='play')return
-  g.mode='pause';held.clear();cancelAction(g);readHands?.reset();sfx.channel(null)
+  g.mode='pause';g.persist();held.clear();cancelAction(g);readHands?.reset();sfx.channel(null)
   const show=()=>modal('Tạm dừng','<p>Đợt '+g.wave+' · '+g.p.gold+' vàng</p>',
-    [['Tiếp tục',pause],['Sổ phép',()=>guide(show)],['Tự ngắm: '+(autoAim.on?'Bật':'Tắt'),()=>{autoAim.on=!autoAim.on;show()}],...(g.camera?[['Luyện tay',()=>{close();trainer(show)}]]:[]),['Về trình đơn',menu]])
+    [['Chơi tiếp',pause],['Sổ phép',()=>guide(show)],['Tự ngắm: '+(autoAim.on?'Bật':'Tắt'),()=>{autoAim.on=!autoAim.on;show()}],...(g.camera?[['Luyện tay',()=>{close();trainer(show)}]]:[]),['Về trình đơn',menu]])
   show()
 }
 function use(i,sign=null){
@@ -193,42 +345,78 @@ function input(now){
     $('camdebug').textContent=readHands.status?.()||''
     $('ring').style.setProperty('--fill',sign.progress*100+'%')
     $('sign').textContent=spells[sign.id]?.name||(sign.id===-2?'Xòe tay · chờ combo':'Đưa tay lên')
-    if(!g.channel&&sign.id>=0)g.active=sign.id
-    if(g.channel?.source!=='mouse'&&sign.hands.length)g.cursor={x:sign.x*innerWidth,y:sign.y*innerHeight}
+    if(g.mode==='play'&&!g.channel&&sign.id>=0)g.active=sign.id
+    if(g.mode==='play'&&g.channel?.source!=='mouse'&&sign.hands.length)g.cursor={x:sign.x*innerWidth,y:sign.y*innerHeight}
     return sign
   }catch{fallback();return null}
 }
 // While Kiếm Ảnh is primed or being drawn, the world nearly stops so the
 // player can trace the slash calmly; input and the hands keep real time.
-const slowmo=()=>g.channel?.i===11?.06:1
-function tick(dt,sign,world=dt){
+const slowmo=()=>g.channel?.i===11?.06:g.slow>0?.23:g.intro>0?.35:1
+function tick(dt,sign,world,real){
+  tickRun(g,real,world,sign)
   for(const i of held)use(i)
-  if(sign)say(cameraActions(g,sign,innerWidth,innerHeight))
+  if(sign&&(g.channel||!g.loot.some(p=>p.hold>0)))say(cameraActions(g,sign,innerWidth,innerHeight))
   say(stepActions(g,dt))
   dt=world
-  stepMagic(g,dt)
+  stepMagic(g,g.usedSlow&&g.slow>0&&g.enemies.some(e=>e.boss&&e.hp>0)?real:dt)
   const c=g.channel
   sfx.channel(c&&(c.i===10||c.i===14||spells[c.i].charge)?c.i:null)
+  terrainTick(g,dt,hit)
   advance(g,dt)
+  fieldTick(g,dt,real)
+  if(g.vision&&(g.vision.age+=dt)>1)g.vision=null
+
   g.shake=Math.max(0,g.shake-45*dt)
   update(g,view)
   if(!g.hp){
     g.mode='over'
     sfx.channel(null)
     const cleared=g.wave-1,newBest=record(cleared)
-    g.p=fresh();g.persist()
-    modal('Cổng thành đã vỡ','<p>Bạn đã vượt qua '+cleared+' đợt'+(newBest?' · <b>kỷ lục mới!</b>':' · kỷ lục: '+best()+' đợt')+'.</p><p>Toàn bộ vàng, nâng cấp và chiêu đã học bị mất. Chơi lại từ đầu.</p>',
-      [['Chơi lại',start],['Về trình đơn',menu]])
-  }else if(!g.queue.length&&!g.enemies.length&&!g.arrows.length){
+    const stats=summary(g)
+    rewards.clear();g.perks={};rewards.owned(g);g.fury=g.meter=0
+    sfx.stopAmbient()
+    if(g.kind==='endless')score(g)
+    wipe();g.p=fresh();save(g.p);g.defenses=[];g.mods={}
+    modal('Cổng thành đã vỡ','<p>Bạn đã vượt qua '+cleared+' đợt'+(newBest?' · <b>kỷ lục mới!</b>':' · kỷ lục: '+best()+' đợt')+'.</p>'+stats+'<p>★ +'+g.stars+' Sao Pháp Sư</p><p>Mất vàng, bùa, nâng cấp và chiêu đã học. Thành tựu vẫn còn. Chơi lại từ đầu.</p>',
+      [['Chơi lại',()=>{$('mode').value=g.kind;start()}],['Về trình đơn',menu]])
+  }else if(g.xp>=threshold(g.level)){
+    g.xp-=threshold(g.level++)
+    g.pending='level'
+    cards(()=>{g.mode='play';close();g.persist()})
+  }else if(!g.queue.length&&!g.enemies.length&&!g.arrows.length&&!g.climber&&!g.villagers.length&&!g.ladders.length){
     // Leave the last airborne enemy and its quip visible before opening the shop.
     ending+=dt
-    if(ending>=1.56){g.mode='shop';held.clear();sfx.channel(null);sfx.waveClear();shop(g,next)}
+    if(ending>=1.56){
+      g.mode='draft';held.clear();sfx.channel(null);sfx.waveClear()
+      finishWave(g)
+      earn(g)
+      g.result='★ +1 Sao Pháp Sư · '
+      if(achieved(g.goal)){
+        if(g.wave%2){g.p.gold+=50;g.run.gold+=50}else g.tokens++
+        g.result+=g.wave%2?'Đạt mục tiêu · +50 vàng':'Đạt mục tiêu · +1 vé đổi'
+      }else g.result+='Chưa đạt mục tiêu phụ'
+      if(g.kind==='rush'){g.pending='rush';cards(shopping)}
+      else shopping()
+    }
   }
 }
 window.addEventListener('resize',()=>{dirty=true})
 function frame(now){
   const moving=g.mode==='play'||g.mode==='menu'
   let dt=moving?Math.max(0,Math.min(.05,(now-previous)/1000)):0
+  const real=dt
+  const elapsed=Math.max(0,Math.min(.05,(now-previous)/1000))
+  let menuSign
+  if(readHands&&g.mode!=='play'&&$('trainer').hidden){
+    menuSign=input(now)
+    menuHands(menuSign,g)
+    if(g.mode==='play'){tracking();$('handDot').hidden=true;previous=now;requestAnimationFrame(frame);return}
+  }else if($('trainer').hidden)$('handDot').hidden=true
+  if(!moving&&(menuSign||g.animate>0)){
+    dirty=true
+    g.animate=Math.max(0,(g.animate||0)-elapsed)
+  }
   previous=now
   // Hit-stop: the world nearly freezes for a few frames after a heavy blow.
   if(g.hitstop>0){g.hitstop-=dt;dt*=.07}
@@ -237,11 +425,12 @@ function frame(now){
   flashEl.style.opacity=String(g.flashA)
   if(moving||dirty){
     dirty=false;clock+=dt
-    const sign=g.mode==='play'?input(now):null
-    view.prepare(dt,clock,sign)
+    const sign=g.mode==='play'?input(now):menuSign
+    const onControl=g.mode==='play'&&sign&&!g.channel&&menuHands(sign,g,$('pause').parentElement)
+    view.prepare(moving?dt:elapsed,clock,sign)
     const slow=g.mode==='play'?slowmo():1
     document.body?.classList?.toggle('slowmo',slow<1)
-    if(g.mode==='play')tick(dt,sign,dt*slow)
+    if(g.mode==='play')tick(dt,onControl?null:sign,dt*slow,real)
     worldClock+=dt*slow
     view.draw(g.mode==='menu'?showcase:g.enemies,dt*slow,worldClock)
     words.update(dt)

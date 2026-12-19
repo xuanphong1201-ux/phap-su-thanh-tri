@@ -1,3 +1,4 @@
+import {raised} from '../state/rules.js'
 import {createMotionTracker} from './motion.js'
 
 const clamp = (n, lo=0, hi=1) => Math.max(lo,Math.min(n,hi))
@@ -173,9 +174,9 @@ function smoothHands(memory,hands,time){
   }
 }
 
-export function createGestureTracker(){
-  let previous=interpret([]),since=0,last=-Infinity
-  const motion=createMotionTracker(),smoothed=new Map(),poses=new Map()
+export function createGestureTracker(enabled){
+  let palms=null,previous=interpret([]),since=0,last=-Infinity
+  const motion=createMotionTracker(enabled),smoothed=new Map(),poses=new Map()
   return ({landmarks,handedness,worldLandmarks,time,aspect=4/3})=>{
     if(time-last>250)poses.clear()
     const sign=interpret(landmarks,handedness,worldLandmarks,previous.side||1,aspect,time>last?poses:null)
@@ -186,6 +187,13 @@ export function createGestureTracker(){
     if(time<=last)return {...previous,time:last,events:[]}
     sign.time=time
     sign.events=motion(sign.hands,landmarks,worldLandmarks,time,aspect)
+    if(sign.hands.some(h=>h.fusing))sign.id=-1
+    const high=raised(sign.hands)
+    if(!high||time-last>250)palms=null
+    if(high){
+      palms??=time
+      sign.raised=time-palms>=500
+    }
     sign.combo=sign.hands.find(h=>h.combo?.i)?.combo||sign.hands.find(h=>h.combo)?.combo
     // Gesture logic above used raw frame coordinates; from here on positions
     // drive the screen, so apply reach to hands and to event cursors alike.
@@ -224,7 +232,7 @@ export async function webcam(signal){
   const video=document.querySelector('video')
   const canvas=/** @type {HTMLCanvasElement} */(document.querySelector('#preview canvas'))
   const ctx=canvas.getContext('2d')
-  let track=createGestureTracker(),ignorePending=false
+  let track=createGestureTracker(i=>read.enabled?.(i)),ignorePending=false
   const idle={...interpret([]),progress:0,events:[]}
   let stream,worker,connections,error
   let lastVideo=-1,sent=-Infinity,received=-Infinity,busy=false,sign=idle,started
@@ -296,7 +304,7 @@ export async function webcam(signal){
   read.video=video
   read.reset=()=>{
     ignorePending=busy
-    track=createGestureTracker()
+    track=createGestureTracker(i=>read.enabled?.(i))
     sign=idle;received=sent=-Infinity;started=undefined
   }
   return read

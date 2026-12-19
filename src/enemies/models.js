@@ -4,6 +4,7 @@ import {
 import {makeFigure, ironCrown, makeLinen} from './figures.js'
 import {flatten} from './road.js'
 
+const variantTint=new T.Color()
 const stats = {
   goblin: {lift:1.18, feet:.72, scale:1.09, pace:10.8, bob:.076},
   orc: {lift:1.39, feet:1.13, scale:1.13, pace:4.9, bob:.022},
@@ -95,7 +96,7 @@ export function createActors(scene,deathFX,number,groundOffset) {
     const t=(e.frozen>0?0:time)+(e.phase||0), wobble=sin(t*spec.pace)
     const bob=(1-Math.abs(wobble))*spec.bob, boss=e.type==='boss'
     const squash=e.flat>0 ? flatten(e.flat) : e.flash>0 ? .11*sin((1-e.flash/.11)*TAU) : 0
-    const size=spec.scale*(e.elite?1.13:1)
+    const size=spec.scale*(e.giant?2.15:1)*(e.elite?1.13:1)
     animate(t,1,e.ward)
     holder.scale.set(size*(1+.52*squash),size*(1-squash),size*(1+.38*squash))
     root.rotation.y=-Math.atan2(e.x,-e.z)
@@ -129,15 +130,16 @@ export function createActors(scene,deathFX,number,groundOffset) {
       if(e.flash>0)color=tintColor.copy(tint).multiplyScalar(1.42).addScalar(.22)
       else if(e.slow>0)color=tintColor.copy(tint).lerp(frozen,.51)
       else if(e.elite||e.rage)color=tintColor.copy(tint).lerp(amber,.21)
+      else if(e.variant)color=tintColor.copy(tint).lerp(variantTint.set(e.color),.46)
       batch.setColorAt(batch.count++,color)
     }
   }
 
   const flying=[], pool=[]
-  function kill({type,x,z,phase,flat}){
+  function kill({type,x,z,phase,flat,giant}){
     // The combat object can be recycled immediately without moving a corpse.
     const e=pool.pop()||{}
-    Object.assign(e,{type,x,z,phase,flat,age:.001,spin:pick(sides),drift:rand(-1.56,1.56)})
+    Object.assign(e,{type,x,z,phase,flat,giant,age:.001,spin:pick(sides),drift:rand(-1.56,1.56)})
     flying.push(e)
   }
   function clear(){

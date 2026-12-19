@@ -56,7 +56,7 @@ export function action(g,event){
   if(camera&&i===5&&g.pinchGrace>0)return
   if(camera&&spells[i].unlock&&!g.p[spells[i].unlock]){
     // Tell the player the combo was seen; silence would look like a miss.
-    return (kind==='arm'||kind==='cast'||kind==='start')&&i!==10?'Chưa học '+spells[i].name+' · mua trong cửa hàng':undefined
+    return (kind==='arm'||kind==='cast'||kind==='start')&&i!==10?'Chưa học '+spells[i].name+' · đợi Lĩnh ngộ':undefined
   }
   if(kind==='cast'){
     aim(g,cursor,i)
@@ -104,6 +104,7 @@ export function cameraActions(g,sign,w,h){
   }
   let message
   for(const event of sign.events||[]){
+    if(event.i===-3){g.shove?.();continue}
     const cursor=pixel(event.x,event.y)
     const result=action(g,{...event,cursor,source:'camera'})
     if(result)message=result

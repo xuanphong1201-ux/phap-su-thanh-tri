@@ -96,12 +96,15 @@ export function createPipeline(renderer,scene,camera,handsScene,handCamera) {
         (texture2D(source,uv0-a)+texture2D(source,uv0+a))*.316216+
         (texture2D(source,uv0-b)+texture2D(source,uv0+b))*.07027;
     }`);
-  const finish=screenMaterial({tDiffuse:{value:null},bloom:{value:bloomTargets[0].texture},texel:{value:invSize}},`
+  const finish=screenMaterial({heat:{value:-1},tDiffuse:{value:null},bloom:{value:bloomTargets[0].texture},texel:{value:invSize}},`
+    uniform float heat;
     uniform sampler2D tDiffuse,bloom;
     uniform vec2 texel;
     float localLuma(vec3 c){return dot(c,vec3(.299,.587,.114));}
     void main(){
-      vec3 c=texture2D(tDiffuse,uv0).rgb;
+      vec2 offset=vec2(0.);
+      if(heat>=0.)offset.x=.0019*sin(uv0.y*235.+heat*4.+sin(uv0.x*29.+heat))*smoothstep(.22,.55,uv0.y);
+      vec3 c=texture2D(tDiffuse,uv0+offset).rgb;
       vec2 x=vec2(texel.x,0.),y=vec2(0.,texel.y);
       vec3 a=texture2D(tDiffuse,uv0-x).rgb,b=texture2D(tDiffuse,uv0+x).rgb;
       vec3 d=texture2D(tDiffuse,uv0-y).rgb,e=texture2D(tDiffuse,uv0+y).rgb;
@@ -119,7 +122,8 @@ export function createPipeline(renderer,scene,camera,handsScene,handCamera) {
     }`);
   brightQuad.uniforms.source.value=combined.texture
   finish.uniforms.tDiffuse.value=combined.texture
-  function render(sigil){
+  function render(sigil,heat){
+    finish.uniforms.heat.value=heat
     if(sigil){
       sigil.getWorldPosition(center).project(handCamera)
       vortex.set(.5+.5*center.x,.5+.5*center.y,handCamera.aspect,performance.now()*.008)

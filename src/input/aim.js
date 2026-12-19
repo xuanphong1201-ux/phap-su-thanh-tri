@@ -1,3 +1,4 @@
+import {atHazard,terrainSpeed} from '../state/maps.js'
 import {pace,gate,laneX} from '../enemies/road.js'
 
 // Tự ngắm: spells lock onto the monster nearest the point the player shows
@@ -29,11 +30,12 @@ export function lockTarget(g){
 }
 // Point the aim at the locked monster. i is the spell about to fly.
 export function assist(g,i){
+  if(atHazard(g)&&i!==3){g.aim={...g.hazard};return null}
   const e=lockTarget(g)
   if(!e)return null
   const flight=i===4?.72:i===10||i===12?0:.15
   const walking=!e.stun&&!(e.flat>0)&&!(e.push>0)
-  const lead=walking?e.speed*pace*(e.slow>0?.4:1)*flight:0
+  const lead=walking?terrainSpeed(g,e)*e.speed*pace*(e.slow>0?.4:1)*flight:0
   const z=Math.min(e.z+lead,-gate)
   g.aim={x:e.lane==null?e.x:laneX(e.lane,-z),z}
   return e

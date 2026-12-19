@@ -1,7 +1,7 @@
 export function drawEnemy(r,e,t){
   const {x,z,size:k,type}=e,boss=e.boss,orc=['orc','guard','troll'].includes(type)
   const skin=e.slow>0?'#70deff':e.color,armor=boss?'#432446':orc?'#493e58':'#622f37'
-  const bob=Math.abs(Math.sin(e.phase))*.09
+  const bob=Math.abs(Math.sin(e.phase))*.09+(e.lift||0)
   function cube(u,v,d,w,h,l,color){
     r.box(x+u*k,(v+bob)*k,z+d*k,w*k,h*k,l*k,e.flash>0?'#fff8eb':color)
   }

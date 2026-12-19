@@ -1,9 +1,11 @@
 import {lockTarget} from '../input/aim.js'
-import {spells} from '../spells/magic.js'
+import {spells,manaCost} from '../spells/magic.js'
 import {maxHP,maxMana,upgrades,buy,price} from '../state/save.js'
 import {keyLabels} from '../input/keyboard.js'
-import {training} from '../spells/book.js'
-const ranked=new Set(training.map(t=>t[0]))
+import {threshold,modes,effects} from '../state/progress.js'
+import {goalText,structures,slots as sites} from '../state/field.js'
+import {rankOf,consumed} from '../spells/book.js'
+
 
 export const $=id=>document.getElementById(id)
 const format=new Intl.NumberFormat('vi-VN').format
@@ -16,7 +18,7 @@ const themes=[
   {pose:'Nắm tay',a:'#d3a2fc',b:'#51336f'},
   {pose:'Kết ấn',a:'#ff7444',b:'#732619'},
   {pose:'Búng tay',a:'#67ffde',b:'#14564a'},
-  {pose:'Móng vuốt',a:'#ff8852',b:'#6b1f33'},
+  {pose:'Giữ trỏ và giữa',a:'#ff8852',b:'#6b1f33'},
   {pose:'Ba ngón sát nhau',a:'#84eeff',b:'#1d5a47'},
   {pose:'Vỗ tay',a:'#ffd279',b:'#6a4c16'},
   {pose:'Cái và út',a:'#ffe17c',b:'#6b3a14'},
@@ -66,13 +68,19 @@ function setHidden(el,hidden){
 
 export function update(g,view){
   const p=g.p,active=g.active??0
+  meter('xp',g.xp,threshold(g.level))
+  label($('goal'),goalText(g.goal)+(g.wave%2?' · +50 vàng':' · +1 vé đổi'))
+  label($('climate'),modes[g.kind]+(g.kind==='daily'?' ×2':'')+' · '+['Sáng','Trưa','Hoàng hôn','Đêm · Lửa +15%'][g.day]+(g.rain?' · Mưa · Sét +20% · Lửa −10%':''))
+  const wall=g.climber
+  setHidden($('shove'),!wall||!!wall.flight)
+  if(wall)label($('shove'),wall.age<1?'Thang!':'Đẩy tay · F / Chuột phải · '+Math.ceil(5-wall.age)+' giây')
   meter('hp',Math.ceil(g.hp),maxHP(p))
   meter('mp',Math.floor(g.mana),maxMana(p))
   $('stats').classList.toggle('shield',g.shield>0)
   label($('gold'),format(p.gold))
   label($('waveLabel'),'Đợt '+g.wave)
   label($('remaining'),'Còn '+(g.queue.length+g.enemies.length)+' quái')
-  label($('gesture'),themes[active]?.pose??'Đưa tay lên')
+  label($('gesture'),themes[active]?.pose??spells[active]?.name??'Đưa tay lên')
   setHidden($('pose'),!$('preview').hidden)
 
   const c=g.channel,combo=g.combo
@@ -86,11 +94,11 @@ export function update(g,view){
       14:mouse?'Thả phím':'Đẩy tay tới'
     }
     fill=c.charge
-    text=spells[c.i].name+' · '+(next[c.i]||(mouse?'Thả phím hoặc nhấn lại biểu tượng':c.i===6?'Xòe hoặc đẩy tới':'Xòe để tung phép'))
+    text=spells[c.i].name+' · '+(next[c.i]||(mouse?'Thả phím hoặc nhấn lại biểu tượng':c.i===6?'Nắm tay để phóng':'Xòe để tung phép'))
     if(![11,12,13].includes(c.i))text+=' · '+Math.floor(fill*100)+'%'
   }else if(g.advancedLock>0){text='Đang hồi sức';fill=1-g.advancedLock/.42}
   else if(g.camera){
-    text=combo?.i?spells[combo.i].name+' · '+themes[combo.i].pose:combo?.ready?'✋ Sẵn sàng · Chọn thế tay':'Xòe 5 ngón để bắt đầu'
+    text=combo?.i?spells[combo.i].name+' · '+(themes[combo.i]?.pose||spells[combo.i].hint):combo?.ready?'✋ Sẵn sàng · Chọn thế tay':'Xòe 5 ngón để bắt đầu'
     fill=combo?.progress||0
   }
   label($('combo'),text)
@@ -103,7 +111,7 @@ export function update(g,view){
     label($('bossname'),boss.name+(boss.rage?' · Cuồng nộ':''))
     const [x,y,z]=view.project(boss.x,5.65,boss.z)
     setHidden($('boss'),z>1||z< -1)
-    $('boss').style.transform=`translate(${x}px,${y}px) translate(-50%,-100%)`
+    $('boss').style.transform=`translate(${Math.max(110,Math.min(innerWidth-110,x))}px,${Math.max(innerHeight*.2,y-12)}px) translate(-50%,-100%)`
     $('bossfill').style.width=100*boss.hp/boss.max+'%'
     setHidden($('danger'),boss.special>=1.5)
   }else setHidden($('boss'),true)
@@ -121,20 +129,24 @@ export function update(g,view){
 
   spells.forEach((s,i)=>{
     const slot=slots[i],{button,shade,timer,cost}=slot
-    const locked=!!s.unlock&&!p[s.unlock],cd=g.cool[i],selected=active===i
-    if(slot.locked!==locked){
-      slot.locked=button.disabled=locked
-      // Keep the dock short: unlearned gesture spells stay in the shop and spellbook.
-      button.hidden=locked&&i>=5
-      label(cost,locked?'Chưa học':(s.cost||'+36')+' ♦')
+    const rank=rankOf(p,i),locked=!rank,cd=g.cool[i],selected=active===i
+    if(slot.locked!==locked)slot.locked=button.disabled=locked
+    setHidden(button,locked&&(i>=5||consumed(p,i)))
+    const upgrades=(g.mods['special'+i]?1:0)+(g.mods['frost'+i]?1:0)
+    if(slot.mods!==upgrades){
+      slot.mods=upgrades
+      button.querySelector('.caption').textContent=s.name+' ✦'.repeat(upgrades)
+      button.title=[s.name,s.hint,g.mods['special'+i]&&(effects[i]||'Sóng lửa tại tâm'),
+        g.mods['frost'+i]&&'Nổ băng làm chậm'].filter(Boolean).join(' · ')
     }
+    label(cost,locked?'Chưa học':(i===3?'+'+(36+6*(rank-1)):manaCost(g,i))+' ♦ · '+rank+'/4')
     if(slot.selected!==selected){
       slot.selected=selected
       button.setAttribute('aria-pressed',String(selected))
     }
     if(slot.cd!==cd){
       slot.cd=cd
-      shade.style.height=100*cd/(s.cd*(1-.08*p.haste))+'%'
+      shade.style.height=100*cd/(s.cd*(1-.08*p.haste)*(1-.06*(rank-1)))+'%'
       label(timer,cd?(Math.ceil(cd*10)/10).toFixed(1).replace('.',','):'')
     }
   })
@@ -143,6 +155,7 @@ export function update(g,view){
 export function floaters(view){
   const words=[]
   function number(x,y,z,text,color,quip=false){
+    if(words.length>=56)words.shift().el.remove()
     const el=document.createElement('div')
     el.className='floater'+(quip?' quip':'')
     el.textContent=text
@@ -171,6 +184,7 @@ export function floaters(view){
 export function modal(title,body,actions){
   clearTimeout(timer);$('notice').hidden=true
   const article=document.querySelector('article')
+  $('modal').scrollTop=0
   article.innerHTML='<h2 id="modalTitle">'+title+'</h2>'+body
   actions.forEach(([label,action],i)=>{
     const b=document.createElement('button')
@@ -184,9 +198,15 @@ export function modal(title,body,actions){
 
 export function guide(back){
   const rows=spells.map((s,i)=>`<div class="guide" style="--a:${themes[i]?.a||'#c9a25a'}">
-    ${icon(s.icon)}<strong>${s.name}<small>${key(i)}</small></strong><span>${s.hint}</span></div>`).join('')
-  modal('Sổ phép',rows+
+    ${icon(s.icon)}<strong>${s.name}<small>${key(i)}</small></strong><span>${s.pair?s.pair.map(j=>spells[j].name).join(' + ')+' · ':''}${s.hint}</span></div>`).join('')
+  modal('Sổ phép',`<p>Hạ 15 quái để Lĩnh ngộ, mỗi cấp cần thêm 5 mạng. Chọn học phép, hiệu ứng, cấp, kết hợp hoặc Bùa. Đổi lần đầu miễn phí rồi 30, 60… vàng. Hai phép cấp 2 trở lên có thể hợp nhất, thay cả hai trên thanh phép.</p>
+    <p>Yêu tinh leo thang? Xòe một tay rồi đẩy nhanh về camera, nhấn F hoặc chuột phải trước khi mất 35 ma lực. Phá máy bắn đá và xe phá cổng. Né dân làng để nhận 40 vàng, trúng dân mất 25. Chọn công trình rồi chỉ ô trống, nâng tối đa cấp 3.</p>
+    <p>Đêm tăng 15% sức lửa. Mưa tăng 20% sét và giảm 10% lửa. Mục tiêu phụ thưởng vàng hoặc vé đổi thẻ. Vượt đợt và mở thành tựu nhận Sao Pháp Sư. Rê chuột lên bùa để đọc tác dụng. Chỉ vào đồ rơi 0,22 giây để nhặt hoặc chờ 4 giây. Rương có bùa hoặc vàng.</p>
+    <p>Hạ liên tiếp cách nhau tối đa 2 giây để nhân vàng đến ×3. Đầy nộ, nhấn R hoặc giơ cao hai bàn tay xòe cách xa nhau nửa giây. Trong 8 giây, phép miễn ma lực và hồi nhanh gấp đôi.</p>
+    <p>Băng cứng + lửa → Hơi Nước Nổ. Sét liên hoàn qua sông hoặc quái đóng băng → gấp đôi số mục tiêu và gây choáng. Trong 4 giây sau Trọng Lực, Thiên thạch gây gấp đôi sát thương. Gió từ Sóng Âm + lửa → cháy lan.</p>
+    <p>Từ đợt 3 có thể gặp Trăng Máu, Mưa Vàng, Sương Mù, Quái Khổng Lồ hoặc Bão Sét. Trùm nổi giận ở vạch nửa máu. Xem Thành tựu ở trình đơn.</p>`+rows+
     '<p>Giữ phép cơ bản 0,3 giây. Phép nâng cao cần xòe đủ 5 ngón trước mỗi lần dùng, đổi thế trong 2 giây. Sau khi tung phép, chờ 0,42 giây rồi xòe lại. Nắm trực tiếp để tạo khiên, dùng hai nắm tay nếu đã xòe.</p>'+
+    '<p>Chỉ nút 0,6 giây hoặc chụm trỏ và cái để chọn. Nắm tay 0,85 giây để đổi thẻ. Dùng Tab và Enter để mua và đặt. E nhặt đồ, D búng, phím mũi tên để ngắm. Bắn tinh thể vàng để kích hoạt bẫy theo lối. Nhấn 9, vẽ bằng phím mũi tên rồi Enter để chém. Nhấn 0 rồi Enter để ép.</p>'+
     '<p>Giữ rồi thả 5, 6, Q để tích tối đa 2,5 giây. Phím 8 và = cũng giữ rồi thả. Nhấn 9 rồi kéo chuột trái để vẽ kiếm, thả để chém. Nhấn 0 rồi nhấp trái để ép. Nhấn 7 để vỗ, - để gọi sói. Chuột trái búng đạn. Nhấn T đổi tự ngắm, P hoặc Esc tạm dừng.</p>',[['Quay lại',back]])
 }
 
@@ -194,16 +214,32 @@ export function shop(g,next){
   const {p}=g
   modal('Hoàn thành đợt '+g.wave,
     `<div class="balance">${icon('coin')}${format(p.gold)} vàng ${icon('gate')} Cổng thành ${format(g.hp)}/${format(maxHP(p))}</div>
-    <div class="grid"></div>`,[['Bắt đầu đợt '+(g.wave+1),next]])
+    <p>${g.result||''}</p><div class="grid"></div><h3>Phòng thủ · Chỉ vào vị trí để đặt</h3><div class="grid forts"></div>`,[['Chơi tiếp · Đợt '+(g.wave+1),next]])
   for(const item of upgrades){
     const [id,name,hint]=item,cost=price(p,item)
     const b=document.createElement('button')
     const full=id==='repair'&&g.hp===maxHP(p)
     const tag=full?'Đã đầy':isFinite(cost)?icon('coin')+format(cost):name.startsWith('Học')?'Đã học':'Tối đa'
-    const title=ranked.has(id)?(p[id]?name+' · cấp '+p[id]:'Học '+name):name
+
     b.disabled=cost>p.gold||full
-    b.innerHTML=`<span>${ranked.has(id)?title:name+(p[id]&&isFinite(cost)?' · '+p[id]:'')}<small>${hint}</small></span><span class="price">${tag}</span>`
+    b.innerHTML=`<span>${name+(p[id]&&isFinite(cost)?' · '+p[id]:'')}<small>${hint}</small></span><span class="price">${tag}</span>`
     b.onclick=()=>{if(buy(g,item)){g.persist();shop(g,next)}}
     document.querySelector('.grid').append(b)
   }
+  for(const [type,[name,cost,hint]] of Object.entries(structures)){
+    const b=document.createElement('button')
+    b.innerHTML='<span>'+name+'<small>'+hint+'</small></span><span class="price">'+cost+' ◈</span>'
+    b.disabled=p.gold<cost||!sites.some((_,j)=>(j<2)===['bow','frost'].includes(type)&&!g.defenses[j])
+    b.onclick=()=>g.place(type)
+    document.querySelector('.forts').append(b)
+  }
+  g.defenses.forEach((d,j)=>{
+    if(!d)return
+    const [name,cost]=structures[d.type],b=document.createElement('button')
+    b.textContent='Ô '+(j+1)+' · '+name+' '+d.level+'/3'+(d.level<3?' ↑ '+cost*(d.level+1)+' ◈':'')
+    b.disabled=d.level===3||p.gold<cost*(d.level+1)
+    b.onclick=()=>g.install(d.type,j)
+    document.querySelector('.forts').append(b)
+  }
+)
 }
