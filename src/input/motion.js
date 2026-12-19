@@ -38,7 +38,7 @@ function contacts(state,h,s,events){
     const old=state.pressed[j]
     if(!old||s.t-old.t>150||f.gap<.48||f.curl>.38)continue
     if(f.reach-old.reach>.2||old.curl-f.curl>.23){
-      events.push({...event(5,'cast',h,f),finger:j+1})
+      events.push({...event(0,'cast',h,f),finger:j+1,flick:true})
       state.pressed=[]
       state.palmAt=-Infinity
       break
@@ -65,12 +65,14 @@ function combos(state,h,s,events,fists,locked){
     const age=t-state.armedAt
     h.combo={i,progress:unit(age/(i===10||i===14?2000:2500)),armed:true}
     if(age>8000)return finish('cancel')
+    // Sword: draw with the raised index fingertip, fold it down to slash.
     if(i===11){
-      if(fist)return finish(state.drawn?'end':'cancel')
+      const tip=s.fingers[0]
+      if(fist||h.curls[1]>.55)return finish(state.drawn?'end':'cancel')
       if(s.open)return finish('cancel')
-      if(h.pinched){
-        state.drawn ||= Math.hypot(s.pinch.x-state.origin.x,s.pinch.y-state.origin.y)>.018
-        events.push(event(i,'move',h,s.pinch))
+      if(h.id===0){
+        state.drawn ||= Math.hypot(tip.x-state.origin.x,tip.y-state.origin.y)>.018
+        events.push(event(i,'move',h,tip))
         state.seen=t
       }else if(t-state.seen>400)return finish('cancel')
       return
@@ -107,14 +109,14 @@ function combos(state,h,s,events,fists,locked){
   }
   if(t-state.palmAt>2000){state.candidate=null;return}
   h.combo={ready:true}
-  const next=s.open?0:h.fox?13:h.cross?14:h.call?9:h.pinky?12:h.pinched?11:h.spear?6:h.together?7:fist&&fists===1?10:0
+  const next=s.open?0:h.fox?13:h.cross?14:h.call?9:h.pinky?12:h.id===0?11:h.spear?6:h.together?7:fist&&fists===1?10:0
   if(next!==state.candidate){state.candidate=next;state.since=t}
   if(!next)return
   const delay=({10:300,13:240,14:180,11:50,12:60})[next]||150
   h.combo={i:next,progress:unit((t-state.since)/delay)}
   if(t-state.since<delay)return
-  Object.assign(state,{armed:next,armedAt:t,seen:t,drawn:false,origin:s.pinch,width:s.width,palmAt:-Infinity,pressed:[]})
-  events.push(event(next,next===11?'start':'arm',h,next===11?s.pinch:h))
+  Object.assign(state,{armed:next,armedAt:t,seen:t,drawn:false,origin:next===11?s.fingers[0]:s.pinch,width:s.width,palmAt:-Infinity,pressed:[]})
+  events.push(event(next,next===11?'start':'arm',h,next===11?s.fingers[0]:h))
 }
 
 // Project both displacements onto the old line between the palms. A fast

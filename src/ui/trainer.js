@@ -12,7 +12,7 @@ const drills=[
   {name:'Hộ thuẫn',how:'Nắm chặt cả hai tay',pose:3},
   {name:'Xòe tay',how:'Duỗi thẳng 5 ngón',pose:-2},
   {name:'Thiên thạch',how:'Hai tay xòe, chụm lại gần nhau',pose:4},
-  {name:'Đạn Búng',how:'Ép trỏ vào ngón cái rồi búng ra',event:5},
+  {name:'Búng Hỏa cầu',how:'Ép trỏ vào ngón cái rồi búng ra',event:0},
   {name:'Đẩy yêu tinh',how:'Xòe một tay rồi đẩy nhanh về camera · F / chuột phải',event:-3},
   {name:'Cuồng Nộ',how:'Giơ cao hai bàn tay xòe xa nhau 0,5 giây · R',raised:true},
   {name:'Nhặt đồ',how:'Chỉ vào vòng tròn giữa hình 0,22 giây · E',hold:220},

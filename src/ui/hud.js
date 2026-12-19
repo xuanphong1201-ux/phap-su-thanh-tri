@@ -88,7 +88,7 @@ export function update(g,view){
   if(c){
     const mouse=c.source==='mouse'
     const next={
-      11:mouse?(c.stroke?'Thả chuột để chém':'Kéo chuột trái để vẽ'):'Giữ chụm để vẽ · Nắm tay để chém',
+      11:mouse?(c.stroke?'Thả chuột để chém':'Kéo chuột trái để vẽ'):'Di ngón trỏ để vẽ · Gập ngón trỏ để chém',
       12:mouse?'Nhấp chuột trái':'Nắm kín tay',
       13:'Xoay ngang bàn tay',
       14:mouse?'Thả phím':'Đẩy tay tới'
@@ -131,7 +131,8 @@ export function update(g,view){
     const slot=slots[i],{button,shade,timer,cost}=slot
     const rank=rankOf(p,i),locked=!rank,cd=g.cool[i],selected=active===i
     if(slot.locked!==locked)slot.locked=button.disabled=locked
-    setHidden(button,locked&&(i>=5||consumed(p,i)))
+    // Đạn Búng is retired: a flick now throws Hỏa cầu.
+    setHidden(button,i===5||locked&&(i>=5||consumed(p,i)))
     const upgrades=(g.mods['special'+i]?1:0)+(g.mods['frost'+i]?1:0)
     if(slot.mods!==upgrades){
       slot.mods=upgrades

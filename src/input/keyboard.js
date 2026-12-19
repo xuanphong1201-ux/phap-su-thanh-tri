@@ -2,7 +2,7 @@
 // channelled spells go through the same action() state machine as the camera.
 const repeat={Digit1:0,Digit2:1,Digit3:2,Digit4:3,Space:4}
 import {pickupLoot} from '../state/run.js'
-const instant={KeyD:5,KeyZ:15,KeyX:16,KeyC:17,KeyV:18,KeyB:19,KeyN:20,Digit7:8,Minus:13}
+const instant={KeyD:0,KeyZ:15,KeyX:16,KeyC:17,KeyV:18,KeyB:19,KeyN:20,Digit7:8,Minus:13}
 const channelled={Digit5:6,Digit6:7,KeyQ:9,Digit8:10,Digit9:11,Digit0:12,Equal:14}
 export const keyLabels={0:'1',1:'2',2:'3',3:'4',4:'Cách',5:'D',6:'5',7:'6',8:'7',9:'Q',
   10:'8',11:'9',12:'0',13:'-',14:'=',15:'Z',16:'X',17:'C',18:'V',19:'B',20:'N'}
@@ -63,7 +63,7 @@ export function keyboard(game,pause,use,act){
     if(e.button!==0)return
     if(c?.i===11&&c.stage==='armed'){send(11,'start',at(e));return}
     if(c?.i===12){send(12,'end',at(e));return}
-    send(5,'cast',at(e))
+    send(0,'cast',at(e))
   })
   window.addEventListener('pointerup',e=>{
     const c=game.channel

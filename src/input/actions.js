@@ -53,7 +53,7 @@ export function action(g,event){
     return
   }
   if(kind==='cancel'||kind==='move'||kind==='end')return
-  if(camera&&i===5&&g.pinchGrace>0)return
+  if(camera&&(i===5||event?.flick)&&g.pinchGrace>0)return
   if(camera&&spells[i].unlock&&!g.p[spells[i].unlock]){
     // Tell the player the combo was seen; silence would look like a miss.
     return (kind==='arm'||kind==='cast'||kind==='start')&&i!==10?'Chưa học '+spells[i].name+' · đợi Lĩnh ngộ':undefined

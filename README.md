@@ -36,7 +36,7 @@ Nhấn **P** hoặc **Esc** để tạm dừng hoặc tiếp tục. Chọn **S�
 
 ## Lĩnh ngộ và kết hợp phép
 
-Khởi đầu với Hỏa cầu, Đạn Búng và Hộ thuẫn. Hạ 15 quái để Lĩnh ngộ lần đầu, sau đó cần thêm 20, 25, 30… mạng mỗi cấp. Trận đấu dừng để chọn một thẻ. Có năm loại **Học chiêu mới**, **Hiệu ứng chiêu**, **Tăng cấp sát thương** (tối đa 4), **Kết hợp 2 chiêu** và **Bùa**. Ví dụ, Băng tiễn có thể xuyên quái, Thiên Lôi gọi ba tia, Kiếm Ảnh để lại lửa. Lần đổi thẻ đầu mỗi lượt chọn miễn phí, sau đó tốn 30, 60, 90… vàng. Vé đổi miễn phí dùng trước vàng.
+Khởi đầu với Hỏa cầu và Hộ thuẫn. Hạ 15 quái để Lĩnh ngộ lần đầu, sau đó cần thêm 20, 25, 30… mạng mỗi cấp. Trận đấu dừng để chọn một thẻ. Có năm loại **Học chiêu mới**, **Hiệu ứng chiêu**, **Tăng cấp sát thương** (tối đa 4), **Kết hợp 2 chiêu** và **Bùa**. Ví dụ, Băng tiễn có thể xuyên quái, Thiên Lôi gọi ba tia, Kiếm Ảnh để lại lửa. Lần đổi thẻ đầu mỗi lượt chọn miễn phí, sau đó tốn 30, 60, 90… vàng. Vé đổi miễn phí dùng trước vàng.
 
 Khi cả hai phép đạt cấp 2 trở lên, có thể chọn thẻ hợp nhất. Phép mới thay cả hai trên thanh phép và vô hiệu hai phím cũ. **Xòe cả hai tay cách nhau hơn một phần ba khung hình**, chờ nhận diện, rồi trong 2 giây đổi sang thế dưới đây và giữ 0,2 giây. Xòe lại sau mỗi lần dùng. Phòng luyện tay có đủ sáu bài.
 
@@ -78,7 +78,7 @@ Chạy `npm test` để kiểm tra đường dẫn mô-đun, máy chủ, cử ch
 
 ## Cử chỉ và phép nâng cao
 
-**Đạn Búng** là phép cơ bản. Chạm ngón cái vào đầu ngón trỏ hoặc giữa rồi bật ra nhanh, hoặc nhấp chuột trái.
+**Búng tay bắn Hỏa cầu**: chạm ngón cái vào đầu ngón trỏ hoặc giữa rồi bật ra nhanh, hoặc nhấp chuột trái. (Đạn Búng đã bỏ.)
 
 **Mỗi phép nâng cao đều bắt đầu bằng xòe 5 ngón.** Chờ ✋ Sẵn sàng, đổi thế trên cùng tay trong 2 giây. Sau mỗi lần dùng, chờ 0,42 giây rồi xòe lại. Nếu đã xòe để tung phép, hạ các ngón xuống trước khi xòe lần tiếp theo. Giữ nguyên thế không tự lặp. Nếu đã học Thiên Lôi và đang sẵn sàng, dùng **hai nắm tay** để tạo khiên.
 
@@ -89,7 +89,7 @@ Chạy `npm test` để kiểm tra đường dẫn mô-đun, máy chủ, cử ch
 | Sóng Âm | Xòe cả hai tay rồi vỗ nhanh | 7 |
 | Thánh Quang | Duỗi riêng ngón cái và út như gọi điện, giữ rồi xòe, di tay quét tia | Giữ Q, thả và di chuột |
 | Thiên Lôi | Nắm một tay ít nhất 0,3 giây rồi xòe | Giữ 8, thả |
-| Kiếm Ảnh | Chụm trỏ và cái để làm chậm thời gian, giữ chụm vẽ đường sáng rồi nắm kín để chém. Xòe để hủy | 9, kéo chuột trái rồi thả |
+| Kiếm Ảnh | Xòe 5 ngón → giơ ngón trỏ (thời gian ngừng) → di đầu ngón trỏ vẽ đường kiếm → gập ngón trỏ xuống để chém. Xòe để hủy | 9, kéo chuột trái rồi thả |
 | Trọng Lực | Chỉ duỗi ngón út, sau đó nắm kín | 0 rồi nhấp trái |
 | Sói Hồn | Dựng trỏ và út, chạm giữa và áp út vào cái, giữ rồi xoay ngang tay | - |
 | Hỗn Nguyên Cầu | Bắt chéo trỏ và giữa, giữ rồi đẩy tới | Giữ =, thả |

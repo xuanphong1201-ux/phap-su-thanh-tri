@@ -1,5 +1,5 @@
 export const spells=[
-  {name:'Hỏa cầu',cost:8,cd:.46,light:0xff7519,core:0xffed87,color:'#ff9556',icon:'fire',hint:'Chỉ ngón trỏ · Tự tìm mục tiêu gần tâm ngắm'},
+  {name:'Hỏa cầu',cost:8,cd:.46,light:0xff7519,core:0xffed87,color:'#ff9556',icon:'fire',hint:'Chỉ ngón trỏ, hoặc búng ngón (ép trỏ/giữa vào ngón cái rồi bật ra) · Tự tìm mục tiêu'},
   {name:'Băng tiễn',cost:19,cd:1.6,light:0x38ccff,core:0xdbffff,color:'#77e0ff',icon:'ice',unlock:'ice',hint:'Dấu OK (đầu ngón cái chạm đầu ngón trỏ, 3 ngón còn lại duỗi) · Năm mũi băng làm chậm'},
   {name:'Sét liên hoàn',cost:28,cd:3.3,light:0xffcd11,core:0xfffee2,color:'#ca9bff',icon:'zap',unlock:'bolt',hint:'Giơ tách 3 ngón (trỏ, giữa, áp út) · Truyền sét giữa các mục tiêu'},
   {name:'Hộ thuẫn',cost:0,cd:5,light:0xdf69ff,core:0xffe8ff,color:'#d3a2fc',icon:'fist',hint:'Nắm CẢ HAI tay (một nắm tay là bước của combo) · Hồi 36 ma lực, chặn sát thương trong 2 giây'},
@@ -19,7 +19,7 @@ export const spells=[
     hint:'Xòe → nắm tay, giữ 0,3 giây để nắm sét: vòng phép hiện ở chỗ ngắm và đi theo tay. Giữ càng lâu sét càng mạnh (tối đa 2 giây), rồi xòe tay ra để giáng sét xuống vòng phép.',
     price:150,upgrade:'Tăng sát thương và bán kính sét đánh'},
   {name:'Kiếm Ảnh',cost:32,cd:4.5,light:0x36cdff,core:0xebfffc,color:'#91f7ff',icon:'sword',unlock:'sword',
-    hint:'Xòe → chụm ngón trỏ và cái để ngưng thời gian → giữ chụm và vẽ → nắm tay để chém. Xòe để hủy. Nét dài gây thêm sát thương.',
+    hint:'Xòe 5 ngón → giơ ngón trỏ (thời gian ngừng) → di đầu ngón trỏ vẽ đường kiếm → gập ngón trỏ xuống để chém. Xòe lại để hủy.',
     price:135,upgrade:'Tăng sát thương và độ rộng đường chém'},
   {name:'Trọng Lực',cost:55,cd:10,light:0x9233ff,core:0xf6dcff,color:'#cf93ff',icon:'gravity',unlock:'gravity',
     hint:'Xòe cả năm ngón. Trong 2 giây, nắm tay lại, chỉ duỗi ngón út. Nắm kín bàn tay để ép dẹt và làm chậm quái.',
