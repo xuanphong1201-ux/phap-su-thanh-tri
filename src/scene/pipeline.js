@@ -1,0 +1,156 @@
+import { T } from './common.js'
+
+export function createPipeline(renderer,scene,camera,handsScene,handCamera) {
+  // All render targets stay linear until the last pass. The world depth is sampled
+  // before clearing for the independent first-person lens.
+  const hdr=renderer.extensions.has('EXT_color_buffer_float')||renderer.extensions.has('EXT_color_buffer_half_float');
+  const pixelType=hdr?T.HalfFloatType:T.UnsignedByteType;
+  const world=new T.WebGLRenderTarget(2,2,{type:pixelType})
+  world.depthTexture=new T.DepthTexture(2,2)
+  const combined=new T.WebGLRenderTarget(2,2,{type:pixelType})
+  const quad=new T.Mesh(new T.PlaneGeometry(2,2))
+  quad.frustumCulled=false
+  const ortho=new T.OrthographicCamera(-1,1,1,-1,0,1)
+  function pass(material,target){
+    renderer.setRenderTarget(target)
+    quad.material=material
+    renderer.render(quad,ortho)
+  }
+  const fullscreen=`varying vec2 uv0;
+    void main(){uv0=uv; gl_Position=vec4(position.xy,0.,1.);}`;
+  function screenMaterial(uniforms,fragmentShader){
+    return new T.ShaderMaterial({uniforms,vertexShader:fullscreen,fragmentShader:'varying vec2 uv0;\n'+fragmentShader,depthTest:false,depthWrite:false});
+  }
+  const invSize=new T.Vector2(),lens=new T.Vector2();
+  const occlusionRT=new T.WebGLRenderTarget(2,2,{depthBuffer:false});
+  const aoQuad=screenMaterial({zMap:{value:null},lens:{value:lens},texel:{value:invSize}},`
+    uniform sampler2D zMap;
+    uniform vec2 lens,texel;
+    vec3 positionAt(vec2 uv) {
+      float d=textureLod(zMap,uv,0.).r;
+      float distanceZ=(.24*185.)/(185.-d*(185.-.24));
+      return vec3((2.*uv-1.)*lens,-1.)*distanceZ;
+    }
+    void main(){
+      vec3 p=positionAt(uv0);
+      vec3 normal=normalize(cross(dFdx(p),dFdy(p)));
+      if(p.z < -39.) {gl_FragColor=vec4(1.);return;}
+      float angle=6.28318*fract(52.982*fract(dot(gl_FragCoord.xy, vec2(.06711056,.00583715))));
+      vec2 dir=vec2(cos(angle),sin(angle));
+      float radius=clamp(-.032*p.z,.11,.68);
+      vec2 reach=-.5*radius/(lens*p.z);
+      float ao=0.;
+      for(int i=0;i<10;i++){
+        vec3 v=positionAt(uv0+dir*(reach*(float(i)+.75)*.1+texel))-p;
+        float len=length(v);
+        ao+=max(dot(normal,v)/(len+.0001)-.14,0.)*(1.-smoothstep(.0,radius,len));
+        dir=mat2(-.7374,.6755,-.6755,-.7374)*dir;
+      }
+      gl_FragColor=vec4(vec3(1.-min(.48,ao*.27)),1.);
+    }`);
+  // Warp only the world behind the pinky sigil. Hands and UI stay sharp.
+  const vortex=new T.Vector4(0,0,1,-1),center=new T.Vector3()
+  const sao=screenMaterial({tDiffuse:{value:null},mask:{value:occlusionRT.texture},texel:{value:invSize},vortex:{value:vortex}},`
+    uniform sampler2D tDiffuse,mask;
+    uniform vec2 texel;
+    uniform vec4 vortex;
+    void main(){
+      vec2 at=uv0;
+      if(vortex.w>=0.){
+        vec2 metric=vec2(vortex.z,1.);
+        vec2 q=(uv0-vortex.xy)*metric;
+        float r=length(q);
+        float pull=1.-smoothstep(.018,.211,r);
+        float twist=pull*(.32+.08*cos(61.*r-vortex.w));
+        at+=(-.28*pull*q+vec2(-q.y,q.x)*twist)/metric;
+      }
+      vec2 d=1.45*texel;
+      float occ=(texture2D(mask,at+d).r+texture2D(mask,at-d).r+
+        texture2D(mask,at+vec2(d.x,-d.y)).r+texture2D(mask,at-vec2(d.x,-d.y)).r)*.25;
+      gl_FragColor=vec4(texture2D(tDiffuse,at).rgb*occ,1.);
+    }`);
+  aoQuad.uniforms.zMap.value=world.depthTexture
+  sao.uniforms.tDiffuse.value=world.texture
+
+  // Two short, separable blurs at reduced resolution. Only bright HDR
+  // emission can enter the bloom buffer. The sky and daylight stay below it.
+  const bloomTargets=Array.from({length:2},()=>new T.WebGLRenderTarget(2,2,{type:pixelType,depthBuffer:false}));
+  const brightQuad=screenMaterial({source:{value:null},texel:{value:invSize}},`
+    uniform sampler2D source;
+    uniform vec2 texel;
+    vec3 bright(vec2 uv){
+      vec3 c=texture2D(source,uv).rgb;
+      float m=max(max(c.r,c.g),c.b);
+      return min(c,vec3(10.))*smoothstep(2.65,4.3,m);
+    }
+    void main(){
+      vec2 d=texel*.88;
+      gl_FragColor=vec4((bright(uv0-d)+bright(uv0+d)+bright(uv0+vec2(d.x,-d.y))+bright(uv0-vec2(d.x,-d.y)))*.25,1.);
+    }`);
+  const blurQuad=screenMaterial({source:{value:null},stepUV:{value:new T.Vector2()}},`
+    uniform sampler2D source;
+    uniform vec2 stepUV;
+    void main(){
+      vec2 a=stepUV*1.3846,b=stepUV*3.2308;
+      gl_FragColor=texture2D(source,uv0)*.22703+
+        (texture2D(source,uv0-a)+texture2D(source,uv0+a))*.316216+
+        (texture2D(source,uv0-b)+texture2D(source,uv0+b))*.07027;
+    }`);
+  const finish=screenMaterial({tDiffuse:{value:null},bloom:{value:bloomTargets[0].texture},texel:{value:invSize}},`
+    uniform sampler2D tDiffuse,bloom;
+    uniform vec2 texel;
+    float localLuma(vec3 c){return dot(c,vec3(.299,.587,.114));}
+    void main(){
+      vec3 c=texture2D(tDiffuse,uv0).rgb;
+      vec2 x=vec2(texel.x,0.),y=vec2(0.,texel.y);
+      vec3 a=texture2D(tDiffuse,uv0-x).rgb,b=texture2D(tDiffuse,uv0+x).rgb;
+      vec3 d=texture2D(tDiffuse,uv0-y).rgb,e=texture2D(tDiffuse,uv0+y).rgb;
+      vec3 mean=(a+b+d+e)*.25;
+      float l=localLuma(c);
+      float aliasing=smoothstep(.09,.6,abs(localLuma(mean)-l)/(.12+l));
+      c=mix(c,mean,.32*aliasing);
+      vec2 q=uv0-.5;
+      c+=texture2D(bloom,uv0).rgb*.19;
+      c*=1.-.25*smoothstep(.062,.49,dot(q,q));
+      gl_FragColor=vec4(c,1.);
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+      gl_FragColor.rgb+=(fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5)/255.;
+    }`);
+  brightQuad.uniforms.source.value=combined.texture
+  finish.uniforms.tDiffuse.value=combined.texture
+  function render(sigil){
+    if(sigil){
+      sigil.getWorldPosition(center).project(handCamera)
+      vortex.set(.5+.5*center.x,.5+.5*center.y,handCamera.aspect,performance.now()*.008)
+    }else vortex.w=-1
+    renderer.setRenderTarget(world)
+    renderer.render(scene,camera)
+    pass(aoQuad,occlusionRT)
+    pass(sao,combined)
+    renderer.autoClear=false
+    renderer.clearDepth()
+    renderer.render(handsScene,handCamera)
+    renderer.autoClear=true
+    const [a,b]=bloomTargets
+    pass(brightQuad,a)
+    const u=blurQuad.uniforms
+    for(const radius of [1,2.15]){
+      u.source.value=a.texture;u.stepUV.value.set(radius/a.width,0)
+      pass(blurQuad,b)
+      u.source.value=b.texture;u.stepUV.value.set(0,radius/a.height)
+      pass(blurQuad,a)
+    }
+    pass(finish,null)
+  }
+  function resizePipeline(){
+    const size=renderer.getDrawingBufferSize(new T.Vector2());
+    world.setSize(size.x,size.y)
+    combined.setSize(size.x,size.y)
+    invSize.set(1/size.x,1/size.y);
+    lens.set(1/camera.projectionMatrix.elements[0],1/camera.projectionMatrix.elements[5]);
+    occlusionRT.setSize(Math.ceil(size.x/2),Math.ceil(size.y/2));
+    for(const rt of bloomTargets)rt.setSize(Math.ceil(size.x/4),Math.ceil(size.y/4));
+  }
+  return {resize:resizePipeline, render}
+}

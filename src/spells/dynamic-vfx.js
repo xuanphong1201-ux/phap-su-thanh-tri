@@ -1,0 +1,312 @@
+import {T,V,Y,PI,TAU,clamp,sin,cos,rand,pick,group,mesh,flat,indexed} from '../scene/common.js'
+import {spells} from './book.js'
+
+// All flashes, arcs, streaks, rings and particles share the bounded instanced
+// batches in vfx.js. The spectral sword is the only additional permanent mesh.
+export function createDynamicFX({scene,crater,burst,streak,ring,arc,emit,illuminate,scorch,glow}){
+  const pulses=[]
+  const a=V(),b=V(),axis=V(),pos=V()
+  const blade=group(scene)
+  const glass=new T.MeshBasicMaterial({color:0x45d6ff,transparent:true,opacity:.68,
+    blending:T.AdditiveBlending,side:T.DoubleSide,depthWrite:false})
+  mesh(blade,indexed([0,0,0, -.32,1,0, -.23,4,0, .23,4,0, .32,1,0, 0,3,.2],
+    [0,1,5, 1,2,5, 2,3,5, 3,4,5, 4,0,5]),glass)
+  mesh(blade,new T.CylinderGeometry(.065,.085,1.33,6),flat(0x4dcfff),0,4.55)
+  mesh(blade,new T.OctahedronGeometry(.21),flat(0xffcb5a),0,4)
+  blade.visible=false
+
+  // Spectral wolves: translucent additive fur shell over a brighter core.
+  const fur=new T.MeshBasicMaterial({color:0x6fcfff,transparent:true,opacity:.5,
+    blending:T.AdditiveBlending,depthWrite:false})
+  const core=new T.MeshBasicMaterial({color:0xe8fbff,transparent:true,opacity:.55,
+    blending:T.AdditiveBlending,depthWrite:false})
+  const eyeMat=new T.MeshBasicMaterial({color:0xfff6c2})
+  const fangMat=new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.9})
+  const capsule=(r,l)=>new T.CapsuleGeometry(r,l,8,16)
+  // A giant wolf head built along +z (snout forward), hinge at the jaw.
+  function makeHead(){
+    const root=group(scene),head=group(root)
+    mesh(head,new T.SphereGeometry(1.6,24,18),fur,0,0,0).scale.set(1.05,.95,1.15)
+    mesh(head,new T.SphereGeometry(1.05,20,14),core,0,.1,.2).scale.set(1,.9,1.1)
+    // Mane: layered cones streaming backwards like ghost fire.
+    for(let k=0;k<9;k++){
+      const a=k/8*PI-PI/2
+      const m=mesh(head,new T.ConeGeometry(.55,2.6,10),fur,Math.sin(a)*1.4,Math.cos(a)*1.2,-1.3)
+      m.rotation.set(-PI/2-.5,0,-a*.6)
+    }
+    for(const x of [-1,1]){
+      const ear=mesh(head,new T.ConeGeometry(.5,1.5,10),fur,x*.95,1.55,-.3);ear.rotation.set(-.35,0,-x*.3)
+      const eye=mesh(head,new T.SphereGeometry(.2,12,8),eyeMat,x*.75,.45,1.35);eye.scale.set(1.4,.7,.6)
+      const brow=mesh(head,capsule(.12,.6),fur,x*.7,.75,1.35);brow.rotation.z=x*1.9
+    }
+    const upper=group(head);upper.position.set(0,-.15,1.2)
+    const snout=mesh(upper,capsule(.62,1.8),fur,0,0,1.15);snout.rotation.x=PI/2;snout.scale.set(1,.8,1)
+    mesh(upper,new T.SphereGeometry(.28,12,8),eyeMat,0,.25,2.25).scale.set(1,.6,.7)
+    const jaw=group(head);jaw.position.set(0,-.55,.9)
+    const lower=mesh(jaw,capsule(.5,1.7),fur,0,-.1,1.3);lower.rotation.x=PI/2;lower.scale.set(.9,.55,1)
+    for(const [grp,y,flip] of [[upper,-.45,1],[jaw,.22,-1]]){
+      for(let k=0;k<6;k++){
+        const side=k%2?1:-1,z=.6+Math.floor(k/2)*.6
+        const fang=mesh(grp,new T.ConeGeometry(k<2?.17:.11,k<2?.75:.42,8),fangMat,side*.42,y,z+.3)
+        fang.rotation.x=flip>0?PI:0
+      }
+    }
+    root.visible=false
+    return {root,head,jaw}
+  }
+  const heads=[makeHead(),makeHead()]
+  function drawWolves(g,time){
+    const list=(g.wolves||[]).filter(w=>w.age>=0)
+    heads.forEach((m,n)=>{
+      const w=list[n]
+      m.root.visible=!!w
+      if(!w)return
+      const fade=clamp(w.age*5)*clamp((1.95-w.age)*3)
+      m.root.position.set(w.x,2.4+crater.groundOffset(w.x,w.z)+.25*Math.sin(time*9),w.z)
+      // Face across the field toward the snap point, tilting with the bite.
+      m.root.rotation.set(0,-w.side*PI/2,0)
+      m.head.rotation.x=-.25*w.jaw+(w.age>.62?.18*Math.sin(w.age*24):0)
+      m.head.rotation.z=w.age>.62?.2*Math.sin(w.age*20):0
+      m.jaw.rotation.x=.95*w.jaw
+      m.root.scale.setScalar(1.25+.1*w.level)
+      fur.opacity=.5*fade;core.opacity=.55*fade;fangMat.opacity=.9*fade
+      for(let k=0;k<3;k++){
+        pos.set(w.x+w.side*rand(1,4),2.4+rand(-1.5,2),w.z+rand(-1.6,1.6))
+        emit('haze',pos,V(w.side*rand(2,5),rand(.4,1.4),rand(-.5,.5)),0x9fe3ff,rand(.5,1.1),rand(.4,.8),-.3)
+      }
+      a.copy(m.root.position);a.x-=w.side*2.5
+      glow(a,7,0x7fd8ff,1.6*fade)
+      illuminate(a,0x7fd8ff,14*fade,16)
+    })
+  }
+
+  function launch(i,p){
+    if(i!==5&&i!==6&&i!==8)return
+    const color=spells[i].light
+    pulses.push({i,pos:V().copy(p),age:0,life:i===5?.115:.2,radius:i===5?.12:.28,color,face:true})
+    for(let j=0;j<12;j++){
+      const t=j*TAU/12,s=rand(.38,1.45)
+      emit('spark',p,V(s*cos(t),s*sin(t),rand(-1.2,-.1)),j%2?color:0xfff9e1,.004,rand(.07,.16))
+    }
+  }
+
+  function crush(site,radius){
+    // The columns fall as a wave, then a second, slower plume hangs over the rim.
+    for(let j=0;j<22;j++){
+      const t=TAU*(j+rand())/22,d=rand(.27,.73)*radius,speed=rand(1.5,4)
+      const r=rand(.33,.82)
+      a.set(site.x+d*cos(t),r*.58,site.z+d*sin(t))
+      emit('boulder',a,V(speed*cos(t),rand(5,11.6),speed*sin(t)),
+        pick([0x735245,0x57453b,0x998678,0x675654]),r,rand(1.45,2.15),17)
+    }
+    for(let j=0;j<110;j++){
+      const t=rand(0,TAU),d=radius*rand(.17,.71),speed=rand(1,9)
+      a.set(site.x+d*cos(t),.2,site.z+d*sin(t))
+      emit('stone',a,V(speed*cos(t),rand(3,13),speed*sin(t)),
+        pick([0x493a2d,0x96735a,0x615753]),rand(.034,.175),rand(.72,1.67),20)
+      if(j%2)continue
+      const lingering=j%4===0
+      emit('haze',a,V(6*cos(t),rand(1.7,4),6*sin(t)),lingering?0xa68c81:0xceb79c,
+        rand(2.3,4.6),lingering?rand(3,5):rand(1,1.7),lingering?.13:1.6)
+    }
+  }
+
+  function impact(event){
+    const {i,x,y,z,radius=1,charge=0}=event
+    const site=V(x,y,z),color=spells[i].light
+    if(i===5||i===6||i===11){
+      burst(site,color,i===5?.48:i===6?1.25:1.8,false)
+      return
+    }
+    if(i===13){
+      burst(site,0xbfefff,radius*.6,false)
+      for(let j=0;j<6;j++)emit('haze',site,V(rand(-2,2),rand(1,3),rand(-2,2)),0x9fe3ff,rand(.4,.8),.6)
+      return
+    }
+    if(i===14){
+      burst(site,j2(),event.end?radius:1.2,!!event.end)
+      if(event.end){
+        scorch(site,radius*.8)
+        pulses.push({i:8,pos:site,age:0,life:.7,radius:radius*1.6,color:0xd9a8ff})
+      }
+      return
+    }
+    if(i===10){
+      // A broad central channel restrikes between two independent forks.
+      arc(V(x+1,29,z-2),site,0,3.1+charge*2)
+      arc(V(x-4,17,z+1),site,.087,1.4+charge)
+      arc(V(x+2,12,z-2),site,.16,1.8+charge)
+      scorch(site,.85+charge*.66)
+    }else if(i===12){
+      crater.impact(event)
+      crush(site,radius)
+    }
+    burst(site,color,radius,true)
+    if(i===8||i===12)pulses.push({i,pos:site,age:0,life:i===8?.92:.65,radius,color})
+  }
+
+  function pulse(p){
+    const {i,pos:q,color,radius}=p,t=p.age/p.life
+    if(p.face){
+      ring(q,radius*Math.sqrt(t),color,6*(1-t),true)
+      glow(q,radius*3,color,2*(1-t)**3)
+    }else if(i===8){
+      for(let j=0;j<4;j++){
+        const u=clamp(1.6*t-j*.19)
+        if(!u||u>=1)continue
+        a.copy(q);a.y=.32+j*.43
+        ring(a,radius*(1-(1-u)**3),j%2?0xfff5cf:color,5*(1-u))
+      }
+    }else{
+      // Three discs of condensed air feed into the expanding pressure front.
+      for(let j=0;j<3;j++){
+        const h=clamp(1+j*.28-3*t)
+        a.copy(q);a.y=.25+7*h*h
+        ring(a,radius*(.66+h*.24+j*.05),color,5*(1-t))
+      }
+      for(let j=0;j<45;j++){
+        const h=clamp(1-2.8*t+.23*sin(j*71)),r=radius*(.74+.18*sin(j*13))
+        if(!h)continue
+        a.set(q.x+r*cos(j*2.4),.21,q.z+r*sin(j*2.4))
+        b.copy(a);b.y+=h*(3+2*cos(j))
+        streak(a,b,.032,color,3*h)
+      }
+    }
+  }
+
+  function wind(p,time){
+    const span=p.radius*clamp(p.age*4),power=clamp(p.age*8)
+    for(let j=0;j<3;j++){
+      for(let n=0;n<=36;n++){
+        const k=(n/18-1)*p.direction,edge=1-k*k
+        b.set(p.x+k*span,p.y+k*.5+j*.13+.13*sin(k*6+time*15),p.z+1.9*k*k+edge*j*.56)
+        if(n){
+          streak(a,b,(.02+.095*edge)/(1+j),j?0x52ffb7:0xd3fffe,power*(j?.98:4))
+          if(!j&&n%4===0)glow(b,2*edge+.1,0x33ffab,1)
+        }
+        a.copy(b)
+      }
+    }
+    for(let j=0;j<3;j++){
+      a.copy(p);a.x+=rand(-span,span)
+      emit('spark',a,V(-p.direction*7,rand(-2,2),rand(4,10)),0xaeffed,.021,.18)
+    }
+  }
+
+  function slash(p){
+    const path=p.path,current=p.segment,prev=path[current-1],next=path[current]
+    // Follow each original corner, even if several were crossed this frame.
+    for(let j=1;j<=current;j++){
+      const u=path[j-1],v=j===current?p:path[j]
+      a.set(u.x,.16+crater.groundOffset(u.x,u.z),u.z)
+      b.set(v.x,.16+crater.groundOffset(v.x,v.z),v.z)
+      streak(a,b,.07,0x89ecff,5)
+      a.y+=.22;b.y+=.22
+      streak(a,b,.21,0x219aff,.9)
+    }
+    blade.visible=true
+    blade.position.set(p.x,.04+crater.groundOffset(p.x,p.z),p.z)
+    const dx=prev.x-next.x,dz=prev.z-next.z,len=Math.hypot(dx,dz)||1
+    axis.set(.57*dx/len,1,.57*dz/len).normalize()
+    blade.quaternion.setFromUnitVectors(Y,axis)
+    blade.updateMatrixWorld()
+    for(const side of [-1,1]){
+      a.copy(blade.position)
+      b.set(.32*side,1,0).applyMatrix4(blade.matrixWorld)
+      streak(a,b,.03,0x8deaff,4)
+      a.set(.23*side,4,0).applyMatrix4(blade.matrixWorld)
+      streak(b,a,.03,0x8deaff,4)
+    }
+    a.set(-.85,3.85,0).applyMatrix4(blade.matrixWorld)
+    b.set(.85,3.85,0).applyMatrix4(blade.matrixWorld)
+    streak(a,b,.068,0xffe4a2,4)
+    glow(blade.position,4,0x5affff,2.7)
+    for(let j=0;j<5;j++)emit('spark',blade.position,V(rand(-3,3),rand(2,9),rand(-3,3)),0x7efbff,.019,.32,7)
+  }
+
+  const j2=()=>Math.random()<.5?0xff8a3c:0x6fd4ff
+  // The fused orb: white-violet core, a fire and an ice orb orbiting it,
+  // and a scorched-and-frosted trail behind it.
+  function fusion(p,time){
+    const r=p.radius*.42
+    glow(pos,r*4.2,0xc77dff,4)
+    glow(pos,r*2,0xffffff,6)
+    for(const [k,color] of [[0,0xff7a2a],[PI,0x52c8ff]]){
+      const t=time*9+k
+      a.set(pos.x+cos(t)*r*1.25,pos.y+sin(t*1.3)*r*.4,pos.z+sin(t)*r*1.25)
+      glow(a,r*1.6,color,5)
+      emit(k?'spark':'fire',a,V(rand(-1,1),rand(0,2),rand(1,4)),color,k?.03:rand(.5,.9),rand(.25,.5),k?2:0)
+    }
+    // Short tapered comet tail, never long enough to reach the camera.
+    b.copy(pos);b.z+=Math.min(5,p.age*20)
+    streak(pos,b,r*.32,0xc77dff,1.6)
+    streak(pos,b,r*.12,0xffffff,3)
+    for(const x of [-1,1]){
+      a.set(pos.x+x*p.radius,.12,pos.z)
+      emit(x<0?'fire':'spark',a,V(x*rand(1,3),rand(1,4),rand(0,3)),x<0?0xff7a2a:0x8fe4ff,x<0?rand(.5,1):.03,.5,x<0?0:4)
+    }
+  }
+  function missile(p,time){
+    pos.copy(p)
+    const {light,core}=spells[p.i]
+    if(p.i===14){fusion(p,time);illuminate(pos,light,40);return}
+    if(p.i===7)wind(p,time)
+    else if(p.i===11)slash(p)
+    else if(p.i===10){
+      a.copy(pos)
+      for(let j=1;j<=10;j++){
+        b.copy(pos).lerp(p.start,.062*j)
+        b.x+=rand(-.28,.28);b.y+=rand(-.34,.34)
+        streak(a,b,.19,light,1.4)
+        streak(a,b,.06,core,6)
+        a.copy(b)
+      }
+      glow(pos,4.6,light,4)
+    }else{
+      const gun=p.i===6,len=gun?8:1.16
+      axis.subVectors(p.start,pos)
+      a.copy(pos).addScaledVector(axis,Math.min(1,len/Math.max(.01,axis.length())))
+      streak(pos,a,gun?.084:.032,light,3.8)
+      a.lerp(pos,gun?.18:.79)
+      streak(pos,a,gun?.033:.062,core,7)
+      glow(pos,gun?1.63:.77,light,3)
+    }
+    illuminate(pos,light,p.i===5?2:p.i===10?54:18)
+  }
+
+  function status(e,time){
+    if(!e.stun&&!e.grabbed&&!e.fling)return
+    const held=e.grabbed||e.fling
+    pos.set(e.x,crater.groundOffset(e.x,e.z)+(e.lift||0)+e.size*(held?1:2.38),e.z)
+    const r=e.size*(held?.94:.53),color=held?0xff9c40:0xffdb51
+    ring(pos,r,color,3.7)
+    if(e.fling)emit('spark',pos,V(rand(-2,2),2,1),color,.048,.23)
+    for(let j=0;j<3;j++){
+      const t=5*time+TAU*j/3
+      a.set(pos.x+r*cos(t),pos.y+.15*sin(t*2),pos.z+r*sin(t))
+      glow(a,.66,color,4.3)
+      b.copy(a);a.y-=.13;b.y+=.13;streak(a,b,.025,color,5)
+      a.y+=.13;b.y-=.13;a.x-=.1;b.x+=.1;streak(a,b,.025,color,5)
+    }
+  }
+
+  function update(g,dt,time){
+    blade.visible=false
+    crater.update(dt)
+    for(let j=pulses.length-1;j>=0;j--){
+      const p=pulses[j]
+      if((p.age+=dt)>=p.life)pulses.splice(j,1)
+      else pulse(p)
+    }
+    for(const p of g.shots)if(p.i>=5)missile(p,time)
+    for(const e of g.enemies)status(e,time)
+    drawWolves(g,time)
+  }
+  function clear(){
+    blade.visible=false
+    for(const m of heads)m.root.visible=false
+    pulses.length=0
+    crater.clear()
+  }
+  return {launch,impact,update,clear}
+}

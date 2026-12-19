@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1b2021">
+<title>Pháp Sư Thành Trì</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="./style.css">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600&amp;family=Noto+Serif:wght@600;700&amp;display=swap&amp;subset=vietnamese">
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+    "three-alt": "https://unpkg.com/three@0.170.0/build/three.module.js"
+  }
+}
+</script>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true">
+<defs>
+ <linearGradient id="brass" x2=".22" y2="1"><stop stop-color="#996739"/><stop offset=".23" stop-color="#ffe9ac"/><stop offset=".55" stop-color="#ad8045"/><stop offset=".8" stop-color="#eed194"/><stop offset="1" stop-color="#81532d"/></linearGradient>
+ <linearGradient id="metal" x2="0" y2="1"><stop stop-color="#494339"/><stop offset=".14" stop-color="#282726"/><stop offset=".78" stop-color="#171719"/><stop offset="1" stop-color="#3b332c"/></linearGradient>
+ <linearGradient id="silver" x2=".82" y2=".75"><stop stop-color="#f5f1d8"/><stop offset=".43" stop-color="#d0ccbb"/><stop offset="1" stop-color="#817e71"/></linearGradient>
+ <path id="seal" d="M32 1 58 12 61 32 48 52 32 63 16 52 3 32 6 12Z" fill="url(#metal)" stroke="url(#brass)" stroke-width="2.5"/>
+ <path id="spark" d="M0-6 1-1 4 0 1 1 0 6 -1 1 -4 0 -1-1Z" fill="#fff6cd"/>
+ <g id="crown" fill="url(#brass)"><path d="M9 17 22 29 32 11 42 29 55 17 49 42 15 42Z M15 45H49V50H15Z"/><path d="M32 23 36 32 32 38 28 32Z" fill="#592517"/></g>
+ <symbol id="i-gate" viewBox="0 0 64 64"><use href="#seal"/><path d="M9 14H23V24H28V20H36V24H41V14H55L52 21V38L46 44H39V36A7 8 0 0 0 25 36V44H18L12 38V21Z" fill="url(#silver)"/><path d="M10 20H23M41 20H54M16 24V31M48 24V31" stroke="#4a4131" stroke-width="2"/><path d="M29 45V34M32 45V32M35 45V34" stroke="#dfbb80"/><use href="#spark" transform="translate(32 14)"/></symbol>
+ <symbol id="i-mana" viewBox="0 0 64 64"><use href="#seal"/><path d="M32 9 48 29 32 53 16 29Z" fill="#4c86a8" stroke="#baced5"/><path d="M32 9 38 28 16 29ZM32 53 38 28 48 29Z" fill="#acceea"/><path d="M32 53 27 29 16 29Z" fill="#25526c"/><path d="M32 9 38 28 27 29Z" fill="#f4feff"/><use href="#spark" transform="translate(44 20)"/></symbol>
+ <symbol id="i-coin" viewBox="0 0 64 64"><circle cx="32" cy="32" r="27" fill="url(#brass)" stroke="#51351e" stroke-width="2"/><circle cx="32" cy="32" r="21" fill="#745027" stroke="#fff4bf"/><circle cx="32" cy="32" r="18" fill="none" stroke="#dcaf64" stroke-dasharray="2 2"/><path d="M32 14 36 26 48 32 36 37 32 49 28 37 16 32 28 26Z" fill="url(#brass)"/><path d="M32 26 37 32 32 37 27 32Z" fill="#63401b"/></symbol>
+ <symbol id="i-chicken" viewBox="0 0 64 64"><path d="M32 1 63 32 32 63 1 32Z" fill="#282120" stroke="url(#brass)" stroke-width="3"/><use href="#crown" transform="translate(6 6) scale(.81)"/></symbol>
+ <symbol id="i-fire" viewBox="0 0 64 64">
+   <path fill="currentColor" d="M28 59C8 56 5 39 16 26Q14 36 20 35C17 21 37 19 29 3Q45 12 39 33Q47 31 46 17C61 35 55 56 37 59Q49 47 40 39Q40 47 34 48Q38 36 30 27C33 40 12 43 28 59Z"/>
+   <path fill="#ffdf82" d="M31 58C19 51 26 44 32 39Q30 48 35 50L39 45Q41 54 31 58ZM18 24 24 12 23 21Z"/><path stroke="#ffdc82" d="M11 19Q3 45 15 52M53 12Q63 22 56 42" fill="none"/><use href="#spark" transform="translate(48 11)"/>
+ </symbol>
+ <symbol id="i-ice" viewBox="0 0 64 64">
+  <path fill="currentColor" d="M12 38 51 6 38 48 9 57ZM10 33 13 19 35 9ZM41 55 55 22 54 43Z"/><path fill="#ecffff" d="M12 38 51 6 25 39 9 57ZM41 55 55 22 47 47ZM13 19 35 9 18 22Z"/><path fill="#34668d" d="M25 39 51 6 33 42 38 48 9 57Z"/><path d="M25 39 38 48M9 57 33 42 51 6" stroke="#c6fbff" fill="none"/><use href="#spark" transform="translate(47 13)"/>
+ </symbol>
+ <symbol id="i-zap" viewBox="0 0 64 64">
+  <path fill="none" stroke="currentColor" stroke-width="1.6" d="M17 43 6 32 16 34 12 19 25 23 19 8M35 51 48 41 46 32 58 20 56 35 59 41M31 27 51 15 50 6"/>
+  <path fill="currentColor" d="M36 5 48 5 34 26 49 22 13 60 26 35 13 39Z"/><path fill="#fffee4" d="M36 5H41L24 32 42 26 13 60 33 32 15 38Z"/><use href="#spark" transform="translate(32 28)"/>
+ </symbol>
+ <symbol id="i-fist" viewBox="0 0 64 64">
+  <g fill="currentColor" stroke="#322135" stroke-width="1.6" stroke-linejoin="round"><path d="M11 27 17 14 44 15 52 29 49 40 42 46 43 54 22 54 19 46 11 37Z"/><path d="M9 19 17 15 21 30 16 35 10 30Z M17 15 24 10 30 28 27 32 21 30Z M24 10 34 9 39 26 35 31 30 28Z M34 9 43 12 48 25 45 31 39 26Z"/><path d="M51 40 55 26 46 21 29 24Q27 32 42 31L32 39 38 45"/></g>
+  <path d="M14 22 16 28M21 17 24 26M29 13 32 23M39 14 41 19M24 49 41 48M33 26 47 24" stroke="#fff1ce" stroke-width="2" fill="none"/>
+ </symbol>
+ <symbol id="i-meteor" viewBox="0 0 64 64">
+  <path fill="currentColor" d="M8 33 27 10 22 23 48 6 40 16 60 4 44 36 55 29 35 52 14 55Z"/><path fill="#ffde8e" d="M14 31 37 17 31 25 54 10 33 42Z"/>
+  <path fill="#462c2d" stroke="currentColor" stroke-width="2" d="M7 42 15 29 29 28 39 41 33 54 20 58 10 53Z"/><path fill="currentColor" d="M13 33 23 39 29 28 26 41 35 45 24 44 18 54 20 43Z"/><path d="M6 30 18 15M43 52 58 36" stroke="#ffde8e"/>
+ </symbol>
+
+ <symbol id="i-flick" viewBox="0 0 64 64"><circle cx="44" cy="20" r="8" fill="currentColor"/><circle cx="44" cy="20" r="4" fill="#fffef0"/><path d="M14 52Q20 36 34 28" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/><path d="M50 10l6-4M54 24l7 1M36 9l-2-6" stroke="#fffde8" stroke-width="2"/></symbol>
+ <symbol id="i-snipe" viewBox="0 0 64 64"><circle cx="32" cy="32" r="20" fill="none" stroke="currentColor" stroke-width="3"/><path d="M32 6V22M32 42V58M6 32H22M42 32H58" stroke="currentColor" stroke-width="3"/><circle cx="32" cy="32" r="4" fill="#fff4e4"/></symbol>
+ <symbol id="i-wind" viewBox="0 0 64 64"><path d="M6 24H40Q50 24 50 16T42 9M6 34H52Q60 34 60 42T52 50M10 44H34" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></symbol>
+ <symbol id="i-echo" viewBox="0 0 64 64"><path d="M22 18Q12 32 22 46M42 18Q52 32 42 46M14 10Q-2 32 14 54M50 10Q66 32 50 54" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/><circle cx="32" cy="32" r="6" fill="#fff6d6"/></symbol>
+ <symbol id="i-grab" viewBox="0 0 64 64"><path d="M20 40Q18 22 30 14Q40 10 44 22L40 30Q36 22 30 26Q26 32 30 40Z" fill="currentColor"/><circle cx="44" cy="46" r="9" fill="#82b638" stroke="#2a3d12" stroke-width="2"/><path d="M8 50 18 44M10 58 20 50" stroke="#ffe7b8" stroke-width="2"/></symbol>
+ <symbol id="i-thunder" viewBox="0 0 64 64"><path d="M22 56V40H42V56Z" fill="#7a5a3c" stroke="#2c1e12" stroke-width="2"/><path d="M36 4 22 30H32L24 46 44 20H34Z" fill="currentColor"/><path d="M36 4 26 26H33" fill="none" stroke="#fff" stroke-width="1.5"/></symbol>
+ <symbol id="i-sword" viewBox="0 0 64 64"><path d="M48 6 58 6 58 16 26 46 18 38Z" fill="currentColor"/><path d="M14 36 28 50M18 46 8 56" stroke="#f3d38a" stroke-width="4" stroke-linecap="round"/><path d="M6 26Q20 30 30 20" fill="none" stroke="#e9fdff" stroke-width="2" stroke-dasharray="3 3"/></symbol>
+ <symbol id="i-gravity" viewBox="0 0 64 64"><path d="M32 6V30M24 22 32 30 40 22" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><path d="M6 46H58" stroke="#c9a27a" stroke-width="3"/><path d="M32 46 24 58M32 46 42 58M32 46 18 50M32 46 48 51" stroke="currentColor" stroke-width="2.5"/><ellipse cx="32" cy="40" rx="16" ry="4" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+ <symbol id="i-wolf" viewBox="0 0 64 64"><path d="M14 8 24 26 40 26 50 8 52 30Q54 44 40 52L32 58 24 52Q10 44 12 30Z" fill="currentColor"/><path d="M22 34 28 36M42 34 36 36" stroke="#0e2738" stroke-width="3" stroke-linecap="round"/><path d="M28 46 32 50 36 46" fill="none" stroke="#0e2738" stroke-width="2.5"/><circle cx="25" cy="34" r="1.5" fill="#fff"/><circle cx="39" cy="34" r="1.5" fill="#fff"/></symbol>
+ <symbol id="i-fusion" viewBox="0 0 64 64"><circle cx="22" cy="30" r="12" fill="#ff8a3c"/><circle cx="42" cy="30" r="12" fill="#6fd4ff"/><circle cx="32" cy="32" r="10" fill="currentColor"/><circle cx="32" cy="32" r="5" fill="#fff"/><path d="M8 52Q32 42 56 52" fill="none" stroke="currentColor" stroke-width="3"/></symbol>
+</defs>
+
+</svg>
+
+<canvas id="world" aria-label="Góc nhìn của pháp sư trên tường thành"></canvas>
+<div id="floaters" aria-hidden="true"></div>
+<main id="menu">
+  <div class="intro">
+    <div class="kicker"><svg class="ico" aria-hidden="true"><use href="#i-gate"/></svg>Phòng thủ tháp canh</div>
+    <h1>Pháp Sư<br><em>Thành Trì</em></h1>
+    <div class="rule" aria-hidden="true"><svg viewBox="0 0 24 16"><use href="#spark" x="12" y="8"/></svg></div>
+    <p>Vung tay thi triển phép thuật, bảo vệ cổng thành trước từng đợt quái vật.</p>
+    <button id="cam" class="primary" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 13V5a1.5 1.5 0 0 1 3 0v6-8a1.5 1.5 0 0 1 3 0v8-7a1.5 1.5 0 0 1 3 0v8-5a1.5 1.5 0 0 1 3 0v8q0 7-7 7-4 0-6-4L2 12q0-3 3-1l2 2Z"/></svg>Bật camera</button>
+    <button id="train" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V9m4 11V5m4 15v-8m4 8V7m4 13v-5"/></svg>Luyện tay &amp; hiệu chỉnh</button>
+    <button id="keys" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5h20v14H2Z M5 9h1m3 0h1m3 0h1m3 0h1M5 12h1m3 0h1m3 0h1m3 0h1M8 15h8"/></svg>Chơi bằng bàn phím</button>
+    <small id="loading" role="status">Đang dựng thành trì…</small>
+  </div>
+  <button id="help"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>Sổ phép</button>
+</main>
+<section id="hud" hidden>
+  <div id="stats">
+    <div class="meter"><svg class="ico"><use href="#i-gate"/></svg><div class="track"><div class="fill" id="hp"></div><div class="values"><b>Cổng</b><b id="hpval"></b></div></div></div>
+    <div class="meter"><svg class="ico"><use href="#i-mana"/></svg><div class="track"><div class="fill" id="mp"></div><div class="values"><b>Ma lực</b><b id="mpval"></b></div></div></div>
+  </div>
+  <div id="wave">
+<svg viewBox="0 0 480 95" aria-hidden="true">
+  <path fill="url(#metal)" stroke="url(#brass)" stroke-width="1.6" d="M15 46 38 32 49 18H192L216 14 240 5 264 14 288 18H431L442 32 465 46 442 60 431 74H288L264 78 240 87 216 78 192 74H49L38 60Z"/>
+  <g fill="none" stroke="url(#brass)"><path d="M29 46 46 33 52 23H196L222 18 240 11 258 18 284 23H428L434 33 451 46 434 59 428 69H284L258 74 240 81 222 74 196 69H52L46 59Z"/>
+    <path d="M4 46 43 46 63 28 58 46 63 64 43 46M476 46 437 46 417 28 422 46 417 64 437 46M156 76 206 80 222 85M324 76 274 80 258 85" stroke-width="1.5"/>
+  </g>
+  <g fill="url(#brass)"><path d="M0 46 11 40 22 46 11 52ZM480 46 469 40 458 46 469 52ZM240 0 251 11 240 22 229 11ZM240 70 251 81 240 92 229 81Z"/><path d="M47 46 55 38 53 46 55 54ZM433 46 425 38 427 46 425 54Z"/></g>
+  <path d="M240 5 245 11 240 17 235 11ZM240 76 245 81 240 86 235 81Z" fill="#743a29"/>
+</svg>
+    <span><strong id="waveLabel"></strong> · <span id="remaining"></span></span>
+  </div>
+  <div id="treasure" aria-label="Vàng"><svg class="ico"><use href="#i-coin"/></svg><div id="gold"></div></div>
+  <div id="boss" hidden><div class="name">Gà Trùm<span id="danger" hidden> · Sắp phun lửa!</span></div><svg class="ico"><use href="#i-chicken"/></svg><div class="bar"><div class="fill" id="bossfill"></div></div></div>
+  <div id="lock" hidden><svg viewBox="0 0 40 40"><g fill="none" stroke="#ff6a4d" stroke-width="3" stroke-linecap="round"><path d="M4 13V4h9M27 4h9v9M36 27v9h-9M13 36H4v-9"/></g></svg></div>
+  <svg id="aim" viewBox="0 0 32 32"><g fill="none" stroke="#fff5de" stroke-width="1.5" stroke-linecap="round"><path d="M16 3v5m0 16v5M3 16h5m16 0h5"/></g><circle cx="16" cy="16" r="1.5" fill="#ffdfaa"/></svg>
+  <nav id="dock" aria-label="Thi triển phép thuật"></nav>
+  <div id="flash"></div>
+  <div id="slowmo"></div>
+  <div class="controls">
+    <button id="mute" class="control" title="Tắt âm thanh (M)" aria-label="Âm thanh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path class="wave" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="cross" d="M16 9l6 6M22 9l-6 6"/></svg></button>
+    <button id="pause" class="control" title="Tạm dừng (P)" aria-label="Tạm dừng"><svg viewBox="0 0 24 24"><path id="pauseIcon" d="M7 5V19M17 5V19" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" fill="none" stroke-width="5"/></svg></button>
+  </div>
+  <div id="pose"><b>Cử chỉ</b><span id="gesture"></span></div>
+  <div id="preview" hidden>
+    <video muted playsinline></video><canvas width="320" height="240"></canvas>
+    <div><span id="ring"></span><span id="sign">Đưa tay lên</span></div>
+    <small id="camdebug">Đang chờ camera…</small>
+  </div>
+</section>
+<div id="trainer" hidden></div>
+<div id="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle" hidden><article></article></div>
+<div id="notice" hidden role="status"></div>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>

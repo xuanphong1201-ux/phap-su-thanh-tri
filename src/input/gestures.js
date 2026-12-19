@@ -1,0 +1,295 @@
+import {createMotionTracker} from './motion.js'
+
+const clamp = (n, lo=0, hi=1) => Math.max(lo,Math.min(n,hi))
+const dist = (a,b) => Math.hypot(a.x-b.x,a.y-b.y,(a.z||0)-(b.z||0))
+
+// Anatomical flexion is zero for a straight joint. Use MediaPipe's metric
+// coordinates when available, so depth and camera aspect don't distort angles.
+function bend(a,b,c){
+  const ab=dist(a,b), bc=dist(b,c)
+  if(!(ab*bc>1e-10))return 0
+  return Math.acos(clamp((dist(a,c)**2-ab*ab-bc*bc)/(2*ab*bc),-1,1))
+}
+
+// Per-player calibration: the raw curl each finger shows when fully open and
+// when fully closed. Curls are rescaled to that range, so a hand that cannot
+// straighten or fold completely still reads as open / closed.
+const CALIB='thanh-tri-calib'
+let calibration=null
+try{calibration=JSON.parse(globalThis.localStorage?.getItem(CALIB)||'null')}catch{}
+export function getCalibration(){return calibration}
+export function setCalibration(c){
+  calibration=c
+  try{c?localStorage.setItem(CALIB,JSON.stringify(c)):localStorage.removeItem(CALIB)}catch{}
+}
+function calibrate(raw){
+  if(!calibration)return raw
+  return raw.map((c,i)=>{
+    const lo=calibration.open[i],hi=calibration.closed[i]
+    if(!(hi-lo>.15))return c
+    // Map the player's own open..closed span onto the default .05...92 band.
+    return clamp(.05+(c-lo)/(hi-lo)*.87)
+  })
+}
+
+// Thumb, index, middle, ring and little finger, independently in [0,1].
+export function fingerCurls(points){
+  return [1,5,9,13,17].map(i=>{
+    const base=bend(points[0],points[i],points[i+1])
+    const middle=bend(points[i],points[i+1],points[i+2])
+    const tip=bend(points[i+1],points[i+2],points[i+3])
+    const flexion=Math.max(0,base-.22)+middle+tip
+    return clamp((flexion-.12)/(i===1?1.65:3.35))
+  })
+}
+
+// Index and middle extended but crossed: tips swap sides relative to knuckles.
+export function crossed(p){
+  const knuckle=p[5].x-p[9].x,tips=p[8].x-p[12].x
+  const scale=dist(p[5],p[9])
+  return Math.sign(knuckle)!==Math.sign(tips)&&Math.abs(tips)>.15*scale&&dist(p[8],p[12])<1.6*scale
+}
+// Shadow-puppet wolf: index and pinky up (ears), middle and ring on the thumb (snout).
+export function foxSign(p,curls){
+  const span=Math.max(1e-6,dist(p[0],p[9]))
+  return curls[1]<.45&&curls[4]<.5&&dist(p[4],p[12])<.42*span&&dist(p[4],p[16])<.5*span
+}
+// Hysteresis: a finger becomes extended below .38 curl but, once extended,
+// stays so until .5. Fingers hovering near the threshold no longer flicker.
+function pattern(points,curls,before=''){
+  return [8,12,16,20].map((tip,i)=>
+    curls[i+1]<(before[i]==='1'?.5:.38) && dist(points[tip],points[0])>(before[i]==='1'?1.03:1.09)*dist(points[tip-2],points[0]))
+    .map(Number).join('')
+}
+// An open palm casts nothing by itself: it is the opening move of every combo
+// (and two palms together are the meteor seal). Three fingers cast lightning.
+export const PALM=-2
+export function classify(points,curls=fingerCurls(points),pose=pattern(points,curls)){
+  switch(pose){
+    case '1000': return 0
+    case '1100': return crossed(points) ? -1 : 1
+    case '1110': return 2
+    case '1111': return PALM
+    case '0000': return 3
+    default: return -1
+  }
+}
+
+// Handedness labels already name the player's own hand (verified in play).
+// Mirror x exactly once here. Only the small preview uses a CSS reflection.
+function measure(points,world,label,aspect,poses){
+  const guess=label?.categoryName==='Left'?-1:label?.categoryName==='Right'?1:(1-(points[0].x+points[9].x)/2)<.5?-1:1
+  const p=world||points,raw=fingerCurls(p),curls=calibrate(raw),pose=pattern(p,curls,poses?.get(guess))
+  poses?.set(guess,pose)
+  const id=classify(p,curls,pose)
+  const wrist=points[0], middle=points[9]
+  const x=1-(wrist.x+middle.x)/2, y=(wrist.y+middle.y)/2
+  const side=label?.categoryName==='Left'?-1:label?.categoryName==='Right'?1:x<.5?-1:1
+  const dx=(middle.x-wrist.x)*aspect, dy=wrist.y-middle.y
+  const roll=clamp(Math.atan2(dx,dy),-1.15,1.15)
+  const fan=[5,9,13,17].map(i=>clamp(Math.atan2(
+    (points[i+1].x-points[i].x)*aspect,points[i].y-points[i+1].y)-roll,-.42,.42))
+  const slope=(a,b)=>clamp(Math.atan2((b.z||0)-(a.z||0),Math.hypot(b.x-a.x,b.y-a.y)),-.6,.6)
+  const span=Math.hypot(dx,dy)
+  const thumbOut=curls[0]<.55&&dist(p[4],p[17])>1.08*dist(p[5],p[17])
+  const gun=id===0&&thumbOut&&points[4].y<points[2].y-span*.08
+  const pinky=pose==='0001'&&!thumbOut
+  const fox=foxSign(p,curls)
+  const cross=pose==='1100'&&crossed(p)
+  // Palm width over palm length: ~.8 facing the camera, much less in profile.
+  const width=Math.hypot((points[5].x-points[17].x)*aspect,points[5].y-points[17].y)/Math.max(1e-6,span)
+  const jaw=dist(p[4],p[12])/Math.max(1e-6,dist(p[0],p[9]))
+  const aimX=id===0?1-points[8].x:id===1?1-(points[8].x+points[12].x)/2:x
+  const aimY=id===0?points[8].y:id===1?(points[8].y+points[12].y)/2:y
+  return {x,y,side,id,curls,roll,fan,pitch:slope(p[9],p[0]),yaw:slope(p[5],p[17]),
+    span,aimX,aimY,gun,pinky,fox,cross,width,jaw,raw,pose,raised:id===3&&y<.25,confidence:label?.score||0}
+}
+
+export function interpret(landmarks,handedness=[],world=[],preferred=1,aspect=4/3,poses=null){
+  const hands=landmarks.map((points,i)=>measure(points,world[i],handedness[i]?.[0],aspect,poses))
+  const [a,b]=hands
+  if(b){
+    // Occasional duplicate labels must never drive the same rig twice.
+    if(a.side===b.side){
+      if(a.confidence===b.confidence){
+        a.side=a.x<b.x?-1:1
+        b.side=-a.side
+      }else{
+        const uncertain=a.confidence<b.confidence?a:b
+        uncertain.side*=-1
+      }
+    }
+    if(a.id===3 && b.id===3){
+      return {hands,id:3,side:0,x:clamp((a.x+b.x)/2),y:clamp((a.y+b.y)/2)}
+    }
+    if(a.id===PALM && b.id===PALM && dist(a,b)<.30){
+      return {hands,id:4,side:0,x:clamp((a.x+b.x)/2),y:clamp((a.y+b.y)/2)}
+    }
+  }
+  const hand=hands.find(h=>h.side===preferred&&h.id>=0) || hands.find(h=>h.id>=0) || a
+  return {hands,id:hand?.id??-1,side:hand?.side??0,x:clamp(hand?.aimX??.5),y:clamp(hand?.aimY??.5)}
+}
+
+// Only advance a hold on a fresh camera sample. A frozen frame or switching
+// hands must never finish another hand's charge.
+// Landmarks jitter by a few pixels each frame, which shook the in-game hands
+// and the aim. Gesture logic reads the raw sample first (so flicks and swipes
+// stay crisp); afterwards the values used for display and aiming are smoothed
+// with a speed-adaptive filter: heavy when still, light when moving fast.
+const smoothKeys=['x','y','aimX','aimY','roll','pitch','yaw']
+// Reach: a comfortable movement in front of the camera should sweep the whole
+// screen, as in a seated play position. Positions are scaled around the
+// centre of the frame (slightly above it, where a raised hand rests).
+const REACH='thanh-tri-reach'
+let reach=1.6
+try{const v=+globalThis.localStorage?.getItem(REACH);if(v>=1&&v<=3)reach=v}catch{}
+export function getReach(){return reach}
+export function setReach(v){reach=clamp(v,1,3);try{localStorage.setItem(REACH,String(reach))}catch{}}
+const stretchX=x=>clamp(.5+(x-.5)*reach)
+const stretchY=y=>clamp(.5+(y-.45)*reach)
+function smoothHands(memory,hands,time){
+  for(const h of hands){
+    const old=memory.get(h.side)
+    if(!old||time-old.time>300){memory.set(h.side,{...h,curls:[...h.curls],fan:[...h.fan],time});continue}
+    const dt=Math.max(.001,(time-old.time)/1000)
+    const speed=Math.hypot(h.x-old.x,h.y-old.y)/dt
+    const k=clamp(.45+speed*1.2,.45,.95)
+    // A pinch drags a target directly, so its aim stays raw.
+    for(const key of smoothKeys)if(!(h.pinched&&key.startsWith('aim')))h[key]=old[key]+(h[key]-old[key])*k
+    // Fingers settle a little faster than the wrist so poses still read quickly.
+    const f=Math.min(1,k+.2)
+    h.curls=h.curls.map((c,i)=>old.curls[i]+(c-old.curls[i])*f)
+    h.fan=h.fan.map((c,i)=>old.fan[i]+(c-old.fan[i])*f)
+    memory.set(h.side,{...h,curls:[...h.curls],fan:[...h.fan],time})
+  }
+}
+
+export function createGestureTracker(){
+  let previous=interpret([]),since=0,last=-Infinity
+  const motion=createMotionTracker(),smoothed=new Map(),poses=new Map()
+  return ({landmarks,handedness,worldLandmarks,time,aspect=4/3})=>{
+    const sign=interpret(landmarks,handedness,worldLandmarks,previous.side||1,aspect,time>last?poses:null)
+    // Without a handedness label, keep tracking a single hand across mid-frame.
+    if(!handedness?.[0]?.[0]&&sign.hands.length===1&&previous.hands.length===1&&time-last<=500){
+      sign.side=sign.hands[0].side=previous.side
+    }
+    if(time<=last)return {...previous,time:last,events:[]}
+    sign.time=time
+    sign.events=motion(sign.hands,landmarks,worldLandmarks,time,aspect)
+    // Gesture logic above used raw frame coordinates; from here on positions
+    // drive the screen, so apply reach to hands and to event cursors alike.
+    for(const h of sign.hands){h.x=stretchX(h.x);h.y=stretchY(h.y);h.aimX=stretchX(h.aimX);h.aimY=stretchY(h.aimY)}
+    for(const e of sign.events){if(e.x!==undefined){e.x=stretchX(e.x);e.y=stretchY(e.y)}}
+    sign.x=stretchX(sign.x);sign.y=stretchY(sign.y)
+    smoothHands(smoothed,sign.hands,time)
+    const chosen=sign.hands.find(h=>h.side===sign.side)
+    if(chosen&&sign.side!==0&&!chosen.pinched){sign.x=clamp(chosen.aimX);sign.y=clamp(chosen.aimY)}
+    const selected=sign.hands.find(h=>h.side===sign.side)
+    if(selected?.pinched){
+      sign.x=clamp(selected.aimX);sign.y=clamp(selected.aimY)
+    }
+    if(sign.id!==previous.id || sign.side!==previous.side || time-last>500 ||
+      selected?.pinched||previous.hands.some(h=>h.side===sign.side&&h.pinched))since=time
+    last=time
+    previous={...sign,progress:sign.id<0?0:clamp((time-since)/300)}
+    return previous
+  }
+}
+
+export function drawLandmarks(ctx,hands,connections){
+  const W=ctx.canvas?.width||320,H=ctx.canvas?.height||240
+  ctx.clearRect(0,0,W,H)
+  ctx.strokeStyle='#6affea';ctx.lineWidth=2
+  ctx.fillStyle='#ffe699'
+  for(const hand of hands){
+    ctx.beginPath()
+    for(const {start,end} of connections){
+      ctx.moveTo(hand[start].x*W,hand[start].y*H)
+      ctx.lineTo(hand[end].x*W,hand[end].y*H)
+    }
+    ctx.stroke()
+    for(const p of hand){ctx.beginPath();ctx.arc(p.x*W,p.y*H,Math.max(2,W/110),0,7);ctx.fill()}
+  }
+}
+
+export async function webcam(signal){
+  const video=document.querySelector('video')
+  const canvas=/** @type {HTMLCanvasElement} */(document.querySelector('#preview canvas'))
+  const ctx=canvas.getContext('2d')
+  let track=createGestureTracker(),ignorePending=false
+  const idle={...interpret([]),progress:0,events:[]}
+  let stream,worker,connections,error
+  let lastVideo=-1,sent=-Infinity,received=-Infinity,busy=false,sign=idle,started
+  function stop(){
+    stream?.getTracks().forEach(track=>track.stop())
+    worker?.terminate()
+    if(video.srcObject===stream)video.srcObject=null
+  }
+  signal.addEventListener('abort',stop,{once:true})
+  try{
+    stream=await navigator.mediaDevices.getUserMedia({video:{width:{ideal:1280},height:{ideal:720},frameRate:{ideal:30},facingMode:'user'},audio:false})
+    signal.throwIfAborted()
+    video.srcObject=stream
+    await video.play()
+    canvas.height=Math.round(320*(video.videoHeight||480)/(video.videoWidth||640))
+    signal.throwIfAborted()
+    // Classic worker because the WebAssembly loader uses importScripts.
+    worker=new Worker(new URL('./tracker.js',import.meta.url))
+    await new Promise((resolve,reject)=>{
+      signal.addEventListener('abort',()=>reject(signal.reason),{once:true})
+      function fail(){error=new Error('Không thể nhận diện bàn tay');reject(error)}
+      worker.onerror=event=>{event.preventDefault();fail()}
+      worker.onmessage=({data})=>{
+        if(data.error){fail();return}
+        if(data.connections){connections=data.connections;resolve();return}
+        busy=false
+        if(ignorePending){ignorePending=false;return}
+        received=data.time
+        sign=track(data)
+        read.latest=data
+        drawLandmarks(ctx,data.landmarks,connections)
+      }
+    })
+  }catch(err){stop();throw err}
+
+  // One transferable frame in flight at a time. Slow inference drops video
+  // frames, never queues work on the render thread or stalls the game loop.
+  function read(now){
+    started??=now
+    if(error)throw error
+    if(!stream.active||stream.getVideoTracks()[0].readyState==='ended')throw new Error('Camera đã tắt')
+    if(!busy && now-sent>=1000/30 && video.readyState>=2 && video.currentTime!==lastVideo){
+      busy=true;sent=now;lastVideo=video.currentTime
+      // Sharper fingers than 640x480, but capped so inference stays fast.
+      const scale=Math.min(1,960/(video.videoWidth||960))
+      createImageBitmap(video,{resizeWidth:Math.round((video.videoWidth||640)*scale),resizeHeight:Math.round((video.videoHeight||480)*scale)}).then(bitmap=>{
+        if(signal.aborted){bitmap.close();return}
+        worker.postMessage({bitmap,time:now},[bitmap])
+      }).catch(err=>{error=err})
+    }else if(now-Math.max(sent,started)>3500)throw new Error('Camera không phản hồi')
+    if(now-received>600){
+      if(sign.hands.length)sign=track({time:now,landmarks:[]})
+      else return idle
+    }
+    const sample=sign
+    // Rendering can outpace inference. Deliver motion edges only once.
+    if(sign.events.length)sign={...sign,events:[]}
+    return sample
+  }
+  // A short readout of what the tracker sees, shown under the camera preview.
+  read.status=()=>{
+    if(now0()-received>600)return 'Không thấy tay'
+    const hands=sign.hands||[]
+    if(!hands.length)return 'Không thấy tay'
+    return hands.map(h=>(h.side>0?'Phải':'Trái')+' '+h.curls.slice(1).map(c=>c<.38?'┃':'·').join('')+(h.curls[0]<.55?' ✋':'')).join('  ')
+  }
+  const now0=()=>performance.now()
+  read.connections=()=>connections
+  read.video=video
+  read.reset=()=>{
+    ignorePending=busy
+    track=createGestureTracker()
+    sign=idle;received=sent=-Infinity;started=undefined
+  }
+  return read
+}

@@ -1,0 +1,161 @@
+// Lightweight Canvas fallback when WebGL or the CDN is unavailable.
+import {gate,spawn} from '../enemies/road.js'
+import {castle} from './castle.js'
+import {field} from './field.js'
+import {drawEnemy} from '../enemies/fallback.js'
+import {effects} from '../spells/effects.js'
+
+const angle=.47, c=Math.cos(angle), s=Math.sin(angle)
+const colors=new Map()
+function rgb(hex){
+  if(!colors.has(hex)){
+    const n=parseInt(hex.slice(1),16)
+    colors.set(hex,[n>>16,n>>8&255,n&255])
+  }
+  return colors.get(hex)
+}
+export function createCanvas(canvas,g,number){
+  if(!canvas.getContext('2d')){
+    const replacement=canvas.cloneNode()
+    canvas.replaceWith(replacement)
+    canvas=replacement
+  }
+  const ctx=canvas.getContext('2d')
+  const scenery=document.createElement('canvas')
+  const lamps=[]
+  const sky=document.createElement('canvas')
+  sky.style='position:fixed;inset:0;width:100%;height:100%'
+  canvas.before(sky)
+  let w,h,f,dx=0,dy=0,faces=[]
+  function resize(){
+    scenery.width=0
+    w=innerWidth; h=innerHeight
+    f=Math.min(h*1.02,Math.max(h*.91,w*.49))
+    const scale=Math.min(devicePixelRatio,1.5)
+    canvas.width=w*scale;canvas.height=h*scale
+    ctx.setTransform(scale,0,0,scale,0,0)
+    sky.width=w;sky.height=h
+    const g=sky.getContext('2d')
+    const grad=g.createLinearGradient(0,0,0,h*.41)
+    ;['#283463','#a05d86','#ff996c','#ffe09f'].forEach((v,i)=>grad.addColorStop(i/3,v))
+    g.fillStyle=grad;g.fillRect(0,0,w,h)
+    for(let i=0;i<160;i++){
+      g.fillStyle='#fff5deae';g.fillRect(Math.random()*w,Math.random()*h*.18,1.5,1.5)
+    }
+    const x=w*.69,y=h*.145,r=h*.062
+    g.shadowColor='#ffb570';g.shadowBlur=48
+    g.fillStyle='#fff1c6';g.beginPath();g.arc(x,y,r,0,7);g.fill()
+    g.shadowBlur=0
+    for(let j=0;j<4;j++){
+      g.fillStyle=['#a56786','#765479','#4e476b','#2d3856'][j]
+      g.beginPath();g.moveTo(0,h)
+      for(let i=0;i<=42;i++){
+        const v=.12+j*.045+.035*Math.sin(i*1.7+j)+.037*Math.sin(i*.55+j)+.065*Math.cos((i/42-.69)*7)
+        g.lineTo(w*i/42,h*v)
+      }
+      g.lineTo(w,h);g.fill()
+    }
+  }
+  resize();window.addEventListener('resize',resize)
+  function project(x,y,z){
+    const d=(12-z)*c+(10-y)*s
+    return [w/2+dx+x*f/d,h/2+dy+((10-y)*c-(12-z)*s)*f/d,d]
+  }
+  function ground(x,y){
+    const t=(y-h/2)/f
+    const z=Math.max(-spawn,Math.min(-gate,12-10*(c-t*s)/Math.max(.01,s+t*c)))
+    const limit=2.6-z*.205
+    return {x:Math.max(-limit,Math.min(limit,(x-w/2)*((12-z)*c+10*s)/f)),z}
+  }
+  function face(points,hex,light=1){
+    let depth=0
+    const screen=[]
+    for(const p of points){
+      const q=project(...p)
+      if(q[2]<.25)return
+      depth+=q[2];screen.push(q)
+    }
+    depth/=points.length
+    const fog=Math.min(.85,Math.max(0,(depth-22)/68))
+    const color=rgb(hex)
+    const channel=(i,v)=>Math.min(255,Math.round(color[i]*light*(1-fog)+fog*v))
+    const r=channel(0,114),g=channel(1,95),b=channel(2,135)
+    faces.push([depth,screen,'rgb('+r+','+g+','+b+')'])
+  }
+  function solid(x,y,z,r,height,color,n=6,top=r,rz=r,rotation=0){
+    const a=[],b=[]
+    for(let i=0;i<n;i++){
+      const t=rotation+2*Math.PI*i/n
+      const u=Math.sin(t),v=Math.cos(t)
+      a.push([x+u*r,y,z+v*rz])
+      b.push([x+u*top,y+height,z+v*rz*top/r])
+    }
+    for(let i=0;i<n;i++){
+      const j=(i+1)%n
+      const light=.78+.24*Math.sin(rotation+2*Math.PI*(i+.5)/n)
+      face(top?[a[i],a[j],b[j],b[i]]:[a[i],a[j],b[i]],color,light)
+    }
+    if(top)face(b,color,1.15)
+    if(y>9)face(a,color,.6)
+  }
+  function box(x,y,z,width,height,length,color){
+    solid(x,y,z,width/Math.SQRT2,height,color,4,width/Math.SQRT2,length/Math.SQRT2,Math.PI/4)
+  }
+
+  const r={box,solid,project,face}
+  const fx=effects(g,r)
+  function paint(ctx){
+    faces.sort((a,b)=>b[0]-a[0])
+    ctx.lineWidth=.65
+    for(const [,poly,color] of faces){
+      ctx.fillStyle=ctx.strokeStyle=color
+      ctx.beginPath()
+      for(const [x,y] of poly)ctx.lineTo(x,y)
+      ctx.closePath();ctx.fill();ctx.stroke()
+    }
+  }
+  function draw(enemies,dt,time){
+    // The fallback has a fixed lens. Rebuild the static background only on resize.
+    if(!scenery.width){
+      scenery.width=canvas.width;scenery.height=canvas.height
+      const background=scenery.getContext('2d')
+      background.setTransform(canvas.width/w,0,0,canvas.height/h,0,0)
+      const lamp=(...args)=>lamps.push(args)
+      dx=dy=0
+      lamps.length=0;faces=[]
+      field(r,0,lamp);castle(r,0,lamp)
+      paint(background)
+    }
+    dx=(Math.random()-.5)*g.shake;dy=(Math.random()-.5)*g.shake
+    faces=[]
+    fx.tick(dt);fx.clear()
+    for(const light of lamps)fx.glow(...light)
+    for(const e of enemies)drawEnemy(r,e,time)
+    fx.draw()
+    ctx.clearRect(0,0,w,h)
+    ctx.drawImage(scenery,dx,dy,w,h)
+    paint(ctx)
+  }
+  return {
+    draw,webgl:false,prepare(){},
+    ground(x,y){return ground(x,y)},
+    pick(x,y){
+      const q=ground(x,y)
+      let best,range=2.2
+      for(const e of g.enemies){const d=Math.hypot(e.x-q.x,e.z-q.z);if(e.hp>0&&d<range){range=d;best=e}}
+      return best
+    },
+    project(x,y,z){const [u,v,d]=project(x,y,z);return [u,v,d>0?0:2]},
+    arc(a,b){g.effects.push({kind:'arc',a,b,life:.27})},
+    impact(p){
+      if(p.i===4)g.effects.push({kind:'blast',...p,life:.55})
+      g.burst(p.x,p.y,p.z,'#ff9133',7)
+    },
+    launch(i,sign){return {x:sign?.side||1,y:5,z:4}},
+    kill(e){
+      g.burst(e.x,e.size,e.z,e.color,17)
+      number(e.x,2*e.size+1,e.z,'Bay màu!','#fff2bf',true)
+    },
+    clear(){g.effects=[];fx.clear()}
+  }
+}
