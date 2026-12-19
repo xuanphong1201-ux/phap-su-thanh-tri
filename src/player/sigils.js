@@ -1,3 +1,4 @@
+import {spells} from '../spells/book.js'
 import {T,V,PI,TAU,Y,clamp,sin,cos,group,add,mesh,quad,textureCanvas,halo,poseDummy} from '../scene/common.js'
 
 // A two-ended lightning spear. The continuous channel crosses behind the
@@ -152,12 +153,48 @@ function gravity(parent){
 }
 
 export function createSigils(handCamera){
+  const focus=group(handCamera)
+  const light=new T.MeshBasicMaterial({transparent:true,depthTest:false,depthWrite:false,blending:T.AdditiveBlending})
+  const meter=mesh(focus,new T.RingGeometry(.105,.114,96,1,PI/2),light)
+  mesh(focus,new T.RingGeometry(.099,.101,96),light)
+  const spear=group(focus)
+  mesh(spear,new T.CylinderGeometry(.006,.009,.6,8),light)
+  mesh(spear,new T.ConeGeometry(.036,.16,6),light,0,.37)
+  const haloLight=halo(focus,0xffffff,.42)
+  const orbit=add(focus,new T.InstancedMesh(new T.OctahedronGeometry(),light,36))
+  orbit.frustumCulled=false
+  function charge(c,rig,time){
+    const q=c.charge,color=spells[c.i].light
+    focus.visible=true
+    rig.focus.getWorldPosition(focus.position)
+    focus.position.z+=.06
+    focus.scale.setScalar(rig.root.scale.x)
+    light.color.setHex(color).multiplyScalar(2+q)
+    haloLight.material.emissive.setHex(color)
+    haloLight.material.opacity=.28+.57*q
+    meter.geometry.setDrawRange(0,Math.ceil(q*96)*6)
+    spear.visible=c.i===6
+    spear.rotation.z=rig.s*.84
+    spear.scale.setScalar(.35+q)
+    for(let k=0;k<36;k++){
+      const u=k/36,a=u*TAU*3+time*(3+q*5)
+      const r=(.04+.12*u)*(.65+.6*q)
+      if(c.i===6)poseDummy.position.set(-rig.s*(u-.5)*.5,(u-.5)*.45+.026*sin(a),.04*cos(a))
+      else if(c.i===7)poseDummy.position.set(r*cos(a),u*.24-.08,r*sin(a))
+      else poseDummy.position.set(r*cos(a),r*sin(a),.04*sin(a*3))
+      poseDummy.rotation.set(time,a,a)
+      poseDummy.scale.set(.004,.008+q*(c.i===9?.036:.012),.004)
+      poseDummy.updateMatrix();orbit.setMatrixAt(k,poseDummy.matrix)
+    }
+    orbit.instanceMatrix.needsUpdate=true
+  }
   const bolt=lightning(handCamera),blade=sword(handCamera),vortex=gravity(handCamera)
   function hide(){
-    bolt.root.visible=blade.root.visible=vortex.root.visible=false
+    focus.visible=bolt.root.visible=blade.root.visible=vortex.root.visible=false
   }
   function update(channel,rig,time){
     hide()
+    if(channel&&spells[channel.i].charge)return charge(channel,rig,time)
     if(!channel||channel.i<10||channel.i>12)return
     const {i,age,stage}=channel
     const effect=i===10?bolt:i===11?blade:vortex
@@ -170,7 +207,7 @@ export function createSigils(handCamera){
     if(i!==10)root.position.z=Math.max(root.position.z,rig.root.position.z+.069*size)
     const drawing=stage==='drawing'
     root.scale.setScalar(size*(.41+.59*clamp(age*8))*(drawing?.79:1))
-    const fill=i===10?channel.charge:1-age/(drawing?1.5:2)
+    const fill=i===10?channel.charge:clamp(1-age/(i===12?3:8))
     effect.pulse(time,fill,rig.s)
   }
   hide()

@@ -111,10 +111,10 @@ const spells={
   3(t,p){[392,523,659].forEach((f,k)=>tone('sine',f,f*1.5,.7,{t:t+k*.05,peak:.18,pan:p,a:.08}))},
   4(t,p){whoosh(t,p,.9,200,3500,.6);tone('sawtooth',60,180,.8,{t,peak:.3,pan:p,a:.3})},
   5(t,p){tone('square',1500,420,.07,{t,peak:.18,pan:p});noise(.02,{t,peak:.3,pan:p,type:'highpass',f0:4000})},
-  6(t,p){noise(.04,{t,peak:1,pan:p,type:'highpass',f0:2000});tone('sawtooth',2600,140,.35,{t,peak:.45,pan:p});boom(t+.01,p,.6)},
-  7(t,p){whoosh(t,p-.7,.45,300,4500,.9);whoosh(t+.05,p+.7,.45,500,3500,.6);thump(t+.1,p,.6)},
+  6(t,p){whoosh(t,p,.42,250,3800,.75);crackle(t,p,.6,.6)},
+  7(t,p){whoosh(t,p,1.7,4500,650,.6);tone('triangle',1650,800,.8,{t,pan:p,peak:.16})},
   8(t,p){noise(.05,{t,peak:1.2,pan:p,f0:1500,q:.6});boom(t,p,.8);[0,.12,.24].forEach((d,k)=>tone('sine',260/(k+1),110/(k+1),.6,{t:t+d,peak:.5,pan:p}))},
-  9(t,p){const o=tone('sine',260,620,.35,{t,peak:.3,pan:p});const l=ctx.createOscillator(),g=ctx.createGain();l.frequency.value=18;g.gain.value=40;l.connect(g);g.connect(o.frequency);l.start(t);l.stop(t+.4)},
+  9(t,p){[440,660,880].forEach((f,k)=>tone('sine',f,f*2,1.2,{t:t+k*.06,peak:.2,pan:p}))},
   10(t,p){noise(.05,{t,peak:1.3,pan:p,type:'highpass',f0:2500});crackle(t,p,.3,1);boom(t+.02,p,1.6);noise(2.2,{t:t+.1,peak:.5,pan:p,type:'lowpass',f0:500,f1:50})},
   11(t,p){noise(.45,{t,peak:.55,pan:p-.5,f0:900,f1:6000,q:4});tone('triangle',880,860,.9,{t:t+.05,peak:.18,pan:p});tone('triangle',1320,1300,.7,{t:t+.05,peak:.1,pan:p})},
   12(t,p){boom(t,p,1.8);tone('sine',48,22,1.6,{t,peak:1.3,pan:p});noise(1.8,{t,peak:.8,pan:p,type:'lowpass',f0:700,f1:40});for(let k=0;k<14;k++)noise(.05,{t:t+.15+rand(0,1.2),peak:rand(.15,.35),pan:p+rand(-.6,.6),type:'bandpass',f0:rand(200,900),q:2})},
@@ -137,8 +137,9 @@ const impacts={
   1(t,p){tone('sine',rand(2200,3000),1800,.15,{t,peak:.12,pan:p})},
   4(t,p){boom(t,p,2.2);tone('sine',40,20,2,{t,peak:1.2,pan:p});noise(2.6,{t:t+.1,peak:.5,pan:p,type:'lowpass',f0:600,f1:40})},
   5(t,p){tone('square',700,200,.05,{t,peak:.12,pan:p})},
-  6(t,p){thump(t,p,.9);noise(.15,{t,peak:.6,pan:p,type:'lowpass',f0:3000,f1:300})},
-  9(t,p){boom(t,p,.9)},
+  6(t,p){boom(t,p,1.4)},
+  7(t,p){crackle(t,p,.7,.35)},
+  9(t,p){tone('sine',1300,650,.7,{t,pan:p,peak:.2})},
   10(t,p){boom(t,p,1.4);crackle(t,p,.3,.8)},
   12(t,p){boom(t,p,2);for(let k=0;k<16;k++)noise(.06,{t:t+.1+rand(0,1.2),peak:rand(.2,.45),pan:p+rand(-.7,.7),f0:rand(200,1100),q:2})},
   11(t,p){noise(.05,{t,peak:1,pan:p,type:'highpass',f0:3000});noise(.3,{t,peak:.6,pan:p,f0:3500,f1:600,q:2});thump(t,p,.8)},
@@ -163,6 +164,11 @@ export function hit(x,dmg=40){
 export function kill(x,type){
   if(!ctx)return
   const t=ctx.currentTime,p=pan(x)
+  if(type==='bomb')return boom(t,p,1.2)
+  if(type==='guard'){thump(t,p);return tone('triangle',890,390,.55,{t,pan:p})}
+  if(type==='shaman')return [740,550,370].forEach((f,k)=>tone('sine',f,f*.72,.28,{t:t+k*.09,pan:p}))
+  if(type==='bat'||type==='monarch')return tone('sawtooth',type==='bat'?1800:800,130,.43,{t,pan:p,peak:.15})
+  if(type==='troll')return growl(t,p,1.2)
   if(type==='boss'){squawk(t,p,1.4);boom(t+.2,p,2.2);return}
   thump(t,p,.9)
   tone('sine',rand(900,1300),rand(180,260),.4,{t,peak:.25,pan:p,a:.01})
@@ -177,7 +183,7 @@ function squawk(t,p,len=.6){
     noise(len/4,{t:s,peak:.12,pan:p,f0:1800,q:3})
   }
 }
-export function boss(){if(ctx)squawk(ctx.currentTime,0,1.1)}
+export function boss(type){if(ctx)type==='boss'?squawk(ctx.currentTime,0,1.1):growl(ctx.currentTime,0,1)}
 export function hurt(){if(!ctx)return;const t=ctx.currentTime;boom(t,0,.6);noise(.2,{t,peak:.5,f0:400,f1:150,q:3})}
 export function waveStart(){
   if(!ctx)return
@@ -200,13 +206,17 @@ export function channel(i){
   if(i==null||loops.has(i))return
   const o=ctx.createOscillator(),o2=ctx.createOscillator(),f=ctx.createBiquadFilter(),g=ctx.createGain()
   o.type='sawtooth';o2.type='sine'
-  o.frequency.value=i===10?70:110;o2.frequency.value=i===10?140:330
+  const base=({6:85,7:180,9:220,10:70})[i]||110
+  for(const [osc,freq] of [[o,base],[o2,base*2]]){
+    osc.frequency.setValueAtTime(freq,ctx.currentTime)
+    osc.frequency.exponentialRampToValueAtTime(freq*2.5,ctx.currentTime+2.5)
+  }
   f.type='lowpass';f.frequency.value=i===10?900:1400;f.Q.value=4
   g.gain.setValueAtTime(0,ctx.currentTime);g.gain.linearRampToValueAtTime(.16,ctx.currentTime+.3)
   o.connect(f);o2.connect(f);f.connect(g);g.connect(out(0))
   o.start();o2.start()
   const timer=setInterval(()=>{
-    o.frequency.value*=1.012;o2.frequency.value*=1.012
+
     if(i===10)crackle(ctx.currentTime,rand(-.3,.3),.1,.2)
   },90)
   loops.set(i,{stop(){clearInterval(timer);g.gain.setTargetAtTime(0,ctx.currentTime,.05);o.stop(ctx.currentTime+.3);o2.stop(ctx.currentTime+.3)}})

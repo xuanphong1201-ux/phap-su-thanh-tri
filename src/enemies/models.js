@@ -10,6 +10,12 @@ const stats = {
   archer: {lift:1.04, feet:.68, scale:1.07, pace:7.35, bob:.022},
   boss: {lift:2.31, feet:2.27, scale:1.08, pace:4.4, bob:.04}
 }
+Object.assign(stats,{
+  guard:stats.orc,bomb:stats.goblin,shaman:{...stats.goblin,scale:1.28},
+  bat:{...stats.goblin,scale:.88},monarch:{...stats.goblin,scale:2.05},
+  troll:{...stats.orc,scale:2.02,feet:2}
+})
+const gags={guard:'Khiên đâu rồi?',bomb:'Quên tắt ngòi!',bat:'Chóng mặt quá!',shaman:'Thuốc hết hạn!',troll:'Vỡ cả búa!',monarch:'Mất vương miện!'}
 const quips = ['Toang!', 'Bay màu!', 'Ối giời ơi!', 'Đi chỗ khác chơi!', 'Á đù!']
 
 function feathers() {
@@ -83,27 +89,27 @@ export function createActors(scene,deathFX,number,groundOffset) {
     bin.batch.count=0
   }
 
-  const tintColor=new T.Color(), frozen=new T.Color(0x62dfff)
+  const amber=new T.Color(0xff691a),tintColor=new T.Color(), frozen=new T.Color(0x62dfff)
   function pose(e,time,flight=0){
     const {root,holder,pivot,head,spec,animate,parts}=rigs[e.type]
-    const t=time+(e.phase||0), wobble=sin(t*spec.pace)
+    const t=(e.frozen>0?0:time)+(e.phase||0), wobble=sin(t*spec.pace)
     const bob=(1-Math.abs(wobble))*spec.bob, boss=e.type==='boss'
     const squash=e.flat>0 ? flatten(e.flat) : e.flash>0 ? .11*sin((1-e.flash/.11)*TAU) : 0
-    const size=spec.scale
-    animate(t)
+    const size=spec.scale*(e.elite?1.13:1)
+    animate(t,1,e.ward)
     holder.scale.set(size*(1+.52*squash),size*(1-squash),size*(1+.38*squash))
     root.rotation.y=-Math.atan2(e.x,-e.z)
     if(flight&&!e.flat){
-      pivot.rotation.set(e.spin*flight*TAU*1.19,0,flight*TAU*e.spin)
-      pivot.scale.setScalar(1+.14*flight+.15*flight*flight)
+      pivot.rotation.set(e.spin*flight*TAU*(e.type==='guard'?2.5:1.19),e.type==='bat'?flight*TAU*4:0,flight*TAU*e.spin)
+      pivot.scale.setScalar(e.type==='shaman'?1-.92*flight:e.type==='bomb'?1+flight**5:1+.14*flight)
       root.position.set(e.x,.12+(boss?4.2:3.25)*(2.72*flight-1.86*flight*flight),e.z)
     }else{
       const roll=e.grabbed?.32*sin(9*t):e.roll||0
       const recoil=e.recoil||0
-      pivot.rotation.set((e.fling?roll*.62:0)-recoil*.55,0,roll+(e.stun>0?.23*sin(12*t):0))
+      pivot.rotation.set(-recoil*.55,0,roll+(e.stun>0?.23*sin(12*t):0))
       pivot.scale.setScalar(1)
       const ground=groundOffset(e.x,e.z)
-      root.position.set(e.x+wobble*(e.type==='goblin'?.102:.053),ground+bob+.043+(e.lift||0)+(e.recoil||0)*(e.type==='boss'?.1:.35),e.z)
+      root.position.set(e.x+wobble*(e.type==='goblin'?.102:.053),ground+bob+.043+(e.altitude||0)+(e.lift||0)+(e.recoil||0)*(e.type==='boss'?.1:.35),e.z)
       const r=spec.feet*(1-.45*bob), batch=footprints.batch
       shade.position.set(e.x,ground+.058,e.z)
       shade.scale.set(r*3.2,r*1.88,1)
@@ -111,7 +117,7 @@ export function createActors(scene,deathFX,number,groundOffset) {
       batch.setMatrixAt(batch.count++,shade.matrix)
     }
     root.updateMatrixWorld(true)
-    if(boss&&!flight&&e.special<1.5){
+    if(e.boss&&!flight&&e.special<1.5){
       warning.visible=true
       warning.position.set(0,-.08,1.1).applyMatrix4(head.matrixWorld)
       warning.scale.setScalar(1.1+.41*sin(time*19)+(1.5-e.special)*.9)
@@ -122,6 +128,7 @@ export function createActors(scene,deathFX,number,groundOffset) {
       let color=tint
       if(e.flash>0)color=tintColor.copy(tint).multiplyScalar(1.42).addScalar(.22)
       else if(e.slow>0)color=tintColor.copy(tint).lerp(frozen,.51)
+      else if(e.elite||e.rage)color=tintColor.copy(tint).lerp(amber,.21)
       batch.setColorAt(batch.count++,color)
     }
   }
@@ -158,7 +165,7 @@ export function createActors(scene,deathFX,number,groundOffset) {
       const s=stats[e.type], boss=e.type==='boss'
       const v=V(e.x,e.flat?.2:.12+(boss?4.2:3.25)*.86+s.lift*s.scale,e.z)
       deathFX(v,boss?55:25,e.type)
-      number(v.x,v.y,v.z,pick(quips),'#fff2bf',true)
+      number(v.x,v.y,v.z,gags[e.type]||pick(quips),'#fff2bf',true)
       flying.splice(i,1)
       if(pool.length<32)pool.push(e)
     }

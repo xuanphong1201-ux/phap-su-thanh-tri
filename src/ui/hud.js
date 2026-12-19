@@ -13,13 +13,13 @@ const themes=[
   {pose:'Một ngón trỏ',a:'#ff833c',b:'#8a341a'},
   {pose:'Chữ V',a:'#86dafa',b:'#20495d'},
   {pose:'3 ngón',a:'#f6c865',b:'#704e1a'},
-  {pose:'2 nắm tay',a:'#d3a2fc',b:'#51336f'},
+  {pose:'Nắm tay',a:'#d3a2fc',b:'#51336f'},
   {pose:'Kết ấn',a:'#ff7444',b:'#732619'},
   {pose:'Búng tay',a:'#67ffde',b:'#14564a'},
-  {pose:'Súng tay',a:'#ff7997',b:'#6b1f33'},
-  {pose:'Vung tay',a:'#82fcd4',b:'#1d5a47'},
+  {pose:'Móng vuốt',a:'#ff8852',b:'#6b1f33'},
+  {pose:'Ba ngón sát nhau',a:'#84eeff',b:'#1d5a47'},
   {pose:'Vỗ tay',a:'#ffd279',b:'#6a4c16'},
-  {pose:'Nhúm tay',a:'#ffad63',b:'#6b3a14'},
+  {pose:'Cái và út',a:'#ffe17c',b:'#6b3a14'},
   {pose:'Nắm tay → xòe',a:'#8ecbff',b:'#1c3c6b'},
   {pose:'Vẽ kiếm',a:'#91f7ff',b:'#1a4f59'},
   {pose:'Trọng lực',a:'#cf93ff',b:'#43206b'},
@@ -75,8 +75,32 @@ export function update(g,view){
   label($('gesture'),themes[active]?.pose??'Đưa tay lên')
   setHidden($('pose'),!$('preview').hidden)
 
-  const boss=g.enemies.find(e=>e.type==='boss'&&e.hp>0)
+  const c=g.channel,combo=g.combo
+  let text='',fill=0
+  if(c){
+    const mouse=c.source==='mouse'
+    const next={
+      11:mouse?(c.stroke?'Thả chuột để chém':'Kéo chuột trái để vẽ'):'Giữ chụm để vẽ · Nắm tay để chém',
+      12:mouse?'Nhấp chuột trái':'Nắm kín tay',
+      13:'Xoay ngang bàn tay',
+      14:mouse?'Thả phím':'Đẩy tay tới'
+    }
+    fill=c.charge
+    text=spells[c.i].name+' · '+(next[c.i]||(mouse?'Thả phím hoặc nhấn lại biểu tượng':c.i===6?'Xòe hoặc đẩy tới':'Xòe để tung phép'))
+    if(![11,12,13].includes(c.i))text+=' · '+Math.floor(fill*100)+'%'
+  }else if(g.advancedLock>0){text='Đang hồi sức';fill=1-g.advancedLock/.42}
+  else if(g.camera){
+    text=combo?.i?spells[combo.i].name+' · '+themes[combo.i].pose:combo?.ready?'✋ Sẵn sàng · Chọn thế tay':'Xòe 5 ngón để bắt đầu'
+    fill=combo?.progress||0
+  }
+  label($('combo'),text)
+  setHidden($('combo'),!text)
+  $('combo').style.setProperty('--fill',100*fill+'%')
+  $('stroke').setAttribute('points',c?.stroke?.map(p=>p.x+','+p.y).join(' ')||'')
+  $('trail').removeAttribute?.('hidden')
+  const boss=g.enemies.find(e=>e.boss&&e.hp>0)
   if(boss){
+    label($('bossname'),boss.name+(boss.rage?' · Cuồng nộ':''))
     const [x,y,z]=view.project(boss.x,5.65,boss.z)
     setHidden($('boss'),z>1||z< -1)
     $('boss').style.transform=`translate(${x}px,${y}px) translate(-50%,-100%)`
@@ -87,7 +111,7 @@ export function update(g,view){
   const locked=g.mode==='play'?lockTarget(g):null
   setHidden($('lock'),!locked)
   if(locked){
-    const [lx,ly]=view.project(locked.x,locked.size*.6,locked.z)
+    const [lx,ly]=view.project(locked.x,locked.size*.95+(locked.altitude||0),locked.z)
     $('lock').style.left=lx+'px';$('lock').style.top=ly+'px'
     $('lock').style.width=$('lock').style.height=Math.max(2.4,locked.size*2.2)+'em'
   }
@@ -162,9 +186,8 @@ export function guide(back){
   const rows=spells.map((s,i)=>`<div class="guide" style="--a:${themes[i]?.a||'#c9a25a'}">
     ${icon(s.icon)}<strong>${s.name}<small>${key(i)}</small></strong><span>${s.hint}</span></div>`).join('')
   modal('Sổ phép',rows+
-    '<p>Ngắm bằng tay hoặc chuột. Giữ cử chỉ trong 0,3 giây để thi triển. Chiêu chuyển động (búng, vung, vỗ, dập, đẩy) ra ngay khi làm động tác. Giữ nguyên cử chỉ hoặc giữ phím để tự động dùng lại khi hồi chiêu.</p>'+
-    '<p>Bàn phím: chuột trái búng đạn, chuột phải kéo để tóm ném; phím 8 và = giữ để tích rồi thả; phím 9 rồi kéo chuột để vẽ kiếm; phím 0 rồi bấm chuột để giáng trọng lực; phím - gọi đầu sói đớp chỗ ngắm.</p>'+
-    '<p>Học thêm phép sau mỗi đợt. Cứ 5 đợt, Gà Trùm lại xuất hiện. Nhấn P hoặc Esc để tạm dừng.</p>',[['Quay lại',back]])
+    '<p>Giữ phép cơ bản 0,3 giây. Phép nâng cao cần xòe đủ 5 ngón trước mỗi lần dùng, đổi thế trong 2 giây. Sau khi tung phép, chờ 0,42 giây rồi xòe lại. Nắm trực tiếp để tạo khiên, dùng hai nắm tay nếu đã xòe.</p>'+
+    '<p>Giữ rồi thả 5, 6, Q để tích tối đa 2,5 giây. Phím 8 và = cũng giữ rồi thả. Nhấn 9 rồi kéo chuột trái để vẽ kiếm, thả để chém. Nhấn 0 rồi nhấp trái để ép. Nhấn 7 để vỗ, - để gọi sói. Chuột trái búng đạn. Nhấn T đổi tự ngắm, P hoặc Esc tạm dừng.</p>',[['Quay lại',back]])
 }
 
 export function shop(g,next){

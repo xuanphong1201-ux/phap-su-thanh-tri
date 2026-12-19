@@ -1,6 +1,6 @@
 # Pháp Sư Thành Trì
 
-Đứng trên tường thành, dùng phép để giữ cổng và kiếm vàng từ quái vật. Yêu tinh chạy nhanh, quỷ mặt heo mặc quần chấm bi chịu đòn tốt, còn cung thủ trùm mũ đứng từ xa bắn tên. Cứ 5 đợt, Gà Trùm đội vương miện xuất hiện cùng bầy quái. Khi thấy mỏ gà phát sáng, hãy canh lúc quả cầu lửa đến gần cổng để bật Hộ thuẫn.
+Giữ cổng trên ba đường tiến quân qua sông. Lính khiên đỡ hai đòn trực diện, dơi bay nhanh, pháp sư hồi máu cho đồng đội và yêu tinh ôm bom tăng tốc sát cổng. Quái tinh nhuệ ánh cam khỏe hơn. Cứ 5 đợt có trùm theo vòng Gà Trùm → Vua Heo Đá → Gà Trùm → Nữ Hoàng Dơi. Khi còn nửa máu, trùm nổi giận. Canh lúc đạn tới để bật Hộ thuẫn.
 
 ## Chạy trên máy
 
@@ -18,25 +18,25 @@ Mở [http://127.0.0.1:5173](http://127.0.0.1:5173) trong Chrome hoặc Edge. D�
 
 ## Điều khiển
 
-**Chơi bằng bàn phím** — Di chuột để ngắm. Bấm phím hoặc nhấp biểu tượng phép ở cạnh dưới. Giữ phím để tự động thi triển lại khi đủ ma lực và hết hồi chiêu. Hai tay trong game đổi tư thế theo phép vừa dùng.
+**Chơi bằng bàn phím** — Di chuột để ngắm. Bấm phím hoặc nhấp biểu tượng phép ở cạnh dưới. Giữ 1–4 hoặc phím cách để tự động thi triển lại khi đủ ma lực và hết hồi chiêu. Phép nâng cao cần bấm lại. Hai tay trong game đổi tư thế theo phép vừa dùng.
 
 **Bật camera** — Cho phép truy cập và đưa một hoặc hai bàn tay vào khung hình. Giữ cổ tay và đầu ngón tay trong khung. Hình xem trước phản chiếu như gương. Tay trong game chuyển động theo tay thật, từng ngón gập riêng. Tay không được nhận diện sẽ hạ xuống.
 
-Ngắm bằng đầu ngón trỏ, điểm giữa hai đầu ngón chữ V hoặc giữa lòng bàn tay. Khi kết ấn, tâm ngắm nằm giữa hai tay. Giữ yên cử chỉ khoảng **0,3 giây** cho vòng sáng đầy. Giữ nguyên để tiếp tục dùng phép khi hồi chiêu. Bàn phím vẫn hoạt động khi bật camera. Nếu camera không khả dụng, trò chơi tự chuyển sang bàn phím.
+Ngắm bằng đầu ngón trỏ, điểm giữa hai đầu ngón chữ V hoặc giữa lòng bàn tay. Khi kết ấn, tâm ngắm nằm giữa hai tay. Giữ yên cử chỉ khoảng **0,3 giây** cho vòng sáng đầy. Chỉ các thế cơ bản trong bảng dưới tự lặp khi giữ nguyên. Bàn phím vẫn hoạt động khi bật camera. Nếu camera không khả dụng, trò chơi tự chuyển sang bàn phím.
 
 | Phím | Cử chỉ | Phép | Ma lực | Hồi chiêu gốc |
 | --- | --- | --- | --- | --- |
 | 1 | Chỉ ngón trỏ | Hỏa cầu đuổi quái gần tâm ngắm | 8 | 0,46 giây |
 | 2 | Giơ ngón trỏ và ngón giữa thành chữ V | Băng tiễn bắn 5 mũi theo hình quạt và làm chậm | 19 | 1,6 giây |
-| 3 | Giơ 3 ngón (trỏ, giữa, áp út) | Sét liên hoàn đánh tối đa 6 quái | 28 | 3,3 giây |
-| 4 | Nắm tay | Hộ thuẫn chặn sát thương trong 2 giây | Hồi 36 | 5 giây |
+| 3 | Giơ tách 3 ngón (trỏ, giữa, áp út) | Sét liên hoàn đánh tối đa 6 quái | 28 | 3,3 giây |
+| 4 | Nắm trực tiếp một tay hoặc nắm cả hai tay | Hộ thuẫn chặn sát thương trong 2 giây | Hồi 36 | 5 giây |
 | Phím cách | Xòe cả hai bàn tay rồi đưa lại gần nhau | Thiên thạch nổ diện rộng tại tâm ngắm | 65 | 18 giây |
 
 Nhấn **P** hoặc **Esc** để tạm dừng hoặc tiếp tục. Chọn **Sổ phép** để xem cách chơi. Chọn **Về trình đơn** để tắt camera hoặc đổi chế độ điều khiển.
 
 ## Cửa hàng và lưu tiến trình
 
-Ban đầu bạn có Hỏa cầu và Hộ thuẫn. Sau mỗi đợt, dùng vàng để học ba phép còn lại, tăng sát thương, hồi ma lực, tăng sức chứa, giảm hồi chiêu, gia cố hoặc sửa cổng. Cổng giữ lượng máu còn lại khi chuyển đợt. Ma lực được nạp đầy.
+Ban đầu bạn có Hỏa cầu, Đạn Búng và Hộ thuẫn. Sau mỗi đợt, dùng vàng để học các phép còn lại, tăng sát thương, hồi ma lực, tăng sức chứa, giảm hồi chiêu, gia cố hoặc sửa cổng. Cổng giữ lượng máu còn lại khi chuyển đợt. Ma lực được nạp đầy.
 
 Vàng, phép đã học và cấp nâng cấp được lưu tự động vào `localStorage` với khóa `thanh-tri-v1`. Hãy dùng cùng trình duyệt và địa chỉ để giữ tiến trình. Mỗi ván mới bắt đầu từ đợt 1 với cổng đầy máu. Xóa dữ liệu trang sẽ đặt lại tiến trình.
 
@@ -48,24 +48,27 @@ Chạy `npm test` để kiểm tra đường dẫn mô-đun, máy chủ, cử ch
 
 Để kiểm tra trực tiếp, mở game khi có mạng, xem hai tay trên tường thành rồi thử **Chơi bằng bàn phím**. Giữ **1**, dùng **4** để hồi ma lực, mua phép sau mỗi đợt và kiểm tra thanh máu Gà Trùm ở đợt 5. Sau đó thử **Bật camera**, giơ riêng từng tay, gập từng ngón và so sánh với hình xem trước. Hai bàn tay chữ V không kích hoạt Thiên thạch.
 
-## Chiêu chuyển động và combo (học trong cửa hàng)
+## Cử chỉ và phép nâng cao
 
-| Chiêu | Camera | Bàn phím / chuột |
+**Đạn Búng** là phép cơ bản. Chạm ngón cái vào đầu ngón trỏ hoặc giữa rồi bật ra nhanh, hoặc nhấp chuột trái.
+
+**Mỗi phép nâng cao đều bắt đầu bằng xòe 5 ngón.** Chờ ✋ Sẵn sàng, đổi thế trên cùng tay trong 2 giây. Sau mỗi lần dùng, chờ 0,42 giây rồi xòe lại. Nếu đã xòe để tung phép, hạ các ngón xuống trước khi xòe lần tiếp theo. Giữ nguyên thế không tự lặp. Nếu đã học Thiên Lôi và đang sẵn sàng, dùng **hai nắm tay** để tạo khiên.
+
+| Phép | Sau khi xòe tay | Bàn phím và chuột |
 |---|---|---|
-| Đạn Búng | Búng ngón trỏ/giữa khỏi ngón cái | Chuột trái |
-| Phát Bắn Tỉa | Súng tay, giật cổ tay lên | 5 |
-| Lưỡi Gió | Xòe tay quét ngang nhanh | 6 |
-| Sóng Âm | Vỗ hai tay | 7 |
-| Tóm Ném | Chụm ngón cái + trỏ lên quái, kéo rồi thả | Giữ chuột phải, kéo, thả |
-| Thiên Lôi | Nắm tay giữ (vòng phép hiện), rồi xòe tay để giáng sét | Giữ 8, thả |
-| Kiếm Ảnh | Xòe → 1 ngón → vẽ bằng đầu ngón trỏ → gập ngón để chém | 9, rồi kéo chuột trái |
-| Trọng Lực | Xòe → nắm tay chừa ngón út → dập xuống | 0, rồi bấm chuột |
-| Sói Hồn | Xòe → dấu đầu sói → xoay ngang bàn tay: đầu sói khổng lồ đớp và lôi quái đi | - |
-| Hỗn Nguyên Cầu | Xòe → bắt chéo ngón trỏ và giữa, giữ để tích → đẩy tay về trước | Giữ =, thả |
+| Thương Lửa Thần | Co nửa các ngón như móng vuốt, giữ rồi xòe hoặc đẩy tới | Giữ 5, thả |
+| Bão Băng | Giơ sát nhau ba ngón trỏ, giữa và áp út, giữ rồi xòe | Giữ 6, thả |
+| Sóng Âm | Xòe cả hai tay rồi vỗ nhanh | 7 |
+| Thánh Quang | Duỗi riêng ngón cái và út như gọi điện, giữ rồi xòe, di tay quét tia | Giữ Q, thả và di chuột |
+| Thiên Lôi | Nắm một tay ít nhất 0,3 giây rồi xòe | Giữ 8, thả |
+| Kiếm Ảnh | Chụm trỏ và cái để làm chậm thời gian, giữ chụm vẽ đường sáng rồi nắm kín để chém. Xòe để hủy | 9, kéo chuột trái rồi thả |
+| Trọng Lực | Chỉ duỗi ngón út, sau đó nắm kín | 0 rồi nhấp trái |
+| Sói Hồn | Dựng trỏ và út, chạm giữa và áp út vào cái, giữ rồi xoay ngang tay | - |
+| Hỗn Nguyên Cầu | Bắt chéo trỏ và giữa, giữ rồi đẩy tới | Giữ =, thả |
 
-> Xòe cả 5 ngón không ra chiêu: đó là bước mở đầu cho các combo (Kiếm Ảnh, Trọng Lực, Sói Hồn, Hỗn Nguyên Cầu, Lưỡi Gió), và hai bàn tay xòe chụm lại là Thiên thạch.
+Thương Lửa Thần, Bão Băng và Thánh Quang tích tối đa 2,5 giây. Theo dõi vòng sáng trên tay và cao độ âm thanh. Thương xuyên địch rồi nổ, bão làm chậm và đóng băng khi tích đầy, tia sáng đi theo tâm ngắm. Mỗi phép nâng cao có 4 cấp. Nhấn **M** để tắt hoặc bật âm thanh.
 
-> Khi đã học Thiên Lôi, một nắm tay là nắm sét; Hộ thuẫn khi đó dùng hai nắm tay.
+Để thử nhanh, mở [liên kết mở khóa](http://127.0.0.1:5173/?mokhoa). Liên kết lưu mọi phép ở cấp 1 trở lên và nâng vàng lên ít nhất 5.000. Dữ liệu cũ chỉ giữ các phép còn trong Sổ phép.
 
 ## Luyện tay & hiệu chỉnh
 
@@ -76,7 +79,7 @@ Trình đơn có nút **Luyện tay & hiệu chỉnh** (trong lúc chơi: Tạm 
 
 ## Tự ngắm
 
-Mặc định bật: chiêu tự khóa vào quái gần chỗ tay/chuột chỉ nhất; nếu gần đó không có quái thì khóa quái gần cổng nhất. Khung đỏ xoay cho biết mục tiêu. Bấm **T** hoặc vào Tạm dừng để bật/tắt. Kiếm Ảnh và Tóm Ném vẫn theo đúng chỗ bạn vẽ/kéo.
+Mặc định bật: chiêu tự khóa vào quái gần chỗ tay/chuột chỉ nhất; nếu gần đó không có quái thì khóa quái gần cổng nhất. Khung đỏ xoay cho biết mục tiêu. Bấm **T** hoặc vào Tạm dừng để bật/tắt. Kiếm Ảnh vẫn theo đúng nét vẽ.
 
 ## Thua cuộc
 

@@ -2,7 +2,7 @@ import {
   T, roundedBox, V, PI, TAU, sin, cos, pow, clamp, mix, rand, setSeed, pick, sides,
   surface, group, mesh, ball, stone, textureCanvas, indexed, poseDummy, pebble, limitHighlights
 } from './common.js'
-import {bend,widthAt} from '../enemies/road.js'
+import {bend,widthAt,laneX,roadDistance} from '../enemies/road.js'
 import {createCrater} from './crater.js'
 
 export function createValley(renderer,scene,handsScene,height) {
@@ -63,7 +63,7 @@ export function createValley(renderer,scene,handsScene,height) {
   // Facets of overlapping mountain ridges progressively dissolve in the haze.
   for(let layer=0;layer<4;layer++){
     const p=[],col=[],idx=[],N=275;
-    const distance=96-layer*14,base=new T.Color([0x88a6bc,0x708e9d,0x4e707b,0x304b55][layer]);
+    const distance=108-layer*14,base=new T.Color([0x88a6bc,0x708e9d,0x4e707b,0x304b55][layer]);
     for(let j=0;j<13;j++)for(let i=0;i<=N;i++){
       const s=i/N,t=j/12,x=(s-.5)*distance*3.2;
       const peak=3.5+(3-layer)*3.17+Math.abs(s-.5)*15+
@@ -131,11 +131,12 @@ export function createValley(renderer,scene,handsScene,height) {
     for(let j=0;j<=237;j++)for(let i=0;i<=N;i++){
       const d=j*.235,x=(i-N*.5)*.17*pow(1+Math.max(0,Math.abs(i-N*.5)-48)*.028,2);
       const noise=field(x*.65,d*.65),speck=field(x*4,d*4);
-      const edge=Math.abs(x-bend(d))-widthAt(d)+.73+(noise-.5)*1.05+(speck-.5)*.53;
+      const offset=roadDistance(x,d)
+      const edge=offset-2.2+(noise-.5)*1.05+(speck-.5)*.53;
       const turf=clamp(.58+edge*1.32);
       const rise=turf*turf*clamp(edge*.23)*(.26+1.55*field(x*.26,d*.16));
-      pos.push(x,.035+rise,-d);uv.push(x/4.8,d/4.8);
-      const track=clamp(1-Math.abs(Math.abs(x-bend(d))-widthAt(d)*.415+noise*.14)*2.28);
+      pos.push(x,mix(.035+rise,-.68,clamp((2.45-Math.abs(d-28))*2.5)),-d);uv.push(x/4.8,d/4.8);
+      const track=clamp(1-Math.abs(offset-.9+noise*.14)*2.28);
       const c=clay.clone().lerp(loam,.12+.5*noise+.29*track);
       c.lerp(meadow.clone().lerp(sod,clamp(noise*.48+field(d*.42,x*.39)*.64)),turf);
       c.multiplyScalar(.81+.27*speck+.22*field(x*.33,d*.3)-.13*track);
@@ -222,7 +223,7 @@ export function createValley(renderer,scene,handsScene,height) {
   }
   greens.customProgramCacheKey=()=>'sway'
   for(let i=0;i<6350;i++){
-    const d=rand(5,32),edge=pow(rand(),1.45)*5-1.14,x=bend(d)+pick(sides)*(widthAt(d)+edge);
+    const d=rand(5,46),edge=pow(rand(),1.45)*5-1.14,x=bend(d)+pick(sides)*(widthAt(d)+edge);
     const size=rand(.48,1.4)*clamp(1+edge,.25,1.28);
     const y=.025+clamp((edge+.62)*.23)*(.21+1.51*field(x*.26,d*.16));
     place(blade,greens,pick([0x6f9a34,0x86b23c,0x75a03a,0x5c8a2c,0x9cc049,0xb4c35a]),x,y,-d,size,size*rand(.72,1.38),size,.06,rand(0,TAU));
@@ -240,7 +241,7 @@ export function createValley(renderer,scene,handsScene,height) {
     return indexed(p,indices,null,c);
   })();
   for(let i=0;i<4200;i++){
-    const d=rand(4.5,30),edge=rand(.1,7.5)*pow(rand(),.6),x=bend(d)+pick(sides)*(widthAt(d)+edge);
+    const d=rand(4.5,46),edge=rand(.1,7.5)*pow(rand(),.6),x=bend(d)+pick(sides)*(widthAt(d)+edge);
     const size=rand(.7,1.35)*clamp(.55+edge*.25,.55,1.3);
     const y=.02+clamp((edge+.62)*.23)*(.21+1.51*field(x*.26,d*.16));
     place(tall,greens,pick([0x6aa236,0x7fb83e,0x5e962f,0x93c447,0x4f8628]),x,y,-d,size,size*rand(.8,1.3),size,.05,rand(0,TAU));
@@ -325,7 +326,7 @@ export function createValley(renderer,scene,handsScene,height) {
   const distantFir=new T.PlaneGeometry(1,1);
   for(let i=0;i<300;i++){
     const d=rand(21,55),x=rand(-36,36);
-    if((Math.abs(x)<6.2&&d<43)||(Math.abs(x)>6&&Math.abs(x)<9.72&&d<35))continue;
+    if(d<49&&Math.abs(x)<widthAt(d)+2)continue;
     const h=rand(3.4,7.25)+clamp((d-40)*.25,0,3.5);
     place(distantFir,farBark,pick(firPalette),x,h*.5-.4,-d,h*rand(.36,.59),h,1,0,-Math.atan2(x,d),rand(-.08,.08));
   }
@@ -335,7 +336,7 @@ export function createValley(renderer,scene,handsScene,height) {
     for(let i=0;i<26;i++){
       const d=6.3+i*1.41+rand(-.5,.6);
       const x=i%3===0?rand(8.18,9.6):rand(10,17.5);
-      if((d<25&&i>0)||x>10)fir(s*x,d,rand(5.4,9.3));
+      if((d<25&&i>0)||x>10)fir(s*Math.max(x,widthAt(d)+2.4),d,rand(5.4,9.3));
     }
     for(let i=0;i<90;i++){
       const d=rand(6,31),x=bend(d)+s*(widthAt(d)+rand(.52,4.9)),size=rand(.15,.83);
@@ -361,7 +362,7 @@ export function createValley(renderer,scene,handsScene,height) {
     for(let n=0;n<2;n++){
       const start=7.68+n*10+(s===1?1.05:0);
       for(let i=0;i<5;i++){
-        const d=start+i*1.79,x=s*(5.62-(d-8)*.045);
+        const d=start+i*1.79,x=laneX(s,d)+s*2.7;
         place(logGeo,bark,0x886546,x,.51,-d,.107,rand(1.05,1.34),.117,.035,i,rand(-.13,.13),true);
         if(i!==4)for(const y of [.41,.82]){
           place(logGeo,bark,0x9c7353,x-.041*s,y,-d-.895,.074,1.9,.084,PI*.5+rand(-.045,.045),s*.045,0,true);
@@ -427,8 +428,8 @@ export function createValley(renderer,scene,handsScene,height) {
     mesh(p,f,banner,0,tip+1.17,0);
     mesh(p,new T.PlaneGeometry(.85,2.17),banner,0,H-3.67,r*.994);
   }
-  tower(-7.55,31.5,7.17,1.69);tower(-10.17,33.6,5.65,1.34);tower(7.62,33.5,6.6,1.45);
-  for(const s of sides)stone(citadel,towerMat,s*12.9,2.6,-33.8,10.2,5.8,1.6,.1);
+  tower(-20,46,8,2);tower(-23,48,6,1.6);tower(20,46,7,1.8)
+  for(const s of sides)stone(citadel,towerMat,s*25,2.6,-47,10.2,5.8,1.6,.1)
   // Bake the immobile towers by material, preserving normals and masonry UVs.
   {
     const batches=new Map();
@@ -475,6 +476,32 @@ export function createValley(renderer,scene,handsScene,height) {
         const x0=cx+rand(-.301,.301),z=-1.95+rand(-.38,.38);
         place(pebble,bare,pick([0x646348,0x757147,0x847d61,0x726e5f]),x0,4.809,z,rand(.005,.026),.002,rand(.004,.025));
       }
+    }
+  }
+  // A shallow ford and three timber decks follow the lane centre lines.
+  const water=new T.MeshStandardMaterial({color:0x398999,roughness:.21,metalness:.26,normalMap:earth.normalMap})
+  place(block,water,0xffffff,0,-.26,-28,62,.25,4.65)
+  for(let j=0;j<120;j++){
+    const x=rand(-23,23),d=rand(26,30)
+    if(roadDistance(x,d)>2.55)place(cap,bare,0x9ddad6,x,-.12,-d,rand(.16,1.15),.012,.045)
+  }
+  for(const lane of [-1,0,1]){
+    for(let j=0;j<21;j++){
+      const d=25+j*.3
+      place(block,bark,j%2?0xae8057:0x976c4a,laneX(lane,d),-.045,-d,4.85,.22,.294)
+      if(j%5===0)for(const side of sides){
+        const x=laneX(lane,d)+side*2.32
+        place(logGeo,bark,0x745034,x,.12,-d,.135,1.32,.135)
+        place(cap,stoneMat,0xeec17b,x,.79,-d,.31,.11,.31)
+      }
+    }
+  }
+  for(const side of sides){
+    for(let j=0;j<6;j++){
+      const d=32+j*1.6,x=laneX(side*.5,d)
+      for(let k=0;k<(j%3===0?5:j%3);k++)
+        place(block,stoneMat,k%2?0xb7ab8d:0x938977,x,.27+k*.55,-d,1.24,.54,1.29,0,.08*k,.035,true)
+      place(rockGeo,stoneMat,0x958e78,x+side,.26,-d,.66,.48,.56)
     }
   }
   finishLand();

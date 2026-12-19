@@ -81,7 +81,7 @@ export function createDynamicFX({scene,crater,burst,streak,ring,arc,emit,illumin
   }
 
   function launch(i,p){
-    if(i!==5&&i!==6&&i!==8)return
+    if(i!==5&&i!==8)return
     const color=spells[i].light
     pulses.push({i,pos:V().copy(p),age:0,life:i===5?.115:.2,radius:i===5?.12:.28,color,face:true})
     for(let j=0;j<12;j++){
@@ -94,7 +94,7 @@ export function createDynamicFX({scene,crater,burst,streak,ring,arc,emit,illumin
     // The columns fall as a wave, then a second, slower plume hangs over the rim.
     for(let j=0;j<22;j++){
       const t=TAU*(j+rand())/22,d=rand(.27,.73)*radius,speed=rand(1.5,4)
-      const r=rand(.33,.82)
+      const r=rand(.45,1.08)
       a.set(site.x+d*cos(t),r*.58,site.z+d*sin(t))
       emit('boulder',a,V(speed*cos(t),rand(5,11.6),speed*sin(t)),
         pick([0x735245,0x57453b,0x998678,0x675654]),r,rand(1.45,2.15),17)
@@ -114,9 +114,13 @@ export function createDynamicFX({scene,crater,burst,streak,ring,arc,emit,illumin
   function impact(event){
     const {i,x,y,z,radius=1,charge=0}=event
     const site=V(x,y,z),color=spells[i].light
-    if(i===5||i===6||i===11){
-      burst(site,color,i===5?.48:i===6?1.25:1.8,false)
+    if(i===5||i===11){
+      burst(site,color,i===5?.8:2.5,false)
       return
+    }
+    if(i===6){
+      scorch(site,radius*.37)
+      for(let j=0;j<38;j++)emit('fire',site,V(rand(-6,6),rand(2,13),rand(-6,6)),color,rand(1,3),.68,9)
     }
     if(i===13){
       burst(site,0xbfefff,radius*.6,false)
@@ -174,23 +178,40 @@ export function createDynamicFX({scene,crater,burst,streak,ring,arc,emit,illumin
     }
   }
 
-  function wind(p,time){
-    const span=p.radius*clamp(p.age*4),power=clamp(p.age*8)
-    for(let j=0;j<3;j++){
-      for(let n=0;n<=36;n++){
-        const k=(n/18-1)*p.direction,edge=1-k*k
-        b.set(p.x+k*span,p.y+k*.5+j*.13+.13*sin(k*6+time*15),p.z+1.9*k*k+edge*j*.56)
-        if(n){
-          streak(a,b,(.02+.095*edge)/(1+j),j?0x52ffb7:0xd3fffe,power*(j?.98:4))
-          if(!j&&n%4===0)glow(b,2*edge+.1,0x33ffab,1)
-        }
-        a.copy(b)
+  function charged(p,time,light,core){
+    const r=p.radius,q=p.charge
+    if(p.i===6){
+      axis.set(p.vx,0,p.vz).normalize()
+      a.copy(pos).addScaledVector(axis,-Math.min(p.age*55,5+q*4))
+      streak(pos,a,.12+q*.16,light,3)
+      streak(pos,a,.085,core,7)
+      for(let j=0;j<6;j++){
+        b.copy(pos).lerp(a,rand())
+        emit('fire',b,V(rand(-1,1),rand(1,4),1),light,rand(.45,1.45),.34)
       }
+      glow(pos,4,light,4)
+    }else if(p.i===7){
+      ring(pos,r,light,2)
+      for(let j=0;j<58;j++){
+        const u=(j/58+time*.44)%1,t=u*TAU*3+j*PI+time*2,d=r*(.45+.53*u)
+        a.set(p.x+d*cos(t),.25+u*5,p.z+d*sin(t))
+        b.set(p.x+d*cos(t+.19),a.y+.11,p.z+d*sin(t+.19))
+        streak(a,b,.018+.025*u,j%4?light:core,1.6)
+        if(j%13===0)emit('spark',a,V(-3*sin(t),-4,3*cos(t)),core,.044,.52)
+      }
+    }else{
+      a.copy(pos);a.y=29
+      streak(pos,a,r*.27,light,1.6);streak(pos,a,r*.11,core,6)
+      for(let j=0;j<8;j++){
+        const t=time*4+j*PI/4
+        b.set(p.x+cos(t)*r,.14,p.z+sin(t)*r)
+        a.copy(b);a.y=3+2*sin(2*t)
+        streak(a,b,.034,core,3)
+        if(j%3===0)emit('spark',b,V(0,6,0),light,.036,.45)
+      }
+      ring(pos,r,core,4);glow(pos,r*3,light,4)
     }
-    for(let j=0;j<3;j++){
-      a.copy(p);a.x+=rand(-span,span)
-      emit('spark',a,V(-p.direction*7,rand(-2,2),rand(4,10)),0xaeffed,.021,.18)
-    }
+    illuminate(pos,light,26+q*36)
   }
 
   function slash(p){
@@ -250,8 +271,8 @@ export function createDynamicFX({scene,crater,burst,streak,ring,arc,emit,illumin
     pos.copy(p)
     const {light,core}=spells[p.i]
     if(p.i===14){fusion(p,time);illuminate(pos,light,40);return}
-    if(p.i===7)wind(p,time)
-    else if(p.i===11)slash(p)
+    if(spells[p.i].charge)return charged(p,time,light,core)
+    if(p.i===11)slash(p)
     else if(p.i===10){
       a.copy(pos)
       for(let j=1;j<=10;j++){
@@ -263,24 +284,33 @@ export function createDynamicFX({scene,crater,burst,streak,ring,arc,emit,illumin
       }
       glow(pos,4.6,light,4)
     }else{
-      const gun=p.i===6,len=gun?8:1.16
+      const len=2.2
       axis.subVectors(p.start,pos)
       a.copy(pos).addScaledVector(axis,Math.min(1,len/Math.max(.01,axis.length())))
-      streak(pos,a,gun?.084:.032,light,3.8)
-      a.lerp(pos,gun?.18:.79)
-      streak(pos,a,gun?.033:.062,core,7)
-      glow(pos,gun?1.63:.77,light,3)
+      streak(pos,a,.032,light,3.8)
+      a.lerp(pos,.79)
+      streak(pos,a,.062,core,7)
+      glow(pos,.77,light,3)
     }
     illuminate(pos,light,p.i===5?2:p.i===10?54:18)
   }
 
   function status(e,time){
-    if(!e.stun&&!e.grabbed&&!e.fling)return
-    const held=e.grabbed||e.fling
+    if(!e.stun&&!e.grabbed)return
+    if(e.frozen>0){
+      for(let j=0;j<7;j++){
+        const t=j*TAU/7
+        a.set(e.x+.55*e.size*cos(t),.08+(e.altitude||0),e.z+.55*e.size*sin(t))
+        b.copy(a);b.y+=e.size*(1.6+.6*cos(t*3))
+        streak(a,b,.15*e.size,0x65dcff,.74)
+      }
+      return
+    }
+    const held=e.grabbed
     pos.set(e.x,crater.groundOffset(e.x,e.z)+(e.lift||0)+e.size*(held?1:2.38),e.z)
     const r=e.size*(held?.94:.53),color=held?0xff9c40:0xffdb51
     ring(pos,r,color,3.7)
-    if(e.fling)emit('spark',pos,V(rand(-2,2),2,1),color,.048,.23)
+
     for(let j=0;j<3;j++){
       const t=5*time+TAU*j/3
       a.set(pos.x+r*cos(t),pos.y+.15*sin(t*2),pos.z+r*sin(t))

@@ -256,3 +256,12 @@ body.slowmo #world{filter:saturate(.45) brightness(.92) hue-rotate(-8deg);transi
 #lock{position:absolute;width:3.2em;height:3.2em;transform:translate(-50%,-50%);pointer-events:none;filter:drop-shadow(0 0 4px #ff6a4d);animation:lockspin 2.4s linear infinite}
 @keyframes lockspin{to{rotate:90deg}}
 #lock svg{width:100%;height:100%;display:block}
+
+#combo{position:absolute;left:50%;transform:translateX(-50%);bottom:21%;max-width:85vw;padding:.55em 1.15em;border:1px solid #f1da9b88;border-radius:2em;color:#fff6d8;font-weight:600;text-align:center;background:linear-gradient(90deg,#126561dd var(--fill),#101524db var(--fill));box-shadow:0 3px 15px #0006;pointer-events:none}
+#trail{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+#stroke{fill:none;stroke:#ecffff;stroke-linejoin:round;stroke-linecap:round;stroke-width:4px;filter:drop-shadow(0 0 3px cyan) drop-shadow(0 0 9px #00baff)}
+#hud:has(.spell:nth-child(n+9):not([hidden])) #dock{font-size:min(1em,.97vw);max-width:90vw}
+#hud:has(.spell:nth-child(n+9):not([hidden])) :is(.controls,#pose,#preview){bottom:calc(var(--d) + 8.4vw)}
+#hud:has(.spell:nth-child(n+9):not([hidden])) #preview{width:min(12.3em,15vw)}
+#hud:has(.spell:nth-child(n+9):not([hidden])) #combo{bottom:max(21%,9vw)}
+#combo{z-index:2}

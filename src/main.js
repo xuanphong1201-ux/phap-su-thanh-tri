@@ -1,4 +1,4 @@
-import {startWave,advance,types} from './enemies/waves.js'
+import {startWave,advance,types,bossType} from './enemies/waves.js'
 import {cast,stepMagic,spells} from './spells/magic.js'
 import {load,save,maxHP,maxMana,fresh,best,record} from './state/save.js'
 import {keyboard} from './input/keyboard.js'
@@ -24,8 +24,12 @@ const showcase=[
   ['goblin',-1.18,-10.1,1.45],['goblin',1.51,-11.8,.12],['goblin',-2.64,-20.1,.84],
   ['orc',3.17,-20.7,4.7],['archer',-3.56,-24.8,5.43],['goblin',2.17,-26.5,3.2]
 ].map(([type,x,z,phase])=>({...types[type],type,x,z,phase,special:6}))
-let readHands,controller,timeout,clock=0,previous=0,ending=0,dirty=true
-init(use)
+let worldClock=0,readHands,controller,timeout,clock=0,previous=0,ending=0,dirty=true
+init(i=>{
+  if(i<6)return use(i)
+  if(i===8||i===13)return act({i,action:'cast'})
+  act({i,action:g.channel?.i===i&&g.channel.stage==='holding'?'end':'arm',cursor:g.cursor})
+})
 $('help').onclick=()=>guide(close)
 
 async function openScene(){
@@ -49,8 +53,8 @@ g.fx=view
 // Game feel: every impact gets a hit-stop, a camera kick, shake and a flash
 // scaled to the spell, so heavy spells land with weight.
 const punchOf={
-  0:[5,.035,.35,0],2:[9,.05,.6,.12,'#cfe8ff'],4:[34,.16,1.8,.6,'#ffb066'],5:[1.5,0,.12,0],6:[8,.06,.6,.12,'#ffe2a0'],
-  8:[12,.08,.9,.18,'#fff1c4'],9:[11,.07,.7,0],10:[26,.13,1.5,.65,'#d8f0ff'],11:[12,.07,.8,.18,'#dff4ff'],
+  0:[5,.035,.35,0],2:[9,.05,.6,.12,'#cfe8ff'],4:[34,.16,1.8,.6,'#ffb066'],5:[1.5,0,.12,0],6:[22,.1,1.2,.32,'#ffae62'],7:[13,.07,.8,.23,'#94eeff'],
+  8:[12,.08,.9,.18,'#fff1c4'],9:[11,.07,.7,.21,'#fff5b2'],10:[26,.13,1.5,.65,'#d8f0ff'],11:[12,.07,.8,.18,'#dff4ff'],
   12:[34,.17,2,.4,'#c48bff'],13:[18,.1,1.1,.22,'#bff0ff'],14:[30,.15,1.8,.55,'#f0d0ff']
 }
 function feel(i,end){
@@ -63,7 +67,7 @@ function feel(i,end){
   if(flash){g.flashA=Math.max(g.flashA||0,flash);flashEl.style.background=color}
 }
 const flashEl=$('flash')
-for(const [name,play] of [['launch',(i)=>{sfx.cast(i,g.aim?.x);if(i===2)feel(2)}],['impact',(e)=>{sfx.impact(e.i,e.x,e.end);feel(e.i,e.end)}],['kill',(e)=>{sfx.kill(e.x,e.type);g.hitstop=Math.max(g.hitstop||0,e.type==='boss'?.3:.03)}]]){
+for(const [name,play] of [['launch',(i)=>{sfx.cast(i,g.aim?.x);if(i===2)feel(2)}],['impact',(e)=>{sfx.impact(e.i,e.x,e.end);feel(e.i,e.end)}],['kill',(e)=>{sfx.kill(e.x,e.type);g.hitstop=Math.max(g.hitstop||0,e.boss?.3:.03)}]]){
   const base=view[name]
   if(typeof base==='function')view[name]=(...args)=>{play(...args);return base.apply(view,args)}
 }
@@ -115,7 +119,7 @@ function stopCamera(){
   $('preview').hidden=true;cam.disabled=train.disabled=false
 }
 function fallback(){
-  stopCamera()
+  stopCamera();cancelAction(g);g.combo=null
   // From the training room, stay on the menu instead of starting a game.
   if(g.mode==='menu'&&!training)start()
   notice(training?'Không mở được camera. Kiểm tra quyền camera của trình duyệt rồi thử lại.':'Camera không khả dụng. Dùng chuột và bàn phím (xem Sổ phép).',5000)
@@ -135,7 +139,7 @@ g.hurt=damage=>{
 function close(){$('modal').hidden=true}
 function resetScene(){
   held.clear();words.clear();view.clear()
-  cancelAction(g);g.wolves=[]
+  cancelAction(g);g.wolves=[];g.combo=null;g.advancedLock=0;readHands?.reset()
   g.shots=[];g.arrows=[];g.shield=g.shake=ending=0;g.active=0;g.hitstop=g.punch=g.flashA=0
   g.cursor=null;g.aim={x:0,z:-18}
 }
@@ -157,12 +161,12 @@ function next(){
   g.mana=maxMana(g.p);g.cool=spells.map(()=>0)
   startWave(g)
   sfx.waveStart()
-  if(g.wave%5===0){notice('Đợt trùm · Gà Trùm nổi giận!');setTimeout(sfx.boss,700)}
+  if(g.wave%5===0){notice('Đợt trùm · '+types[bossType(g.wave)].name+' nổi giận!');setTimeout(()=>sfx.boss(bossType(g.wave)),700)}
 }
 function pause(){
-  if(g.mode==='pause'){g.mode='play';close();return}
+  if(g.mode==='pause'){readHands?.reset();g.mode='play';close();return}
   if(g.mode!=='play')return
-  g.mode='pause';held.clear()
+  g.mode='pause';held.clear();cancelAction(g);readHands?.reset();sfx.channel(null)
   const show=()=>modal('Tạm dừng','<p>Đợt '+g.wave+' · '+g.p.gold+' vàng</p>',
     [['Tiếp tục',pause],['Sổ phép',()=>guide(show)],['Tự ngắm: '+(autoAim.on?'Bật':'Tắt'),()=>{autoAim.on=!autoAim.on;show()}],...(g.camera?[['Luyện tay',()=>{close();trainer(show)}]]:[]),['Về trình đơn',menu]])
   show()
@@ -170,7 +174,8 @@ function pause(){
 function use(i,sign=null){
   if(g.mode!=='play'||ending)return
   if(g.cursor)g.aim=view.ground(g.cursor.x,g.cursor.y)
-  if(i!==3&&i!==9&&i!==11)assist(g,i)
+  if(g.channel)return
+  if(i!==3&&i!==11)assist(g,i)
   const msg=cast(g,i,sign)
   if(msg&&$('notice').hidden)notice(msg,900)
 }
@@ -188,8 +193,8 @@ function input(now){
     $('camdebug').textContent=readHands.status?.()||''
     $('ring').style.setProperty('--fill',sign.progress*100+'%')
     $('sign').textContent=spells[sign.id]?.name||(sign.id===-2?'Xòe tay · chờ combo':'Đưa tay lên')
-    if(sign.id>=0)g.active=sign.id
-    if(sign.hands.length)g.cursor={x:sign.x*innerWidth,y:sign.y*innerHeight}
+    if(!g.channel&&sign.id>=0)g.active=sign.id
+    if(g.channel?.source!=='mouse'&&sign.hands.length)g.cursor={x:sign.x*innerWidth,y:sign.y*innerHeight}
     return sign
   }catch{fallback();return null}
 }
@@ -203,7 +208,7 @@ function tick(dt,sign,world=dt){
   dt=world
   stepMagic(g,dt)
   const c=g.channel
-  sfx.channel(c&&(c.i===10||c.i===14)?c.i:null)
+  sfx.channel(c&&(c.i===10||c.i===14||spells[c.i].charge)?c.i:null)
   advance(g,dt)
   g.shake=Math.max(0,g.shake-45*dt)
   update(g,view)
@@ -237,7 +242,8 @@ function frame(now){
     const slow=g.mode==='play'?slowmo():1
     document.body?.classList?.toggle('slowmo',slow<1)
     if(g.mode==='play')tick(dt,sign,dt*slow)
-    view.draw(g.mode==='menu'?showcase:g.enemies,dt*slow,clock)
+    worldClock+=dt*slow
+    view.draw(g.mode==='menu'?showcase:g.enemies,dt*slow,worldClock)
     words.update(dt)
   }
   requestAnimationFrame(frame)

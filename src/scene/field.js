@@ -1,3 +1,4 @@
+import {laneX} from '../enemies/road.js'
 // Stable scenery from a fixed seed.
 let seed=123
 function rand(){seed=seed*16807%2147483647;return seed/2147483647}
@@ -18,7 +19,12 @@ export function field({face,solid,box},t,glow){
     for(const side of [-1,1]){
       face([[side*w,0,-i],[side*95,0,-i],[side*95,0,-i-2],[side*(w+.42),0,-i-2]],'#315253')
     }
-    face([[-w,0,-i],[w,0,-i],[w+.42,0,-i-2],[-w-.42,0,-i-2]],i%4?'#896559':'#846357')
+    face([[-w,0,-i],[w,0,-i],[w+.42,0,-i-2],[-w-.42,0,-i-2]],'#426449')
+    if(i===26||i===28)face([[-32,0,-i],[32,0,-i],[32,0,-i-2],[-32,0,-i-2]],'#439baa')
+    for(const lane of [-1,0,1]){
+      const x=laneX(lane,i),u=laneX(lane,i+2)
+      face([[x-2,.05,-i],[x+2,.05,-i],[u+2,.05,-i-2],[u-2,.05,-i-2]],i===26||i===28?'#bc905a':'#896559')
+    }
     for(let j=0;j<3;j++){
       const x=Math.sin(i*46+j*5)*w*.85
       solid(x,.01,-i-1,.22+j*.08,.025,'#a37b68',5,.24,.18)

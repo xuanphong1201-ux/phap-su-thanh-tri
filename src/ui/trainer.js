@@ -12,14 +12,11 @@ const drills=[
   {name:'Xòe tay',how:'Duỗi thẳng 5 ngón',pose:-2},
   {name:'Thiên thạch',how:'Hai tay xòe, chụm lại gần nhau',pose:4},
   {name:'Đạn Búng',how:'Ép trỏ vào ngón cái rồi búng ra',event:5},
-  {name:'Phát Bắn Tỉa',how:'Súng tay rồi giật cổ tay lên',event:6},
-  {name:'Lưỡi Gió',how:'Xòe tay quét ngang thật nhanh',event:7},
-  {name:'Sóng Âm',how:'Vỗ hai tay vào nhau',event:8},
-  {name:'Thiên Lôi',how:'Nắm tay giữ 0,3 giây',event:10},
-  {name:'Kiếm Ảnh',how:'Xòe tay → gập còn ngón trỏ',event:11},
-  {name:'Trọng Lực',how:'Xòe tay → nắm lại chừa ngón út',event:12},
-  {name:'Sói Hồn',how:'Xòe → dấu đầu sói → xoay ngang tay',event:13},
-  {name:'Hỗn Nguyên Cầu',how:'Xòe → bắt chéo trỏ và giữa',event:14}
+  ...spells.slice(6).map((s,j)=>({name:s.name,event:j+6,how:[
+    'Xòe → móng vuốt → giữ → xòe hoặc đẩy','Xòe → ba ngón sát nhau → giữ → xòe','Xòe hai tay → vỗ',
+    'Xòe → cái và út → giữ → xòe','Xòe → nắm 0,3 giây → xòe','Xòe → chụm cái và trỏ → vẽ → nắm',
+    'Xòe → chỉ duỗi út → nắm','Xòe → dấu đầu sói → xoay ngang','Xòe → bắt chéo trỏ và giữa → đẩy'
+  ][j]}))
 ]
 const actionNames={cast:'ra chiêu',arm:'sẵn sàng',start:'bắt đầu',move:null,end:'tung',cancel:'hủy',bite:'cắn'}
 
@@ -50,7 +47,7 @@ export function openTrainer(read,{onPlay,onBack}){
   fingers.innerHTML=fingerNames.map(n=>`<div class="tr-finger"><span>${n}</span><i><b></b></i><em></em></div>`).join('')
   const bars=[...fingers.querySelectorAll('.tr-finger')]
   const done=new Set()
-  let target=0,log=[],calib=null,raf=0,closed=false,successAt=-1
+  let target=0,log=[],calib=null,raf=0,closed=false,successAt=-Infinity
   $('.tr-drills').innerHTML=drills.map((d,i)=>`<button data-drill="${i}"><b>${d.name}</b><small>${d.how}</small></button>`).join('')
   const drillButtons=[...root.querySelectorAll('[data-drill]')]
   function paintDrills(){
@@ -64,7 +61,7 @@ export function openTrainer(read,{onPlay,onBack}){
   root.onclick=e=>{
     const b=e.target.closest('button')
     if(!b)return
-    if(b.dataset.drill){target=+b.dataset.drill;paintDrills();return}
+    if(b.dataset.drill){target=+b.dataset.drill;successAt=-Infinity;read.reset();paintDrills();return}
     const act=b.dataset.act
     if(act==='calib')calib={step:'open',start:0,samples:[],open:null,text:'Bước 1/2 · Xòe thẳng 5 ngón, lòng bàn tay hướng vào camera, giữ yên…'}
     if(act==='reset'){setCalibration(null);calib=null}
@@ -116,14 +113,14 @@ export function openTrainer(read,{onPlay,onBack}){
       bar.classList.toggle('up',!!hand&&up)
       bar.querySelector('em').textContent=hand?(up?'duỗi':'co'):''
     })
-    const name=sign.id===-2?'Xòe tay':sign.id===3&&sign.side===0?'Hai nắm tay':spells[sign.id]?.name
+    const name=sign.combo?.i?spells[sign.combo.i].name+' '+Math.floor(sign.combo.progress*100)+'%':sign.id===-2?'Xòe tay':sign.id===3&&sign.side===0?'Hai nắm tay':spells[sign.id]?.name
     $('.tr-gesture').textContent=!sign.hands.length?'Không thấy tay · đưa tay vào khung, đủ sáng':
       (sign.hands.length===2?'2 tay · ':'')+(name||'Chưa rõ cử chỉ')+(sign.progress>0&&sign.progress<1?' '+Math.round(sign.progress*100)+'%':'')
     for(const e of sign.events||[]){
       const verb=actionNames[e.action]
       if(verb)log.unshift(spells[e.i].name+' · '+verb)
       const d=drills[target]
-      if(d.event===e.i&&e.action!=='cancel'&&e.action!=='move')successAt=now
+      if(d.event===e.i&&['end','cast'].includes(e.action))successAt=now
     }
     log=log.slice(0,6)
     $('.tr-log').innerHTML=log.length?'<b>Vừa nhận:</b><br>'+log.join('<br>'):'<b>Vừa nhận:</b><br>(chưa có)'

@@ -27,7 +27,7 @@ export function makeLinen() {
 
 export function makeFigure(kind,mendedLinen) {
   const model=new T.Group(), torso=group(model), legs=[], arms=[], eyes=[], ears=[];
-  const boss=kind==='boss', orc=kind==='orc', goblin=kind==='goblin';
+  const boss=kind==='boss', orc=['orc','guard','troll'].includes(kind), goblin=['goblin','shaman','bomb'].includes(kind);
   const bone=0xe7d5a5, leather=0x553425, strap=0x36241d, bronze=0xc68c44;
   let head, wings, wattles, jaw, tails, rag, weapon;
   function surface(pos,indices,tones,uv) {
@@ -109,7 +109,33 @@ export function makeFigure(kind,mendedLinen) {
     m.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(right,tangent,V().crossVectors(right,tangent)));
     m.scale.set(width,length,width);return m;
   }
-  if (boss) {
+  const bat=kind==='bat'||kind==='monarch'
+  let shield
+  if(bat){
+    const royal=kind==='monarch',fur=royal?0x713559:0x45394d
+    lump(torso,fur,0,.79,0,.43,.54,.36)
+    lump(torso,0xd8a995,0,.74,.24,.29,.39,.16)
+    head=group(torso,0,1.24,.16)
+    lump(head,fur,0,0,0,.49,.42,.41)
+    lump(head,0xaf645e,0,-.12,.4,.16,.09,.1)
+    wings=[]
+    for(const s of sides){
+      eye(head,s*.21,.05,.35,.137,0xffad31,s)
+      lump(head,0x261835,s*.056,-.12,.49,.033)
+      link(head,bone,[s*.12,-.18,.35],[s*.11,-.36,.4],.05,'tip')
+      link(head,fur,[s*.3,.16,0],[s*.51,.78,-.02],.19,'horn')
+      link(head,0xad646f,[s*.31,.2,.11],[s*.49,.67,.05],.116,'tip')
+      const wing=group(torso,s*.31,1,0),tip=group(wing,s*.68,.23,0)
+      wings.push({wing,tip})
+      link(wing,fur,[0,0,0],[s*.68,.23,0],.07)
+      for(let j=0;j<6;j++){
+        const u=j/5
+        plumage(tip,royal?0xbc4f7b:0x836191,[0,0,0],[s*(1.15-1.71*u),.2-1.15*Math.sqrt(u),-.12],.26)
+        if(j%2===0)link(tip,fur,[0,0,.04],[s*(1.15-1.71*u),.2-1.15*Math.sqrt(u),-.08],.024,'tip')
+      }
+    }
+    if(royal)for(let j=-2;j<=2;j++)link(head,bronze,[j*.105,.26,.13],[j*.15,.74-.09*Math.abs(j),.08],.09,'tip')
+  }else if (boss) {
     const red=0xbe2921, scarlet=0xe03b24, ochre=0xc98938;
     const saddle=[0x9a401c,0x95351b,0xb9521c,0x853319,0xc86022];
     const hackle=[0xefaa45,0xc87023,0xe59131,0xffc566,0xd98426];
@@ -404,16 +430,47 @@ export function makeFigure(kind,mendedLinen) {
       lump(weapon,bone,-.263,.077,.015,.081,.024,.009);
     }
   }
-  function animate(time,speed=1) {
+  if(kind==='guard'){
+    shield=group(torso,-.18,1.23,.65)
+    lump(shield,bronze,0,0,0,.82,.96,.13)
+    lump(shield,0x23436a,0,0,.07,.74,.88,.13)
+    lump(shield,bronze,0,0,.2,.24,.24,.12)
+    for(let k=0;k<12;k++)lump(shield,bone,.64*cos(k*PI/6),.77*sin(k*PI/6),.15,.046)
+  }
+  if(kind==='bomb'){
+    lump(torso,0x24212b,0,.89,.35,.42)
+    link(torso,bronze,[0,1.26,.4],[.29,1.47,.48],.044,'rod')
+    lump(torso,0xff5911,.31,1.49,.48,.093)
+    lump(torso,0xffcf43,0,.89,.76,.15,.15,.021)
+  }
+  if(kind==='shaman'){
+    lump(head,0x20644b,0,.22,0,.46,.065,.43)
+    link(head,0x338862,[0,.21,0],[.15,.92,-.12],.31,'horn')
+    link(torso,leather,[.49,.11,.13],[.49,1.9,.13],.041,'rod')
+    lump(torso,0x49ffc1,.49,1.96,.13,.15)
+    for(const s of sides)link(head,bone,[s*.08,-.13,.21],[0,-.58,.31],.09,'tip')
+  }
+  if(kind==='troll'){
+    for(const s of sides){
+      lump(torso,0x466270,s*.61,1.65,0,.44,.32,.49)
+      for(let k=0;k<3;k++)link(torso,bone,[s*(.55+k*.15),1.87,.09],[s*(.6+k*.23),2.32,.1],.11,'horn')
+      link(head,bronze,[s*.25,.19,0],[s*.56,.91,.16],.14,'horn')
+    }
+    lump(weapon,0x535665,0,.91,0,.48,.43,.48)
+  }
+  function animate(time,speed=1,ward=2) {
+    if(shield)shield.scale.setScalar(ward?1:.0001)
     const t=time*speed*(goblin?10.8:boss?4.4:orc?4.9:7.35), stride=sin(t), beat=cos(2*t);
     torso.rotation.set(.014*beat,-.118*stride,stride*(goblin?.066:.025));
     head.rotation.set(-.233+.038*beat,.094*sin(t*.5)+.102*stride,.043*cos(t));
     if(wattles){wattles.rotation.z=.235*sin(t*1.15);tails.rotation.z=.08*cos(t)}
     if(jaw){jaw.rotation.x=-.13+.191*sin(t*1.36);rag.rotation.z=.29*cos(1.5*t)}
     for(let i=0;i<2;i++){
-      const s=i?1:-1, step=s*stride, {leg,knee}=legs[i];
-      leg.rotation.x=-step*(goblin?.76:boss?.39:.53)-.13;
+      const s=i?1:-1, step=s*stride, {leg,knee}=legs[i]||{};
+      if(!bat){
+        leg.rotation.x=-step*(goblin?.76:boss?.39:.53)-.13;
       knee.rotation.x=.079+(goblin?.92:boss?.27:.54)*Math.max(0,s*cos(t)+.11);
+      }
       if(wings){
         const {wing,tip}=wings[i];
         wing.rotation.z=s*(.49*sin(t*1.48)-.052);wing.rotation.y=.176*s*cos(t*1.48);

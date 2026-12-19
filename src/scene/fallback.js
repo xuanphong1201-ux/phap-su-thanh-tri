@@ -1,5 +1,5 @@
 // Lightweight Canvas fallback when WebGL or the CDN is unavailable.
-import {gate,spawn} from '../enemies/road.js'
+import {gate,spawn,widthAt} from '../enemies/road.js'
 import {castle} from './castle.js'
 import {field} from './field.js'
 import {drawEnemy} from '../enemies/fallback.js'
@@ -64,7 +64,7 @@ export function createCanvas(canvas,g,number){
   function ground(x,y){
     const t=(y-h/2)/f
     const z=Math.max(-spawn,Math.min(-gate,12-10*(c-t*s)/Math.max(.01,s+t*c)))
-    const limit=2.6-z*.205
+    const limit=widthAt(-z)
     return {x:Math.max(-limit,Math.min(limit,(x-w/2)*((12-z)*c+10*s)/f)),z}
   }
   function face(points,hex,light=1){
@@ -139,17 +139,11 @@ export function createCanvas(canvas,g,number){
   return {
     draw,webgl:false,prepare(){},
     ground(x,y){return ground(x,y)},
-    pick(x,y){
-      const q=ground(x,y)
-      let best,range=2.2
-      for(const e of g.enemies){const d=Math.hypot(e.x-q.x,e.z-q.z);if(e.hp>0&&d<range){range=d;best=e}}
-      return best
-    },
     project(x,y,z){const [u,v,d]=project(x,y,z);return [u,v,d>0?0:2]},
     arc(a,b){g.effects.push({kind:'arc',a,b,life:.27})},
     impact(p){
-      if(p.i===4)g.effects.push({kind:'blast',...p,life:.55})
-      g.burst(p.x,p.y,p.z,'#ff9133',7)
+      if([4,6,8,10,12].includes(p.i))g.effects.push({kind:'blast',...p,life:.55})
+      g.burst(p.x,p.y,p.z,p.i===7?'#8dfbff':p.i===9?'#fff2ae':'#ff9133',12)
     },
     launch(i,sign){return {x:sign?.side||1,y:5,z:4}},
     kill(e){

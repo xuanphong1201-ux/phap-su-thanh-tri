@@ -45,9 +45,10 @@ export function fingerCurls(points){
 
 // Index and middle extended but crossed: tips swap sides relative to knuckles.
 export function crossed(p){
-  const knuckle=p[5].x-p[9].x,tips=p[8].x-p[12].x
+  const axis=['x','y','z']
+  const dot=axis.reduce((v,k)=>v+((p[5][k]||0)-(p[9][k]||0))*((p[8][k]||0)-(p[12][k]||0)),0)
   const scale=dist(p[5],p[9])
-  return Math.sign(knuckle)!==Math.sign(tips)&&Math.abs(tips)>.15*scale&&dist(p[8],p[12])<1.6*scale
+  return dot<-.12*scale*scale&&dist(p[8],p[12])<1.7*scale
 }
 // Shadow-puppet wolf: index and pinky up (ears), middle and ring on the thumb (snout).
 export function foxSign(p,curls){
@@ -69,8 +70,8 @@ export function classify(points,curls=fingerCurls(points),pose=pattern(points,cu
     case '1000': return 0
     case '1100': return crossed(points) ? -1 : 1
     case '1110': return 2
-    case '1111': return PALM
-    case '0000': return 3
+    case '1111': return dist(points[4],points[5])>.34*dist(points[0],points[9])&&!(curls[0]>.68)?PALM:-1
+    case '0000': return curls.slice(1).every(c=>c>.48)&&curls.slice(1).reduce((a,b)=>a+b)>2.58?3:-1
     default: return -1
   }
 }
@@ -79,7 +80,10 @@ export function classify(points,curls=fingerCurls(points),pose=pattern(points,cu
 // Mirror x exactly once here. Only the small preview uses a CSS reflection.
 function measure(points,world,label,aspect,poses){
   const guess=label?.categoryName==='Left'?-1:label?.categoryName==='Right'?1:(1-(points[0].x+points[9].x)/2)<.5?-1:1
-  const p=world||points,raw=fingerCurls(p),curls=calibrate(raw),pose=pattern(p,curls,poses?.get(guess))
+  // The worker normally supplies metric landmarks. Without them use
+  // image-height units on all three axes, including the width-scaled depth.
+  const p=world||points.map(({x,y,z})=>({x:x*aspect,y,z:(z||0)*aspect}))
+  const raw=fingerCurls(p),curls=calibrate(raw),pose=pattern(p,curls,poses?.get(guess))
   poses?.set(guess,pose)
   const id=classify(p,curls,pose)
   const wrist=points[0], middle=points[9]
@@ -92,17 +96,20 @@ function measure(points,world,label,aspect,poses){
   const slope=(a,b)=>clamp(Math.atan2((b.z||0)-(a.z||0),Math.hypot(b.x-a.x,b.y-a.y)),-.6,.6)
   const span=Math.hypot(dx,dy)
   const thumbOut=curls[0]<.55&&dist(p[4],p[17])>1.08*dist(p[5],p[17])
-  const gun=id===0&&thumbOut&&points[4].y<points[2].y-span*.08
+  const call=pose==='0001'&&thumbOut
+  const claw=curls.slice(1).every(c=>c>.28&&c<.76)&&id!==3
+  // Compare fingertip separation to this hand's knuckles, independent of camera roll.
+  const gaps=Math.max(dist(p[8],p[12]),dist(p[12],p[16]))
+  const together=id===2&&gaps<Math.max(.255*dist(p[0],p[9]),1.15*dist(p[5],p[9]))
   const pinky=pose==='0001'&&!thumbOut
   const fox=foxSign(p,curls)
   const cross=pose==='1100'&&crossed(p)
   // Palm width over palm length: ~.8 facing the camera, much less in profile.
   const width=Math.hypot((points[5].x-points[17].x)*aspect,points[5].y-points[17].y)/Math.max(1e-6,span)
-  const jaw=dist(p[4],p[12])/Math.max(1e-6,dist(p[0],p[9]))
   const aimX=id===0?1-points[8].x:id===1?1-(points[8].x+points[12].x)/2:x
   const aimY=id===0?points[8].y:id===1?(points[8].y+points[12].y)/2:y
   return {x,y,side,id,curls,roll,fan,pitch:slope(p[9],p[0]),yaw:slope(p[5],p[17]),
-    span,aimX,aimY,gun,pinky,fox,cross,width,jaw,raw,pose,raised:id===3&&y<.25,confidence:label?.score||0}
+    span,aimX,aimY,call,claw,together,pinky,fox,cross,width,raw,pose,confidence:label?.score||0}
 }
 
 export function interpret(landmarks,handedness=[],world=[],preferred=1,aspect=4/3,poses=null){
@@ -154,7 +161,7 @@ function smoothHands(memory,hands,time){
     const dt=Math.max(.001,(time-old.time)/1000)
     const speed=Math.hypot(h.x-old.x,h.y-old.y)/dt
     const k=clamp(.45+speed*1.2,.45,.95)
-    // A pinch drags a target directly, so its aim stays raw.
+    // A pinch traces a sword stroke, so its aim stays raw.
     for(const key of smoothKeys)if(!(h.pinched&&key.startsWith('aim')))h[key]=old[key]+(h[key]-old[key])*k
     // Fingers settle a little faster than the wrist so poses still read quickly.
     const f=Math.min(1,k+.2)
@@ -168,6 +175,7 @@ export function createGestureTracker(){
   let previous=interpret([]),since=0,last=-Infinity
   const motion=createMotionTracker(),smoothed=new Map(),poses=new Map()
   return ({landmarks,handedness,worldLandmarks,time,aspect=4/3})=>{
+    if(time-last>250)poses.clear()
     const sign=interpret(landmarks,handedness,worldLandmarks,previous.side||1,aspect,time>last?poses:null)
     // Without a handedness label, keep tracking a single hand across mid-frame.
     if(!handedness?.[0]?.[0]&&sign.hands.length===1&&previous.hands.length===1&&time-last<=500){
@@ -176,6 +184,7 @@ export function createGestureTracker(){
     if(time<=last)return {...previous,time:last,events:[]}
     sign.time=time
     sign.events=motion(sign.hands,landmarks,worldLandmarks,time,aspect)
+    sign.combo=sign.hands.find(h=>h.combo?.i)?.combo||sign.hands.find(h=>h.combo)?.combo
     // Gesture logic above used raw frame coordinates; from here on positions
     // drive the screen, so apply reach to hands and to event cursors alike.
     for(const h of sign.hands){h.x=stretchX(h.x);h.y=stretchY(h.y);h.aimX=stretchX(h.aimX);h.aimY=stretchY(h.aimY)}
@@ -183,13 +192,10 @@ export function createGestureTracker(){
     sign.x=stretchX(sign.x);sign.y=stretchY(sign.y)
     smoothHands(smoothed,sign.hands,time)
     const chosen=sign.hands.find(h=>h.side===sign.side)
-    if(chosen&&sign.side!==0&&!chosen.pinched){sign.x=clamp(chosen.aimX);sign.y=clamp(chosen.aimY)}
-    const selected=sign.hands.find(h=>h.side===sign.side)
-    if(selected?.pinched){
-      sign.x=clamp(selected.aimX);sign.y=clamp(selected.aimY)
-    }
+    if(chosen&&sign.side!==0){sign.x=clamp(chosen.aimX);sign.y=clamp(chosen.aimY)}
+
     if(sign.id!==previous.id || sign.side!==previous.side || time-last>500 ||
-      selected?.pinched||previous.hands.some(h=>h.side===sign.side&&h.pinched))since=time
+      chosen?.pinched||previous.hands.some(h=>h.side===sign.side&&h.pinched))since=time
     last=time
     previous={...sign,progress:sign.id<0?0:clamp((time-since)/300)}
     return previous

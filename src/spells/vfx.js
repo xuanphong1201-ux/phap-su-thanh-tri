@@ -220,6 +220,7 @@ export function createVFX(scene,camera,crater) {
     }
   }
   function burst(pos,c,r,ground=true) {
+    if(bursts.length>=40)bursts.shift()
     bursts.push({pos:pos.clone(),c,r,age:0,life:ground?.65:.34,ground});
     for(let j=0;j<(ground?42:12);j++)
       emit('spark',pos,radialVelocity(rand(1.8,ground?13:6),rand(-1,ground?9:5)),
@@ -266,6 +267,10 @@ export function createVFX(scene,camera,crater) {
     for(let i=bursts.length-1;i>=0;i--) {
       const b=bursts[i],u=(b.age+=dt)/b.life;
       if(u>=1){bursts.splice(i,1);continue}
+      if(!b.ground){
+        sample.set(b.pos.x,.13,b.pos.z)
+        ring(sample,b.r*(.5+u),b.c,3*(1-u))
+      }
       if(b.ground) {
         const d=b.r*2.4*(1-pow(1-u,3));
         dummy.position.copy(b.pos);dummy.rotation.set(-PI/2,0,0);dummy.scale.set(d,d,1);
@@ -316,7 +321,7 @@ export function createVFX(scene,camera,crater) {
     const step=Math.floor(l.age/.074);
     if(step!==l.step) {
       if(l.step===-1) {
-        burst(l.to,0x81b3ff,.94,false);
+        burst(l.to,0x81b3ff,1.65,false);
       }
       l.step=step;l.arcs=branch(l.from,l.to);
     }
@@ -374,7 +379,7 @@ export function createVFX(scene,camera,crater) {
     const type=p.type,pos=p.obj.position,c=book[type],rock=type===4,hot=rock||type===0;
     const flicker=.88+.12*cos(58*time);
     illuminate(pos,c.light,rock?132*flicker:hot?13*flicker:7,rock?17:9);
-    billboard(glows,pos,rock?6.5:type===1?1.19:2.34,c.light,rock?.76:hot?1.62:1.08);
+    billboard(glows,pos,rock?8:type===1?1.65:2.98,c.light,rock?.76:hot?1.62:1.08);
     // Emit along the swept path so slower devices don't leave gaps.
     const steps=Math.ceil(Math.max(pos.distanceTo(old)/(rock?.21:.16),dt*(rock?108:46)));
     for(let i=0;i<steps;i++) {
@@ -406,9 +411,9 @@ export function createVFX(scene,camera,crater) {
         else emit('haze',q,v.multiplyScalar(1.64),0xb69974,rand(1.2,3.78),rand(.69,1.63),2.8);
         if(i%3===0)emit('fire',q,radialVelocity(3,rand(1,7)),0xff650d,rand(1.8,3.35),.55);
       }
-      scorch(site)
+      scorch(site,1.42)
     } else {
-      burst(site,book[type].light,1.13,false);
+      burst(site,book[type].light,1.7,false);
       for(let j=0;j<12;j++) {
         const v=radialVelocity(rand(1,4.3),rand(-1,4));
         emit('haze',site,v,type===0?0x796051:0xc1eaff,rand(.84,1.92),rand(.41,.96));
@@ -472,6 +477,7 @@ export function createVFX(scene,camera,crater) {
     if(shield.visible){
       const t=clamp((2-g.shield)/.32)
       shield.position.set(0,4.78,-3.7).lerp(fist,1-t)
+      ring(shield.position,.6+1.76*t,0xe7acff,1.3+.5*sin(time*8),true)
       shield.rotation.z=time*1.47
       shield.scale.setScalar(.32+4.66*t)
       membrane.opacity=(.8-.49*t)*clamp(g.shield*5)

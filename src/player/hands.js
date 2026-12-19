@@ -48,14 +48,14 @@ export function createHands({camera,handCamera,skyNoise}){
   sparks.instanceMatrix.setUsage(T.DynamicDrawUsage);
   const rigs=[left,right], down=V(0,-1,0), shoulder=V(), target=V(), other=V();
   let seal=0,charge=0,recoil=0,castingSide=1,first=true;
-  let action=null,drag=null;
+  let action=null;
 
   function pose(rig,sample,keyboard,active,time,dt,motion){
     const {root,wrist,forearm,fingers,thumb,thumbTip,focus,s}=rig;
     const {aspect,fov}=handCamera;
     const height=2*Math.tan(fov*PI/360)*1.08, width=aspect*height;
     const size=clamp(aspect/1.64,.456,.855);
-    const key=poseGesture(motion,s);
+    const key=sample?null:poseGesture(motion,s);
     const helper=!keyboard || active<0 || active>=5 || (s<0 && active!==4);
     const kick=castingSide===s||!castingSide ? recoil : 0;
     const bob=sin(time*2.87+s*.78)*.006;
@@ -69,7 +69,6 @@ export function createHands({camera,handCamera,skyNoise}){
       target.set((sample.x-.5)*width,(.5-sample.y)*height,-1.08);
       scale=clamp(sample.span*height/.19,size*.53,size*1.17);
       rx=sample.pitch;ry=s*sample.yaw;rz=sample.roll;
-      if(key&&motion.i===6)target.y+=.076*kick;
     }else if(key){
       target.set((key.x-.5)*width,(.5-key.y)*height+bob,-1.08);
       rx=key.pitch;ry=key.yaw;rz=key.roll;
@@ -93,14 +92,13 @@ export function createHands({camera,handCamera,skyNoise}){
     const curls=key?.curls||sample?.curls;
     const open=curls?curls[2]<.1&&curls[4]<.1:helper||active===4;
     const spread=open ? openFan : active===1 ? iceFan : closedFan;
-    const pinch=key?.pinch?key.finger:0;
-    const gun=key&&motion.i===6;
+    const pinch=sample?.pinched?1:key?.pinch?key.finger:0;
     const rate=key?(motion.i===5?60:31):16;
     fingers.forEach(({base,tip},i)=>{
       const extended=open || active===0&&i===0 || active===1&&i<2 || active===2&&i<3;
       const relaxed=.079+.043*i+.042*sin(time*2.1+i);
       const curl=curls ? curls[i+1] : helper ? relaxed : extended ? .015 : 1;
-      const fan=sample ? mix(s*sample.fan[i],0,clamp(curl*1.7)) : spread[i];
+      const fan=sample ? mix(s*sample.fan[i],0,clamp(curl*1.7)) : key&&motion.i===14?[ -.19,.19,0,0 ][i]:key&&motion.i===7?0:spread[i];
       // Rotate the flexion plane toward the thumb so the pads actually meet.
       const touch=pinch===i+1;
       base.rotation.order='ZXY';
@@ -112,10 +110,10 @@ export function createHands({camera,handCamera,skyNoise}){
     const fold=curls ? curls[0] : open ? 0 : active===3 ? 1 : .53;
     thumb.rotation.order='ZXY';
     thumbTip.rotation.order='ZXY';
-    thumb.rotation.z=approach(thumb.rotation.z,pinch?(pinch===2?.3:.55):gun?1.33:mix(1.08,.64,fold),rate,dt);
-    thumb.rotation.x=approach(thumb.rotation.x,pinch?-.48:gun?-.11:mix(-.52,-.92,fold),rate,dt);
-    thumbTip.rotation.x=approach(thumbTip.rotation.x,pinch?-.4:gun?-.08:mix(-.26,-.89,fold),rate,dt);
-    thumbTip.rotation.z=approach(thumbTip.rotation.z,pinch?-.55:gun?-.13:mix(-.39,-.72,fold),rate,dt);
+    thumb.rotation.z=approach(thumb.rotation.z,pinch?(pinch===2?.3:.55):mix(1.08,.64,fold),rate,dt);
+    thumb.rotation.x=approach(thumb.rotation.x,pinch?-.48:mix(-.52,-.92,fold),rate,dt);
+    thumbTip.rotation.x=approach(thumbTip.rotation.x,pinch?-.4:mix(-.26,-.89,fold),rate,dt);
+    thumbTip.rotation.z=approach(thumbTip.rotation.z,pinch?-.55:mix(-.39,-.72,fold),rate,dt);
     focus.position.set(0,.025,.085);
     if(!sample&&pinch&&motion.cursor){
       // Align the moving contact with the stroke instead of covering the cursor
@@ -133,7 +131,7 @@ export function createHands({camera,handCamera,skyNoise}){
 
   function source(i,sign,point){
     const hand=sign?.side===-1?left:right;
-    if(i===0||i===1||i===5||i===6||i===9||i===11||i===14){
+    if(i===0||i===1||i===5||i===11||i===14){
       hand.fingers[i===5&&sign?.finger===2?1:0].end.getWorldPosition(point);
       if(i===1||i===14)point.lerp(hand.fingers[1].end.getWorldPosition(other),.5);
     }else if(i===4||i===8){
@@ -151,15 +149,13 @@ export function createHands({camera,handCamera,skyNoise}){
 
   function cast(i,sign){
     castingSide=i===4||i===8?0:sign?.side||1;
-    action=i>=5?{i,age:0,side:castingSide,finger:sign?.finger,direction:sign?.direction}:null;
-    recoil=i===5?.13:i===9?0:1;
+    action=i>=5?{i,age:0,side:castingSide,finger:sign?.finger}:null;
+    recoil=i===5?.13:1;
     charge=0;
   }
 
   function update(dt,time,sign,active=0,progress=0,channel=null){
     if(first){dt=1;first=false}
-    if(drag&&!channel&&active===9)action={i:9,side:drag.side,age:0};
-    drag=channel?.i===9?channel:null;
     if(channel)action=null;
     const motion=channel||action;
     seal=approach(seal,!sign&&!motion&&active===4?1:0,8.7,dt);
@@ -168,18 +164,19 @@ export function createHands({camera,handCamera,skyNoise}){
       pose(rig,sign?.hands.find(h=>h.side===rig.s),!sign,active,time,dt,motion);
     }
     handCamera.updateMatrixWorld(true);
-    if(action&&(action.age+=dt)>.6)action=null;
+    if(action&&(action.age+=dt)>.85)action=null;
     const hand=motion?.side===-1?left:right;
     sigils.update(channel,hand,time);
     const i=motion?.i??sign?.id??active;
-    orb.visible=i>=0&&(i<5||(i===9||i===14)&&!!channel);
+    orb.visible=i>=0&&(i<5||i===14&&!!channel);
     if(!orb.visible){
       charge=0;
       spellLight.intensity=0;
       if(motion){
         spellLight.color.setHex(spells[i].light);
         hand.focus.getWorldPosition(spellLight.position);
-        spellLight.intensity=channel?.i===10?.046+.053*channel.charge:channel?.i>=11?.036:.032*recoil;
+        const charging=channel&&(channel.i===10||spells[channel.i].charge)
+        spellLight.intensity=charging ? .046+.053*channel.charge : channel?.i>=11 ? .036 : .032*recoil;
       }
       return;
     }
@@ -188,9 +185,9 @@ export function createHands({camera,handCamera,skyNoise}){
     plasma.emissive.copy(lightMat.emissive);
     glow.material.emissive.setHex(light);
     source(i,motion||sign,orb.position);
-    const fill=channel?.i===9?.1:channel?.i===14?.35+.65*channel.charge:sign?.progress??progress;
+    const fill=channel?.i===14?.35+.65*channel.charge:sign?.progress??progress;
     charge=approach(charge,mix(sign ? .16 : .46,1,fill)*(1-recoil),18,dt);
-    animateOrb(((motion||sign)?.side===-1?left:right).root.scale.x*(i===9?.46:i===14?.55+.9*(channel?.charge||0):1),time);
+    animateOrb(((motion||sign)?.side===-1?left:right).root.scale.x*(i===14?.55+.9*(channel?.charge||0):1),time);
   }
 
   function animateOrb(size,time){
@@ -213,7 +210,7 @@ export function createHands({camera,handCamera,skyNoise}){
   }
   function clear(){
     seal=charge=recoil=spellLight.intensity=0;
-    action=drag=null;
+    action=null;
     sigils.hide();
     first=true;
   }

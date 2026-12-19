@@ -48,28 +48,13 @@ export function createRenderer(canvas,g,number){
     const p=point.set(x,y,z).project(camera)
     return [(p.x+1)*w*.5,(1-p.y)*h*.5,p.z]
   }
-  // Closest living actor under a screen point, or undefined.
-  function pick(x,y){
-    ray.setFromCamera(ndc.set(2*x/w-1,1-2*y/h),camera)
-    const {origin,direction}=ray.ray
-    let closest=Infinity,result
-    for(const e of g.enemies){
-      if(e.hp<=0)continue
-      const t=(e.z-origin.z)/direction.z
-      if(t<=0||t>=closest)continue
-      ray.ray.at(t,point)
-      if(Math.abs(point.x-e.x)<e.size*.95&&point.y>=-.3&&point.y<=2.4*e.size){closest=t;result=e}
-    }
-    return result
-  }
-  // mode 'plane' ignores actors (stroke drawing); 'drag' allows leaving the road.
   function ground(x,y,mode){
     ray.setFromCamera(ndc.set(2*x/w-1,1-2*y/h),camera)
     const {origin,direction}=ray.ray
     if(mode){
       const d=clamp(origin.y*direction.z/Math.min(direction.y,-.001),gate,spawn)
       const u=origin.x-d*direction.x/direction.z
-      return mode==='drag'?{x:u,z:-d}:{x:clamp(u,bend(d)-widthAt(d)-6,bend(d)+widthAt(d)+6),z:-d}
+      return {x:clamp(u,bend(d)-widthAt(d)-6,bend(d)+widthAt(d)+6),z:-d}
     }
     // Check the closest actor before the dirt, so aiming at a face works too.
     let closest=Infinity,result
@@ -77,7 +62,7 @@ export function createRenderer(canvas,g,number){
       const t=(e.z-origin.z)/direction.z
       if(t<=0||t>=closest)continue
       ray.ray.at(t,point)
-      if(Math.abs(point.x-e.x)<e.size*.79&&point.y>=0&&point.y<=2.21*e.size){
+      if(Math.abs(point.x-e.x)<e.size*.79&&point.y>=0&&point.y<=2.21*e.size+(e.altitude||0)){
         closest=t;result={x:e.x,z:e.z}
       }
     }
@@ -112,11 +97,11 @@ export function createRenderer(canvas,g,number){
     actors.update(enemies,dt,time)
     effects.update(g,dt,time)
     runes.update(g,time,dt)
-    pipeline.render()
+    pipeline.render(hands.vortex)
   }
   return {
-    webgl:true,prepare,draw,project,ground,pick,launch,
+    webgl:true,prepare,draw,project,ground,launch,
     arc:effects.arc,impact(e){runes.flash(e);return effects.impact(e)},kill:actors.kill,
-    clear(){effects.clear();actors.clear();runes.clear()}
+    clear(){effects.clear();actors.clear();hands.clear();runes.clear()}
   }
 }

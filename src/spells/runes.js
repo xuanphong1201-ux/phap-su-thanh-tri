@@ -5,6 +5,10 @@ import {T,textureCanvas} from '../scene/common.js'
 // Each spell gets its own glyph layout and colour so they read at a glance.
 const TAU=Math.PI*2
 const looks={
+  6:{color:0xff7235,points:5,rings:3,glyphs:15},
+  7:{color:0x72eaff,points:6,rings:3,glyphs:24},
+  9:{color:0xffdf67,points:11,rings:2,glyphs:22},
+  8:{color:0xffae32,points:7,rings:4,glyphs:14},
   4:{color:0xff8a3d,points:7,rings:3,glyphs:18},
   10:{color:0x8fd8ff,points:6,rings:2,glyphs:12},
   11:{color:0xbfe9ff,points:4,rings:2,glyphs:10},
@@ -175,12 +179,13 @@ export function createRunes(scene,crater){
     portal.visible=false
     // Charging spells project their circle onto the aim point.
     const c=g.channel
-    if(c&&looks[c.i]&&g.aim&&(c.i===10||c.i===12)){
+    if(c&&looks[c.i]&&g.aim){
       const grow=Math.min(1,(c.age||0)*2.5),charge=c.charge??Math.min(1,(c.age||0)/1.5)
       place(circle(),c.i,g.aim.x,g.aim.z,(3.2+2.4*charge)*grow,time*(.8+charge*2),.55+.45*Math.sin(time*9)*.3,time)
     }
     // Meteors: a circle marks the landing zone, a portal opens above it.
     for(const p of g.shots||[]){
+      if(p.i===7||p.i===9)place(circle(),p.i,p.x,p.z,2*p.radius,time,.62,time)
       if(p.i!==4||!p.point)continue
       const t=Math.min(1,(p.age||0)/(23/32))
       place(circle(),4,p.point.x,p.point.z,4+16*Math.min(1,t*2),time*1.4,.9,time)
@@ -195,18 +200,18 @@ export function createRunes(scene,crater){
     // Afterglow where a big spell has just landed.
     for(let k=flashes.length-1;k>=0;k--){
       const f=flashes[k]
-      f.age+=1/60
+      f.age+=dt
       const life=1-f.age/1.1
       if(life<=0){flashes.splice(k,1);continue}
       place(circle(),f.i,f.x,f.z,f.size*(1+f.age*.6),time*.5,life*life,time)
     }
   }
-  const rubble={4:46,8:10,9:12,10:20,12:40,13:14,14:28}
+  const rubble={4:46,8:10,6:22,10:20,12:102,13:14,14:28}
   function flash(event){
     if(event.i===14&&!event.end)return
     if(rubble[event.i])debris(event.x,event.z,rubble[event.i],{4:9,12:7,14:6,10:5}[event.i]||3.5)
     if(!looks[event.i]||event.i===11)return
-    const size={4:20,10:9,12:11,13:7,14:8}[event.i]||6
+    const size={4:20,10:9,12:20,13:7,14:8}[event.i]||6
     flashes.push({i:event.i,x:event.x,z:event.z,size,age:0})
     if(flashes.length>8)flashes.shift()
   }

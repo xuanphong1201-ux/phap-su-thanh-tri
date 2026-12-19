@@ -34,14 +34,33 @@ export function effects(g,r){
   }
   function draw(){
     for(const e of g.enemies){
-      const [x,y,d]=r.project(e.x,2.22*e.size,e.z)
+      const [x,y,d]=r.project(e.x,2.22*e.size+(e.altitude||0),e.z)
       const w=Math.max(24,innerHeight*1.4*e.size/d)
       ctx.fillStyle='#24142a';ctx.fillRect(x-w/2-1,y-1,w+2,6)
       ctx.fillStyle=e.slow>0?'#72e8ff':'#ff6266'
       ctx.fillRect(x-w/2,y,w*e.hp/e.max,4)
     }
+    if(g.channel&&spells[g.channel.i].charge){
+      const {i,charge}=g.channel
+      const [x,y]=r.project(g.aim.x,.2,g.aim.z)
+      ctx.strokeStyle=spells[i].color;ctx.lineWidth=5
+      ctx.beginPath();ctx.arc(x,y,32,-Math.PI/2,Math.PI*(charge*2-.5));ctx.stroke()
+    }
     for(const p of [...g.shots,...g.arrows]){
       const color=spells[p.i]?.color||'#ff4a37'
+      if(p.i===7||p.i===9){
+        const [x,y,d]=at(p),rad=p.radius*innerHeight/d
+        ctx.save();ctx.strokeStyle=color;ctx.lineWidth=3;ctx.shadowColor=color;ctx.shadowBlur=12
+        for(let j=0;j<4;j++){
+          ctx.beginPath();ctx.ellipse(x,y-j*rad*.16,rad,rad*.32,p.i===7?.15*Math.sin(p.age*6+j):0,0,7);ctx.stroke()
+        }
+        if(p.i===9){ctx.lineWidth=rad*.49;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x,0);ctx.stroke()}
+        ctx.restore()
+      }
+      if(p.i===6){
+        const [x,y]=at(p),[u,v]=at(p.start)
+        ctx.strokeStyle=color;ctx.lineWidth=6;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+.28*(u-x),y+.28*(v-y));ctx.stroke()
+      }
       const size=p.i===4?1.9:p.heavy?.83:.28
       r.solid(p.x,p.y,p.z,size,size*1.5,color,6,size*.55)
       glow(p.x,p.y,p.z,color,size*3.7)
