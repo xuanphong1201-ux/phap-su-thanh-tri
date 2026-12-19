@@ -109,6 +109,19 @@ export function cameraActions(g,sign,w,h){
     const result=action(g,{...event,cursor,source:'camera'})
     if(result)message=result
   }
+  // Meteor: two open palms held together charge it; clench either hand to drop it.
+  const c4=g.channel?.i===4&&g.channel.source==='camera'?g.channel:null
+  if(c4){
+    if(sign.hands.length)c4.seen=c4.age
+    if(sign.hands.some(h=>h.id===3))return action(g,{i:4,action:'end',side:0,cursor:g.cursor,source:'camera'})||message
+    if(c4.age-(c4.seen||0)>.6){cancelAction(g);return 'Đã hủy Thiên thạch'}
+    g.active=4
+    return message
+  }
+  if(!g.channel&&sign.id===4&&sign.progress===1&&!g.suppress){
+    const r=action(g,{i:4,action:'arm',side:0,cursor:g.cursor,source:'camera'})
+    return r||message
+  }
   const pending=hand?.combo?.i
   // While a combo is ready (palm seen) or being built, basic shapes are combo steps, not casts.
   const busy=g.channel||g.suppress>0||(hand?.pinched&&sign.id!==1)||hand?.combo||(pending&&g.p[spells[pending].unlock]&&sign.side!==0)

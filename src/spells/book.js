@@ -3,7 +3,7 @@ export const spells=[
   {name:'Băng tiễn',cost:19,cd:1.6,light:0x38ccff,core:0xdbffff,color:'#77e0ff',icon:'ice',unlock:'ice',hint:'Dấu OK (đầu ngón cái chạm đầu ngón trỏ, 3 ngón còn lại duỗi) · Năm mũi băng làm chậm'},
   {name:'Sét liên hoàn',cost:28,cd:3.3,light:0xffcd11,core:0xfffee2,color:'#ca9bff',icon:'zap',unlock:'bolt',hint:'Giơ tách 3 ngón (trỏ, giữa, áp út) · Truyền sét giữa các mục tiêu'},
   {name:'Hộ thuẫn',cost:0,cd:5,light:0xdf69ff,core:0xffe8ff,color:'#d3a2fc',icon:'fist',hint:'Nắm CẢ HAI tay (một nắm tay là bước của combo) · Hồi 36 ma lực, chặn sát thương trong 2 giây'},
-  {name:'Thiên thạch',cost:65,cd:18,light:0xff451c,core:0xffc63c,color:'#ffcf61',icon:'meteor',unlock:'meteor',hint:'Xòe hai bàn tay, đưa lại gần nhau rồi giữ yên để gọi thiên thạch.'},
+  {name:'Thiên thạch',cost:65,cd:18,light:0xff451c,core:0xffc63c,color:'#ffcf61',icon:'meteor',unlock:'meteor',hint:'Xòe hai bàn tay đưa lại gần nhau và GIỮ để gồng (vòng phép mở trên trời, gồng càng lâu càng mạnh, tối đa 3 giây phủ cả bản đồ) → gập một bàn tay lại để thả thiên thạch.',charge:3},
   {name:'Đạn Búng',cost:2,cd:.25,light:0x42ffd3,core:0xd9fffa,color:'#67ffde',icon:'flick',
     hint:'Búng tay · Chạm đầu ngón trỏ hoặc ngón giữa vào ngón cái rồi bật thẳng thật nhanh để bắn đạn.'},
   {name:'Thương Lửa Thần',cost:30,cd:5,light:0xff5012,core:0xfff3ad,color:'#ff8852',icon:'spear',unlock:'spear',

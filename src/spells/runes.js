@@ -183,6 +183,17 @@ export function createRunes(scene,crater){
       const grow=Math.min(1,(c.age||0)*2.5),charge=c.charge??Math.min(1,(c.age||0)/1.5)
       place(circle(),c.i,g.aim.x,g.aim.z,(3.2+2.4*charge)*grow,time*(.8+charge*2),.55+.45*Math.sin(time*9)*.3,time)
     }
+    // Charging a meteor opens the sky portal; it widens with the charge.
+    if(c?.i===4&&g.aim){
+      const q=c.charge||0,open=Math.min(1,(c.age||0)*2)
+      place(circle(),4,g.aim.x,g.aim.z,(5+30*q)*open,time*(1+2*q),.6+.4*q,time)
+      portal.visible=true
+      portal.position.set(g.aim.x*(1-q),24+6*q,(g.aim.z-6)*(1-q)+(-22)*q)
+      portal.lookAt(0,5.6,0)
+      portal.scale.setScalar((.1+5*open)*(1+2.2*q))
+      swirl.rotation.z=time*(3+6*q);swirl2.rotation.z=-time*(4.5+8*q);ring.rotation.z=time*(.6+1.5*q)
+      ring.material.opacity=swirl.material.opacity=open;swirl2.material.opacity=open*.9
+    }
     // Meteors: a circle marks the landing zone, a portal opens above it.
     for(const p of g.shots||[]){
       if(p.i===7||p.i===9)place(circle(),p.i,p.x,p.z,2*p.radius,time,.62,time)

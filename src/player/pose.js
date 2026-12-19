@@ -10,12 +10,18 @@ const pinch=[.55,.84,.34,.42,.51]
 const fox=[.62,0,.8,.78,0],cross=[.9,0,.04,1,1]
 
 export function poseGesture(action,s=1){
-  if(!action||action.i<5)return null
+  // The meteor channel (i 4) is the only basic spell with a held pose.
+  if(!action||action.i<5&&!(action.i===4&&action.stage))return null
   const {i,stage,age:t=0,cursor,finger=1}=action
-  if(i!==8&&i<15&&(action.side||1)!==s)return null
+  if(i!==8&&i!==4&&i<15&&(action.side||1)!==s)return null
   const pose=(curls,x,y,roll=.32,pitch=.1,yaw=.42)=>({
     curls,x:.5+s*x,y,roll:s*roll,pitch,yaw:s*yaw,pinch:false,finger
   })
+  if(i===4){
+    // Both palms pressed close and raised; they tremble harder as it charges.
+    const q=action.charge||0,shake=.006*q*Math.sin(t*70+s)
+    return pose(open,.1-.03*q+shake,.5-.12*q,.05,.25+.1*q,.2)
+  }
   if(i===22&&t<.7){
     const rise=ease(t/.26)*(1-ease((t-.41)/.29))
     return pose(t<.34?open:fist,.28,.67-.37*rise,.16,.18,.27)

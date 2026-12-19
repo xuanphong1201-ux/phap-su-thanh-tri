@@ -30,7 +30,7 @@ Ngắm bằng đầu ngón trỏ, đầu ngón giữa (dấu OK) hoặc giữa l
 | 2 | Dấu OK: đầu ngón cái chạm đầu ngón trỏ, 3 ngón còn lại duỗi | Băng tiễn bắn 5 mũi theo hình quạt và làm chậm | 19 | 1,6 giây |
 | 3 | Giơ tách 3 ngón (trỏ, giữa, áp út) | Sét liên hoàn đánh tối đa 6 quái | 28 | 3,3 giây |
 | 4 | Nắm **cả hai tay** (một nắm tay dành cho combo: Thiên Lôi, phóng Thương, chém Kiếm Ảnh, Trọng Lực) | Hộ thuẫn chặn sát thương trong 2 giây | Hồi 36 | 5 giây |
-| Phím cách | Xòe cả hai bàn tay rồi đưa lại gần nhau | Thiên thạch nổ diện rộng tại tâm ngắm | 65 | 18 giây |
+| Giữ phím cách, thả | Xòe hai bàn tay đưa lại gần nhau và **giữ để gồng** (vòng phép mở trên trời) → **gập một bàn tay** để thả | Thiên thạch: gồng càng lâu càng to và đau, tối đa 3 giây phủ cả bản đồ | 65 | 18 giây |
 
 Nhấn **P** hoặc **Esc** để tạm dừng hoặc tiếp tục. Chọn **Sổ phép** để xem cách chơi. Chọn **Về trình đơn** để tắt camera hoặc đổi chế độ điều khiển.
 

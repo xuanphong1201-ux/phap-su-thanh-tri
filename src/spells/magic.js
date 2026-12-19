@@ -73,7 +73,13 @@ export function cast(g,i,sign=null){
     g.mana=Math.min(maxMana(g.p),g.mana+36+6*(rank-1));g.shield=(g.perks?.guard?3:2)+(g.mods?.special3?1:0)
     if(g.mods?.frost3)frost(g,{x:0,z:-11})
     if(g.mods?.special3)g.fx?.impact?.({i:8,x:0,z:-10,y:2,radius:5})
-  }else g.shots.push({i,x,y,z,start,point:{...g.aim},age:0,radius:g.perks?.rock?14:10})
+  }else{
+    // Meteor: the longer both palms charged, the wider and harder it lands.
+    // A full charge blankets the whole battlefield.
+    const charge=i===4?Math.min(1,sign?.charge||0):0
+    const base=g.perks?.rock?14:10
+    g.shots.push({i,x,y,z,start,point:{...g.aim},age:0,radius:base+34*charge**1.4,dmg:360*(1+2*charge),charge})
+  }
 }
 
 function moveShot(g,p,dt){
@@ -125,8 +131,8 @@ function moveShot(g,p,dt){
     if(t<1)return true
     g.collateral?.(p,p.radius)
     if(g.mods?.special4)burn(g,p,true)
-    for(const e of g.enemies)if(e.hp>0&&distance(e,p)<=p.radius)hit(g,e,360,4)
-    g.shake=26
+    for(const e of g.enemies)if(e.hp>0&&distance(e,p)<=p.radius)hit(g,e,p.dmg||360,4)
+    g.shake=26+20*(p.charge||0)
   }
   g.fx?.impact(p)
   return false
