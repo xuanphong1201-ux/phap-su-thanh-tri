@@ -1,6 +1,6 @@
 export const spells=[
   {name:'Hỏa cầu',cost:8,cd:.46,light:0xff7519,core:0xffed87,color:'#ff9556',icon:'fire',hint:'Chỉ ngón trỏ · Tự tìm mục tiêu gần tâm ngắm'},
-  {name:'Băng tiễn',cost:19,cd:1.6,light:0x38ccff,core:0xdbffff,color:'#77e0ff',icon:'ice',unlock:'ice',hint:'Hai ngón chữ V · Năm mũi băng làm chậm'},
+  {name:'Băng tiễn',cost:19,cd:1.6,light:0x38ccff,core:0xdbffff,color:'#77e0ff',icon:'ice',unlock:'ice',hint:'Dấu OK (đầu ngón cái chạm đầu ngón trỏ, 3 ngón còn lại duỗi) · Năm mũi băng làm chậm'},
   {name:'Sét liên hoàn',cost:28,cd:3.3,light:0xffcd11,core:0xfffee2,color:'#ca9bff',icon:'zap',unlock:'bolt',hint:'Giơ tách 3 ngón (trỏ, giữa, áp út) · Truyền sét giữa các mục tiêu'},
   {name:'Hộ thuẫn',cost:0,cd:5,light:0xdf69ff,core:0xffe8ff,color:'#d3a2fc',icon:'fist',hint:'Nắm một tay trực tiếp hoặc cả hai tay · Hồi 36 ma lực, chặn sát thương trong 2 giây'},
   {name:'Thiên thạch',cost:65,cd:18,light:0xff451c,core:0xffc63c,color:'#ffcf61',icon:'meteor',unlock:'meteor',hint:'Xòe hai bàn tay, đưa lại gần nhau rồi giữ yên để gọi thiên thạch.'},
@@ -43,7 +43,7 @@ export const fusions=[
   [4,12,'Hố Đen','B',0x974fff,'Hút quái vào tâm rồi nghiền nát'],
   [8,10,'Trống Trời','N',0xdb93ff,'Sóng sét làm choáng diện rộng']
 ].map(([a,b,name,key,light,effect],j)=>{
-  const pose=['trỏ','chữ V','ba ngón tách'][j%3]
+  const pose=['trỏ','dấu OK','ba ngón tách'][j%3]
   const hint='Xòe hai tay cách xa nhau → nắm tay '+(j<3?'trái':'phải')+', tay kia giơ '+pose+' trong 0,2 giây. '+effect+'.'
   const spell={name,key,light,color:'#'+light.toString(16).padStart(6,'0'),core:0xfffaff,icon:spells[b].icon,hint,cost:48,cd:9,unlock:'merge'+j,pair:[a,b]}
   spells.push(spell)

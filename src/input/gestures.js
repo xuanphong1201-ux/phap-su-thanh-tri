@@ -67,9 +67,13 @@ function pattern(points,curls,before=''){
 // (and two palms together are the meteor seal). Three fingers cast lightning.
 export const PALM=-2
 export function classify(points,curls=fingerCurls(points),pose=pattern(points,curls)){
+  // Ice is the "OK sign": thumb and index tips touch, the other three stand up.
+  // A plain V is no basic spell any more; after a palm it charges the spear.
+  const ok=dist(points[4],points[8])<.35*dist(points[0],points[9])
+  if((pose==='0111'||pose==='1111')&&ok)return 1
   switch(pose){
     case '1000': return 0
-    case '1100': return crossed(points) ? -1 : 1
+    case '1100': return -1
     case '1110': return 2
     case '1111': return dist(points[4],points[5])>.34*dist(points[0],points[9])&&!(curls[0]>.68)?PALM:-1
     case '0000': return curls.slice(1).every(c=>c>.48)&&curls.slice(1).reduce((a,b)=>a+b)>2.58?3:-1
@@ -109,8 +113,8 @@ function measure(points,world,label,aspect,poses){
   const spear=pose==='1100'&&!cross
   // Palm width over palm length: ~.8 facing the camera, much less in profile.
   const width=Math.hypot((points[5].x-points[17].x)*aspect,points[5].y-points[17].y)/Math.max(1e-6,span)
-  const aimX=id===0?1-points[8].x:id===1?1-(points[8].x+points[12].x)/2:x
-  const aimY=id===0?points[8].y:id===1?(points[8].y+points[12].y)/2:y
+  const aimX=id===0?1-points[8].x:id===1?1-points[12].x:x
+  const aimY=id===0?points[8].y:id===1?points[12].y:y
   return {x,y,side,id,curls,roll,fan,pitch:slope(p[9],p[0]),yaw:slope(p[5],p[17]),
     span,aimX,aimY,call,claw,spear,together,pinky,fox,cross,width,raw,pose,confidence:label?.score||0}
 }

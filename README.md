@@ -22,12 +22,12 @@ Mở [http://127.0.0.1:5173](http://127.0.0.1:5173) trong Chrome hoặc Edge. D�
 
 **Bật camera** — Cho phép truy cập và đưa một hoặc hai bàn tay vào khung hình. Giữ cổ tay và đầu ngón tay trong khung. Hình xem trước phản chiếu như gương. Tay trong game chuyển động theo tay thật, từng ngón gập riêng. Tay không được nhận diện sẽ hạ xuống.
 
-Ngắm bằng đầu ngón trỏ, điểm giữa hai đầu ngón chữ V hoặc giữa lòng bàn tay. Khi kết ấn, tâm ngắm nằm giữa hai tay. Giữ yên cử chỉ khoảng **0,3 giây** cho vòng sáng đầy. Chỉ các thế cơ bản trong bảng dưới tự lặp khi giữ nguyên. Bàn phím vẫn hoạt động khi bật camera. Nếu camera không khả dụng, trò chơi tự chuyển sang bàn phím.
+Ngắm bằng đầu ngón trỏ, đầu ngón giữa (dấu OK) hoặc giữa lòng bàn tay. Khi kết ấn, tâm ngắm nằm giữa hai tay. Giữ yên cử chỉ khoảng **0,3 giây** cho vòng sáng đầy. Chỉ các thế cơ bản trong bảng dưới tự lặp khi giữ nguyên. Bàn phím vẫn hoạt động khi bật camera. Nếu camera không khả dụng, trò chơi tự chuyển sang bàn phím.
 
 | Phím | Cử chỉ | Phép | Ma lực | Hồi chiêu gốc |
 | --- | --- | --- | --- | --- |
 | 1 | Chỉ ngón trỏ | Hỏa cầu đuổi quái gần tâm ngắm | 8 | 0,46 giây |
-| 2 | Giơ ngón trỏ và ngón giữa thành chữ V | Băng tiễn bắn 5 mũi theo hình quạt và làm chậm | 19 | 1,6 giây |
+| 2 | Dấu OK: đầu ngón cái chạm đầu ngón trỏ, 3 ngón còn lại duỗi | Băng tiễn bắn 5 mũi theo hình quạt và làm chậm | 19 | 1,6 giây |
 | 3 | Giơ tách 3 ngón (trỏ, giữa, áp út) | Sét liên hoàn đánh tối đa 6 quái | 28 | 3,3 giây |
 | 4 | Nắm trực tiếp một tay hoặc nắm cả hai tay | Hộ thuẫn chặn sát thương trong 2 giây | Hồi 36 | 5 giây |
 | Phím cách | Xòe cả hai bàn tay rồi đưa lại gần nhau | Thiên thạch nổ diện rộng tại tâm ngắm | 65 | 18 giây |
@@ -43,10 +43,10 @@ Khi cả hai phép đạt cấp 2 trở lên, có thể chọn thẻ hợp nhấ
 | Phím | Phép | Thành phần | Tay trái | Tay phải |
 | --- | --- | --- | --- | --- |
 | Z | Lôi Hỏa Long | Hỏa cầu + Sét liên hoàn | Nắm | Trỏ |
-| X | Băng Sơn Giáng | Băng tiễn + Trọng Lực | Nắm | Chữ V |
+| X | Băng Sơn Giáng | Băng tiễn + Trọng Lực | Nắm | Dấu OK |
 | C | Thần Thương Ánh Sáng | Thương Lửa Thần + Thánh Quang | Nắm | Ba ngón tách |
 | V | Sói Băng | Sói Hồn + Băng tiễn | Trỏ | Nắm |
-| B | Hố Đen | Thiên thạch + Trọng Lực | Chữ V | Nắm |
+| B | Hố Đen | Thiên thạch + Trọng Lực | Dấu OK | Nắm |
 | N | Trống Trời | Sóng Âm + Thiên Lôi | Ba ngón tách | Nắm |
 
 ## Công thành và dân làng

@@ -110,7 +110,8 @@ export function cameraActions(g,sign,w,h){
     if(result)message=result
   }
   const pending=hand?.combo?.i
-  const busy=g.channel||g.suppress>0||hand?.pinched||(pending&&g.p[spells[pending].unlock]&&sign.side!==0)
+  // While a combo is ready (palm seen) or being built, basic shapes are combo steps, not casts.
+  const busy=g.channel||g.suppress>0||(hand?.pinched&&sign.id!==1)||hand?.combo||(pending&&g.p[spells[pending].unlock]&&sign.side!==0)
   if(g.channel)g.active=g.channel.i
   if(!busy&&sign.id>=0){
     g.active=sign.id

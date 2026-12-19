@@ -13,7 +13,7 @@ const key=i=>keyLabels[i]??''
 const icon=id=>`<svg class="ico" aria-hidden="true" viewBox="0 0 64 64"><use href="#i-${id}"/></svg>`
 const themes=[
   {pose:'Một ngón trỏ',a:'#ff833c',b:'#8a341a'},
-  {pose:'Chữ V',a:'#86dafa',b:'#20495d'},
+  {pose:'Dấu OK',a:'#86dafa',b:'#20495d'},
   {pose:'3 ngón',a:'#f6c865',b:'#704e1a'},
   {pose:'Nắm tay',a:'#d3a2fc',b:'#51336f'},
   {pose:'Kết ấn',a:'#ff7444',b:'#732619'},

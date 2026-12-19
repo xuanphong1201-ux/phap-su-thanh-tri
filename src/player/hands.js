@@ -97,7 +97,7 @@ export function createHands({camera,handCamera,skyNoise}){
     const pinch=sample?.pinched?1:key?.pinch?key.finger:0;
     const rate=key?(motion.i===5?60:31):16;
     fingers.forEach(({base,tip},i)=>{
-      const extended=open || active===0&&i===0 || active===1&&i<2 || active===2&&i<3;
+      const extended=open || active===0&&i===0 || active===1&&i>0 || active===2&&i<3;
       const relaxed=.079+.043*i+.042*sin(time*2.1+i);
       const curl=curls ? curls[i+1] : helper ? relaxed : extended ? .015 : 1;
       const fan=sample ? mix(s*sample.fan[i],0,clamp(curl*1.7)) : key&&motion.i===14?[ -.19,.19,0,0 ][i]:key&&motion.i===7?0:spread[i];

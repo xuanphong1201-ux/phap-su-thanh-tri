@@ -7,7 +7,7 @@ import {drawLandmarks,getCalibration,setCalibration,getReach,setReach} from '../
 const fingerNames=['Cái','Trỏ','Giữa','Áp út','Út']
 const drills=[
   {name:'Cầu lửa',how:'Giơ 1 ngón trỏ',pose:0},
-  {name:'Băng tiễn',how:'Chữ V: trỏ + giữa',pose:1},
+  {name:'Băng tiễn',how:'Dấu OK: cái chạm trỏ, 3 ngón duỗi',pose:1},
   {name:'Sét liên hoàn',how:'3 ngón: trỏ, giữa, áp út',pose:2},
   {name:'Nắm tay',how:'Nắm chặt cả bàn tay',pose:3},
   {name:'Xòe tay',how:'Duỗi thẳng 5 ngón',pose:-2},
