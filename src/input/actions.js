@@ -25,7 +25,7 @@ function sample(g,c,cursor){
 
 function finish(g,c){
   g.channel=null
-  g.suppress=.32
+  g.suppress=.8
   if(c.i===11){
     // Never snap stroke points to actor centres, even when drawing over a face.
     c.path=c.stroke.map(({x,y})=>g.fx.ground(x,y,'plane'))
@@ -61,7 +61,7 @@ export function action(g,event){
   if(kind==='cast'){
     aim(g,cursor,i)
     const msg=cast(g,i,event)
-    if(!msg&&i>=5)g.suppress=.32
+    if(!msg&&i>=5)g.suppress=.8
     return msg
   }
   const reason=blocked(g,i)
@@ -113,7 +113,10 @@ export function cameraActions(g,sign,w,h){
   // While a combo is ready (palm seen) or being built, basic shapes are combo steps, not casts.
   const busy=g.channel||g.suppress>0||(hand?.pinched&&sign.id!==1)||hand?.combo||(pending&&g.p[spells[pending].unlock]&&sign.side!==0)
   if(g.channel)g.active=g.channel.i
-  if(!busy&&sign.id>=0){
+  // A single fist is a combo step (thunder, spear, sword, gravity release);
+  // the shield needs BOTH hands clenched, so the two can never collide.
+  const lone=sign.id===3&&sign.side!==0
+  if(!busy&&!lone&&sign.id>=0){
     g.active=sign.id
     if(sign.progress===1){
       aim(g,undefined,sign.id)

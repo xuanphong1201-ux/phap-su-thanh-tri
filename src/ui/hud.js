@@ -15,7 +15,7 @@ const themes=[
   {pose:'Một ngón trỏ',a:'#ff833c',b:'#8a341a'},
   {pose:'Dấu OK',a:'#86dafa',b:'#20495d'},
   {pose:'3 ngón',a:'#f6c865',b:'#704e1a'},
-  {pose:'Nắm tay',a:'#d3a2fc',b:'#51336f'},
+  {pose:'2 nắm tay',a:'#d3a2fc',b:'#51336f'},
   {pose:'Kết ấn',a:'#ff7444',b:'#732619'},
   {pose:'Búng tay',a:'#67ffde',b:'#14564a'},
   {pose:'Giữ trỏ và giữa',a:'#ff8852',b:'#6b1f33'},
