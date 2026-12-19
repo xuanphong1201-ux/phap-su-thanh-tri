@@ -26,7 +26,7 @@ const themes=[
   {pose:'Vẽ kiếm',a:'#91f7ff',b:'#1a4f59'},
   {pose:'Trọng lực',a:'#cf93ff',b:'#43206b'},
   {pose:'Dấu đầu sói',a:'#9fe3ff',b:'#1c4a63'},
-  {pose:'Bắt chéo ngón',a:'#d9a8ff',b:'#4b2470'}
+  {pose:'2 tay trỏ+giữa chạm',a:'#d9a8ff',b:'#4b2470'}
 ]
 let slots
 export function init(use){

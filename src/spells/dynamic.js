@@ -57,7 +57,7 @@ export function releaseSpell(g,i,sign,start,hit){
   if(i===14){
     const charge=clamp(sign.charge||0)
     const d=Math.max(.01,distance(start,point)),speed=34
-    Object.assign(p,{charge,radius:(3+charge*2.6+level*.6)*(g.mods?.special14?1.5:1),
+    Object.assign(p,{charge,radius:(3+charge*13+level*.6)*(g.mods?.special14?1.5:1),
       damage:(150+270*charge)*(1+.23*level),
       vx:(point.x-start.x)*speed/d,vz:Math.min(-8,(point.z-start.z)*speed/d),y:Math.max(1.4,start.y)})
     shake(g,8+charge*10)

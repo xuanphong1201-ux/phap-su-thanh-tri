@@ -111,7 +111,7 @@ function combos(state,h,s,events,fists,locked){
   }
   if(t-state.palmAt>2000){state.candidate=null;return}
   h.combo={ready:true}
-  const next=s.open?0:h.fox?13:h.cross?14:h.call?9:h.pinky?12:h.id===0?11:h.spear?6:h.together?7:fist&&fists===1?10:0
+  const next=s.open?0:h.fox?13:h.call?9:h.pinky?12:h.id===0?11:h.spear?6:h.together?7:fist&&fists===1?10:0
   if(next!==state.candidate){state.candidate=next;state.since=t}
   if(!next)return
   const delay=({10:300,13:240,14:180,11:50,12:60})[next]||150

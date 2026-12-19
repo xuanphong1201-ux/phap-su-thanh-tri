@@ -92,7 +92,7 @@ Chạy `npm test` để kiểm tra đường dẫn mô-đun, máy chủ, cử ch
 | Kiếm Ảnh | Xòe 5 ngón → giơ ngón trỏ (thời gian ngừng) → di đầu ngón trỏ vẽ đường kiếm → gập ngón trỏ xuống để chém. Xòe để hủy | 9, kéo chuột trái rồi thả |
 | Trọng Lực | Chỉ duỗi ngón út, sau đó nắm kín | 0 rồi nhấp trái |
 | Sói Hồn | Dựng trỏ và út, chạm giữa và áp út vào cái, giữ rồi xoay ngang tay | - |
-| Hỗn Nguyên Cầu | Bắt chéo trỏ và giữa, giữ rồi đẩy tới | Giữ =, thả |
+| Hỗn Nguyên Cầu | **Hai tay** giơ trỏ + giữa, chạm đầu ngón vào nhau, giữ để gồng → gập một tay để bắn; gồng đầy quét gần hết bản đồ | Giữ =, thả |
 
 Thương Lửa Thần, Bão Băng và Thánh Quang tích tối đa 2,5 giây. Theo dõi vòng sáng trên tay và cao độ âm thanh. Thương xuyên địch rồi nổ, bão làm chậm và đóng băng khi tích đầy, tia sáng đi theo tâm ngắm. Mỗi phép nâng cao có 4 cấp. Nhấn **M** để tắt hoặc bật âm thanh.
 

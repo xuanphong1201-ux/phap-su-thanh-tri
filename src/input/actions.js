@@ -90,6 +90,12 @@ export function stepActions(g,dt){
   if(c.source==='mouse'&&c.i!==11){c.cursor=g.cursor;aim(g,g.cursor,c.i)}
 }
 
+// Aim between the two hands' fingertips.
+function cursor2(g,sign,w,h){
+  const [a,b]=sign.hands
+  g.cursor={x:(a.tip.x+b.tip.x)/2*w,y:(a.tip.y+b.tip.y)/2*h}
+}
+
 export function cameraActions(g,sign,w,h){
   g.combo=sign.combo
   const pixel=(x,y)=>({x:x*w,y:y*h})
@@ -109,6 +115,32 @@ export function cameraActions(g,sign,w,h){
     const result=action(g,{...event,cursor,source:'camera'})
     if(result)message=result
   }
+  // Hỗn Nguyên Cầu: both hands raise index+middle with the fingertips touching;
+  // fold either hand to fire. Takes priority over a one-hand spear charge.
+  const c14=g.channel?.i===14&&g.channel.source==='camera'?g.channel:null
+  if(c14){
+    if(sign.hands.length)c14.seen=c14.age
+    if(sign.hands.length===2&&sign.hands.some(h=>h.curls[1]>.55||h.id===3))
+      return action(g,{i:14,action:'end',side:0,cursor:g.cursor,source:'camera'})||message
+    if(c14.age-(c14.seen||0)>.6){cancelAction(g);return 'Đã hủy Hỗn Nguyên Cầu'}
+    g.active=14
+    return message
+  }
+  const twin=sign.hands.length===2&&sign.hands.every(h=>h.pose==='1100')&&
+    Math.hypot(sign.hands[0].tip.x-sign.hands[1].tip.x,sign.hands[0].tip.y-sign.hands[1].tip.y)<
+      .9*Math.max(sign.hands[0].span,sign.hands[1].span)
+  if(twin&&g.p[spells[14].unlock]){
+    const now=sign.time??performance.now()
+    g.twinSince??=now
+    if(now-g.twinSince>=300&&(!g.channel||g.channel.i===6)&&!g.cool[14]){
+      g.twinSince=null
+      if(g.channel)cancelAction(g)
+      cursor2(g,sign,w,h)
+      return action(g,{i:14,action:'arm',side:0,cursor:g.cursor,source:'camera'})||message
+    }
+    return message
+  }
+  g.twinSince=null
   // Meteor: two open palms held together charge it; clench either hand to drop it.
   const c4=g.channel?.i===4&&g.channel.source==='camera'?g.channel:null
   if(c4){

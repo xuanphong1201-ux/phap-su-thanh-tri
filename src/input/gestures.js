@@ -115,7 +115,9 @@ function measure(points,world,label,aspect,poses){
   const width=Math.hypot((points[5].x-points[17].x)*aspect,points[5].y-points[17].y)/Math.max(1e-6,span)
   const aimX=id===0?1-points[8].x:id===1?1-points[12].x:x
   const aimY=id===0?points[8].y:id===1?points[12].y:y
-  return {x,y,side,id,curls,roll,fan,pitch:slope(p[9],p[0]),yaw:slope(p[5],p[17]),
+  // Midpoint of the index and middle fingertips, mirrored like x.
+  const tip={x:1-(points[8].x+points[12].x)/2,y:(points[8].y+points[12].y)/2}
+  return {tip,x,y,side,id,curls,roll,fan,pitch:slope(p[9],p[0]),yaw:slope(p[5],p[17]),
     span,aimX,aimY,call,claw,spear,together,pinky,fox,cross,width,raw,pose,confidence:label?.score||0}
 }
 

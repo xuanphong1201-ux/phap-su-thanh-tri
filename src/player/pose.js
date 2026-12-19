@@ -13,7 +13,7 @@ export function poseGesture(action,s=1){
   // The meteor channel (i 4) is the only basic spell with a held pose.
   if(!action||action.i<5&&!(action.i===4&&action.stage))return null
   const {i,stage,age:t=0,cursor,finger=1}=action
-  if(i!==8&&i!==4&&i<15&&(action.side||1)!==s)return null
+  if(i!==8&&i!==4&&!(i===14&&!action.side)&&i<15&&(action.side||1)!==s)return null
   const pose=(curls,x,y,roll=.32,pitch=.1,yaw=.42)=>({
     curls,x:.5+s*x,y,roll:s*roll,pitch,yaw:s*yaw,pinch:false,finger
   })
@@ -74,6 +74,13 @@ export function poseGesture(action,s=1){
     // Wolf head: ears up, snout on the thumb, then the wrist turns into profile.
     const turn=stage?0:ease((t-.3)/.35)
     return {...pose(fox,.25,.58,.25+.5*turn,.1,.4+1.25*turn),pinch:true,finger:2}
+  }
+  if(i===14&&!action.side){
+    // Two-hand version: both hands raise index+middle, fingertips touching.
+    const q=action.charge||0,shake=.005*q*Math.sin(t*70+s)
+    const vee=[.8,0,0,1,1]
+    if(stage!=='holding')return pose(t<.25?fist:vee,.12,.55,.1,.05,.3)
+    return pose(vee,.1-.02*q+shake,.55-.06*q,.35,.1,.3)
   }
   if(i===14&&stage==='holding'){
     const shake=.004*Math.sin(t*60)*Math.min(1,t)

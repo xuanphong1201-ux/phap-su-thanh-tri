@@ -28,7 +28,7 @@ export const spells=[
     hint:'Xòe năm ngón. Trong 2 giây làm dấu đầu sói: ngón trỏ và ngón út dựng lên làm tai, ngón giữa và áp út chạm ngón cái làm mõm. Giữ 0,3 giây rồi xoay ngang bàn tay: một cái đầu sói khổng lồ lao ra từ bên hông chiến trường, đớp chỗ ngắm và lôi cả đám quái đi mất. Trùm chỉ bị cắn mất máu.',
     price:160,upgrade:'Miệng đớp rộng hơn, cắn đau hơn; cấp 3 có thêm đầu sói từ phía bên kia'},
   {name:'Hỗn Nguyên Cầu',cost:70,cd:16,light:0xc77dff,core:0xfff4ff,color:'#d9a8ff',icon:'fusion',unlock:'fusion',
-    hint:'Xòe năm ngón. Trong 2 giây bắt chéo ngón trỏ và ngón giữa, giữ để viên lửa và viên băng hợp nhất (tích tối đa 2 giây), rồi đẩy tay mạnh về phía trước để bắn quét sạch cả đường.',
+    hint:'Hai tay cùng giơ ngón trỏ và ngón giữa, chạm đầu ngón vào nhau và GIỮ để gồng (lửa và băng hợp nhất) → gập một trong hai tay để bắn. Gồng đầy quét gần hết bản đồ.',
     price:240,upgrade:'Tăng độ rộng, sát thương và tốc độ tích'}
 ]
 
