@@ -31,13 +31,15 @@ function contacts(state,h,s,events){
   // A thumb moving away from a stationary finger is a release, not a flick.
   // Allow a couple of samples between breaking contact and full extension.
   for(const [j,f] of s.fingers.entries()){
-    if(f.gap<.23){
-      state.pressed[j]={...f,t:s.t}
+    // Looser than before so a quick, casual flick registers at 30 fps; the OK
+    // sign (ice) is excluded so opening it never throws a fireball.
+    if(f.gap<.28){
+      state.pressed[j]={...f,t:s.t,ok:h.id===1}
       continue
     }
     const old=state.pressed[j]
-    if(!old||s.t-old.t>150||f.gap<.48||f.curl>.38)continue
-    if(f.reach-old.reach>.2||old.curl-f.curl>.23){
+    if(!old||old.ok||s.t-old.t>260||f.gap<.4||f.curl>.5)continue
+    if(f.reach-old.reach>.13||old.curl-f.curl>.16){
       events.push({...event(0,'cast',h,f),finger:j+1,flick:true})
       state.pressed=[]
       state.palmAt=-Infinity
