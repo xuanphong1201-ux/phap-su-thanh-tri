@@ -10,13 +10,18 @@ const pinch=[.55,.84,.34,.42,.51]
 const fox=[.62,0,.8,.78,0],cross=[.9,0,.04,1,1]
 
 export function poseGesture(action,s=1){
-  // The meteor channel (i 4) is the only basic spell with a held pose.
-  if(!action||action.i<5&&!(action.i===4&&action.stage))return null
+  if(!action||action.i<5&&action.i!==2&&!(action.i===4&&action.stage))return null
   const {i,stage,age:t=0,cursor,finger=1}=action
-  if(i!==8&&i!==4&&!(i===14&&!action.side)&&i<15&&(action.side||1)!==s)return null
+  if(i!==2&&i!==8&&i!==4&&!(i===14&&!action.side)&&i<15&&(action.side||1)!==s)return null
   const pose=(curls,x,y,roll=.32,pitch=.1,yaw=.42)=>({
     curls,x:.5+s*x,y,roll:s*roll,pitch,yaw:s*yaw,pinch:false,finger
   })
+  if(i===2){
+    const q=action.charge||0
+    if(stage)return pose(pinky,.24+.004*q*Math.sin(t*64),.59-.13*q,.12,.04,.23)
+    return pose(open,.25+.08*ease(t/.22),.47+.19*ease(t/.28),.24,-.32,.28)
+  }
+  if(i===12&&stage)return pose(pinky,.24,.59-.17*(action.charge||0),.12,.02,.31)
   if(i===4){
     // Both palms pressed close and raised; they tremble harder as it charges.
     const q=action.charge||0,shake=.006*q*Math.sin(t*70+s)
@@ -58,12 +63,12 @@ export function poseGesture(action,s=1){
     return pose(open,.254-.227*contact,.625-.038*contact,.29*(1-contact),-.22,.51+.99*contact)
   }
   if(i===11&&stage==='drawing'){
-    const p=pose(pinch,.23,.62,.53,.18,.98)
+    const p=pose([1,0,1,1,1],.23,.62,.1,.05,.25)
     if(cursor){
       p.x=cursor.x/(globalThis.innerWidth||1280)+s*.09
       p.y=cursor.y/(globalThis.innerHeight||720)+.04
     }
-    p.pinch=true
+    p.pointing=true
     return p
   }
   if(i===10&&stage==='holding'){
@@ -90,9 +95,8 @@ export function poseGesture(action,s=1){
     const push=ease(t/.12)*(1-ease((t-.2)/.3))
     return pose(cross,.24-.08*push,.6-.06*push,.2,.05-.6*push,.35)
   }
-  if(i===11&&stage==='armed')return {...pose(pinch,.246,.56,.39,.15,.38),pinch:true}
-  if(i===11&&t<.38)return pose(fist,.135+.16*ease(t/.38),.68,1.18,-.51,.48)
-  if(i===12&&stage==='armed')return pose(t<.19?open:pinky,.243,.486,.12,.02,.31)
+  if(i===11&&stage==='armed')return pose(open,.246,.56,.39,.15,.38)
+  if(i===11&&t<.4)return pose(fist,.24-.12*ease(t/.18),.63-.1*ease(t/.18),.25,-.62,.25)
   if((i===10||i===12)&&t<.56){
     const slam=ease(t/.145)
     const rebound=ease((t-.16)/.21)

@@ -67,7 +67,7 @@ function pattern(points,curls,before=''){
     .map(Number).join('')
 }
 // An open palm casts nothing by itself: it is the opening move of every combo
-// (and two palms together are the meteor seal). Three fingers cast lightning.
+// (and two palms together are the meteor seal).
 export const PALM=-2
 export function classify(points,curls=fingerCurls(points),pose=pattern(points,curls)){
   // Ice is the "OK sign": thumb and index tips touch, the other three stand up.
@@ -77,7 +77,7 @@ export function classify(points,curls=fingerCurls(points),pose=pattern(points,cu
   switch(pose){
     case '1000': return 0
     case '1100': return -1
-    case '1110': return 2
+    case '1110': return -1
     case '1111': return dist(points[4],points[5])>.34*dist(points[0],points[9])&&!(curls[0]>.68)?PALM:-1
     case '0000': return curls.slice(1).every(c=>c>.48)&&curls.slice(1).reduce((a,b)=>a+b)>2.58?3:-1
     default: return -1
@@ -119,7 +119,7 @@ function measure(points,world,label,aspect,poses,time){
   const claw=curls.slice(1).every(c=>c>.28&&c<.76)&&id!==3
   // Compare fingertip separation to this hand's knuckles, independent of camera roll.
   const gaps=Math.max(dist(p[8],p[12]),dist(p[12],p[16]))
-  const together=id===2&&gaps<Math.max(.255*dist(p[0],p[9]),1.15*dist(p[5],p[9]))
+  const together=pose==='1110'&&gaps<Math.max(.255*dist(p[0],p[9]),1.15*dist(p[5],p[9]))
   const pinky=pose==='0001'&&!thumbOut
   const fox=foxSign(p,curls)
   const cross=pose==='1100'&&crossed(p)
@@ -238,8 +238,8 @@ export function createGestureTracker(enabled){
       return latest
     }
     sign.events=motion(sign.hands,landmarks,worldLandmarks,time,aspect)
-    if(sign.hands.some(h=>h.fusing))sign.id=-1
-    const high=raised(sign.hands)
+    if(sign.hands.some(h=>h.fusing||h.pylon))sign.id=-1
+    const high=!sign.hands.some(h=>h.pylon)&&raised(sign.hands)
     if(!high||time-last>250)palms=null
     if(high){
       palms??=time

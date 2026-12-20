@@ -1,5 +1,5 @@
+import {handRune,runeCharge} from '../spells/rune-stack.js'
 import {spells} from '../spells/book.js'
-import {runeCharge} from '../spells/rune-stack.js'
 import {T,V,PI,TAU,Y,clamp,sin,cos,group,add,mesh,quad,textureCanvas,halo,poseDummy} from '../scene/common.js'
 
 // A two-ended lightning spear. The continuous channel crosses behind the
@@ -200,7 +200,7 @@ export function createSigils(handCamera,sealMap){
   }
   function update(channel,rig,time){
     hide()
-    if(channel){
+    if(channel&&!handRune(channel.i)&&channel.i!==2){
       const q=runeCharge(channel)
       seal.visible=true
       rig.focus.getWorldPosition(seal.position)
@@ -208,7 +208,7 @@ export function createSigils(handCamera,sealMap){
       seal.rotation.set(.18,rig.s*.26,-rig.s*time*.88)
       seal.material.opacity=clamp(channel.age*8)*(.7+.15*q)
     }
-    if(channel&&spells[channel.i].charge)return charge(channel,rig,time)
+    if(channel&&channel.i!==12&&channel.i!==2&&spells[channel.i].charge)return charge(channel,rig,time)
     if(!channel||channel.i<10||channel.i>12)return
     const {i,age,stage}=channel
     const effect=i===10?bolt:i===11?blade:vortex
@@ -220,8 +220,8 @@ export function createSigils(handCamera,sealMap){
     const size=rig.root.scale.x
     if(i!==10)root.position.z=Math.max(root.position.z,rig.root.position.z+.069*size)
     const drawing=stage==='drawing'
-    root.scale.setScalar(size*(.41+.59*clamp(age*8))*(drawing?.79:1)*(i===10?.72+.64*channel.charge:1))
-    const fill=i===10?channel.charge:clamp(1-age/(i===12?3:8))
+    root.scale.setScalar(size*(.41+.59*clamp(age*8))*(drawing?.79:1)*(i!==11?.72+.64*channel.charge:1))
+    const fill=i!==11?channel.charge:clamp(1-age/8)
     effect.pulse(time,fill,rig.s)
   }
   hide()

@@ -1,6 +1,8 @@
 import {spells} from './magic.js'
 import {canvasRunes} from './canvas-runes.js'
-import {meteorProgress} from './rune-stack.js'
+import {towerField} from './pylons.js'
+import {gravityRadius} from './fields.js'
+import {handRune,meteorProgress} from './rune-stack.js'
 export function effects(g,r){
   const layer=document.createElement('canvas')
   layer.style='position:fixed;inset:0;pointer-events:none'
@@ -23,15 +25,27 @@ export function effects(g,r){
     g.effects.push(p)
     return p
   }
-  function arc(a,b){
-    const p=spawn('arc',.27)
-    p.a=a;p.b=b
+  const towers=towerField()
+  function bar(x,y,z,u,v,w,size,color,electric){
+    const [a,b,d]=r.project(x,y,z),[c,e]=r.project(u,v,w)
+    ctx.strokeStyle=electric?'#bafaff':'#'+color.toString(16)
+    ctx.lineWidth=Math.max(1,innerHeight*size/d)
+    ctx.beginPath();ctx.moveTo(a,b);ctx.lineTo(c,e);ctx.stroke()
   }
-  function blast({x,y,z}){
+  function tip(x,y,z,q){glow(x,y,z,'#7ddcff',2+q)}
+  function scorch({x,z},radius){
+    Object.assign(spawn('scar',3),{x,z,y:.1,radius})
+  }
+  function arc(a,b,delay,weight=1){
+    const p=spawn('arc',.27)
+    p.a=a;p.b=b;p.weight=weight
+  }
+  function blast({x,y,z,radius,i}){
     const p=spawn('blast',.55)
-    p.x=x;p.y=y;p.z=z
+    p.x=x;p.y=y;p.z=z;p.radius=radius;p.i=i
   }
   function reset(){
+    towers.clear()
     runes.clear()
     while(g.effects.length)free.push(g.effects.pop())
     clear()
@@ -62,15 +76,25 @@ export function effects(g,r){
     ctx.clearRect(0,0,innerWidth,innerHeight)
   }
   function draw(dt,time){
+    towers.draw(g,dt,time,bar,tip)
     runes.draw(g,dt,time)
+    if(g.channel?.i===12){
+      const [x,y,d]=r.project(g.aim.x,.1,g.aim.z)
+      const size=gravityRadius(g,g.channel.charge)*innerHeight/d
+      ctx.strokeStyle='#d094ff';ctx.lineWidth=2
+      for(let j=0;j<8;j++){
+        const t=(time+j/8)%1,r=size*(1-.6*t)
+        ctx.beginPath();ctx.ellipse(x,y-size*t*.5,r,r*.31,0,6*t,6*t+4);ctx.stroke()
+      }
+    }
     for(const e of g.enemies){
-      const [x,y,d]=r.project(e.x,2.22*e.size+(e.altitude||0),e.z)
+      const [x,y,d]=r.project(e.x,2.22*e.size+(e.altitude||0)+(e.lift||0),e.z)
       const w=Math.max(24,innerHeight*1.4*e.size/d)
       ctx.fillStyle='#24142a';ctx.fillRect(x-w/2-1,y-1,w+2,6)
       ctx.fillStyle=e.slow>0?'#72e8ff':'#ff6266'
       ctx.fillRect(x-w/2,y,w*e.hp/e.max,4)
     }
-    if(g.channel&&spells[g.channel.i].charge){
+    if(g.channel&&!handRune(g.channel.i)&&g.channel.i!==2&&spells[g.channel.i].charge){
       const {i,charge}=g.channel
       const [x,y]=r.project(g.aim.x,.2,g.aim.z)
       ctx.strokeStyle=spells[i].color;ctx.lineWidth=5
@@ -79,13 +103,31 @@ export function effects(g,r){
     for(const shot of [...g.shots,...g.arrows]){
       const p=shot.i===4?{...shot.point,i:4,y:r.crown(shot.point.z)*(1-meteorProgress(shot)**2)}:shot
       const color=spells[p.i]?.color||'#ff4a37'
+      if(p.i===11){
+        ctx.save()
+        ctx.lineJoin='round';ctx.shadowColor=color;ctx.shadowBlur=(g.detail??1)*12
+        for(let k=0;k<=(g.detail<.54?1:3);k++){
+          if(k*1.15>p.age*49)break
+          ctx.globalAlpha=k?.55/k:1
+          ctx.strokeStyle=k?color:'#efffff'
+          ctx.lineWidth=Math.max(1.5,innerHeight*.24*p.radius/(12-p.z))
+          ctx.beginPath()
+          for(const v of p.path){
+            const [x,y]=r.project(v.x,v.y,p.z+k*1.15)
+            ctx.lineTo(x,y)
+          }
+          ctx.stroke()
+        }
+        ctx.restore()
+        continue
+      }
       if(p.i===7||p.i===9){
         const [x,y,d]=at(p),rad=p.radius*innerHeight/d
         ctx.save();ctx.strokeStyle=color;ctx.lineWidth=3;ctx.shadowColor=color;ctx.shadowBlur=12
         for(let j=0;j<4;j++){
           ctx.beginPath();ctx.ellipse(x,y-j*rad*.16,rad,rad*.32,p.i===7?.15*Math.sin(p.age*6+j):0,0,7);ctx.stroke()
         }
-        if(p.i===9){ctx.lineWidth=rad*.49;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x,0);ctx.stroke()}
+        if(p.i===9){ctx.lineWidth=rad*.49;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(...at(p.start).slice(0,2));ctx.stroke()}
         ctx.restore()
       }
       if(p.i===6){
@@ -106,14 +148,25 @@ export function effects(g,r){
         const [x,y,d]=at(p)
         const a=Math.max(2,innerHeight*.12/d)
         ctx.fillStyle=p.color;ctx.fillRect(x,y,a,a)
+      }else if(p.kind==='scar'){
+        const [x,y,d]=at(p),radius=innerHeight*p.radius/d
+        ctx.fillStyle='#251122bb';ctx.beginPath();ctx.ellipse(x,y,radius,radius*.32,0,0,7);ctx.fill()
       }else if(p.kind==='arc'){
         const [x,y]=at(p.a),[u,v]=at(p.b)
         ctx.save();ctx.shadowBlur=14;ctx.shadowColor='#ca88ff'
-        ctx.strokeStyle='#fffaff';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(x,y)
+        ctx.strokeStyle='#fffaff';ctx.lineWidth=2*p.weight;ctx.beginPath();ctx.moveTo(x,y)
         for(let i=1;i<12;i++)ctx.lineTo(x+(u-x)*i/12+Math.random()*28-14,y+(v-y)*i/12)
         ctx.lineTo(u,v);ctx.stroke();ctx.restore()
       }else{
-        const [x,y,d]=at(p),size=innerHeight*10/d
+        const [x,y,d]=at(p),size=innerHeight*(p.radius||10)/d
+        if(p.i===12){
+          ctx.strokeStyle='#291638';ctx.lineWidth=3
+          for(let j=0;j<10;j++){
+            const a=j*.628,r=size*(.78+.2*Math.cos(j*4))
+            ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+.56*r*Math.cos(a+.17),y+.18*r*Math.sin(a+.17))
+            ctx.lineTo(x+r*Math.cos(a),y+.32*r*Math.sin(a));ctx.stroke()
+          }
+        }
         glow(p.x,1,p.z,'#ff8228',size*d/innerHeight)
         ctx.beginPath();ctx.strokeStyle='#ffde6f';ctx.lineWidth=6*p.life
         ctx.ellipse(x,y,size*(1-p.life),size*.33*(1-p.life),0,0,7);ctx.stroke()
@@ -125,5 +178,5 @@ export function effects(g,r){
       ctx.fillStyle=grad;ctx.fillRect(0,0,innerWidth,innerHeight)
     }
   }
-  return {clear,glow,draw,tick,arc,blast,reset,dispose(){reset();layer.remove()}}
+  return {clear,glow,draw,tick,arc,scorch,blast,reset,dispose(){reset();layer.remove()}}
 }

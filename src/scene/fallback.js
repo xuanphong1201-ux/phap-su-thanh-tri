@@ -179,12 +179,19 @@ export function createCanvas(canvas,g,number){
     },
     ground(x,y){return ground(x,y)},
     project(x,y,z){const [u,v,d]=project(x,y,z);return [u,v,d>0?0:2]},
-    arc:fx.arc,
+    arc:fx.arc,scorch:fx.scorch,
     impact(p){
       if([4,6,8,10,12].includes(p.i))fx.blast(p)
       g.burst(p.x,p.y,p.z,p.i===7?'#8dfbff':p.i===9?'#fff2ae':'#ff9133',12)
     },
-    launch(i,sign){hands.cue(i,sign);return {x:sign?.side||1,y:5,z:4}},
+    launch(i,sign){
+      hands.cue(i,sign)
+      const side=sign?.side||1
+      const hand=hands.position(side)
+      const u=(hand.x-.5)*w/f,v=(hand.y-.5)*h/f
+      const d=8/(c-v*s)
+      return {x:u*d,y:10-d*(s+v*c),z:4}
+    },
     kill(e){
       g.burst(e.x,e.size,e.z,e.color,17)
       number(e.x,2*e.size+1,e.z,'Bay màu!','#fff2bf',true)

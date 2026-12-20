@@ -94,7 +94,8 @@ function combos(state,h,s,events,fists,locked){
     }
     if(i===12){
       if(fist)return finish('end')
-      if(s.open||age>3000)return finish('cancel')
+      if(h.pinky)state.seen=t
+      if(s.open||t-state.seen>350)return finish('cancel')
       return
     }
     if(i===13){
@@ -164,7 +165,7 @@ export function pushed(history,s){
 export function createMotionTracker(enabled=()=>false){
   let pairAt=-Infinity,candidate=0,since=0,release=false
   const states=new Map()
-  let lockUntil=-Infinity
+  let lockUntil=-Infinity,pylon=null,resetPalms=false
   return (hands,points,world,t,aspect)=>{
     const events=[]
     for(const [side,state] of states){
@@ -174,13 +175,50 @@ export function createMotionTracker(enabled=()=>false){
       states.delete(side)
       pairAt=-Infinity;candidate=0
     }
+    // Reserve both hands through the release edge. Open palms must return
+    // to neutral before they can prime a meteor, clap or another combo.
+    const both=hands.length===2&&hands.every(h=>h.pinky)
+    if(resetPalms){
+      resetPalms=hands.some(h=>h.id===-2)
+      if(resetPalms){for(const h of hands)h.pylon=true;return events}
+    }
+    if(pylon||both&&t>=lockUntil&&![...states.values()].some(s=>s.armed&&s.armed!==12)){
+      const mid={side:0,x:.5,y:.5}
+      if(hands.length===2){
+        mid.x=(hands[0].x+hands[1].x)/2
+        mid.y=(hands[0].y+hands[1].y)/2
+      }
+      if(!pylon){
+        for(const state of states.values())if(state.armed)events.push(event(state.armed,'cancel',state.history.at(-1)))
+        states.clear()
+        pairAt=-Infinity;candidate=0;release=false
+        pylon={start:t,last:t,seen:t}
+        events.push(event(2,'arm',mid))
+      }
+      if(both)pylon.seen=t
+      const lost=hands.length!==2||t-pylon.last>250||t-pylon.start>=8000
+      const open=hands.length===2&&hands.every(h=>h.id===-2)
+      const expired=t-pylon.seen>600
+      for(const h of hands){
+        h.pylon=true
+        h.combo={i:2,armed:true,progress:unit((t-pylon.start)/2500)}
+      }
+      pylon.last=t
+      if(lost||open||expired){
+        events.push(event(2,!lost&&open&&!expired?'end':'cancel',mid))
+        pylon=null;resetPalms=open;lockUntil=t+420
+        for(const h of hands)h.combo=null
+      }
+      return events
+    }
     const fists=hands.filter(h=>h.id===3).length
     const fist=hands.find(h=>h.id===3),other=hands.find(h=>h!==fist)
     if(hands.length===2&&hands.every(h=>h.id===-2)&&Math.abs(hands[0].x-hands[1].x)>.34){
       if(t>=lockUntil&&hands.every(h=>t-states.get(h.side)?.palmAt<250))pairAt=t
       release=false
     }
-    const pair=fist&&other&&other.id>=0&&other.id<=2?15+other.id+(fist.side===1?3:0):0
+    const form=other?.pose==='1110'?2:other?.id
+    const pair=fist&&other&&form>=0&&form<=2?15+form+(fist.side===1?3:0):0
     const fusion=pair&&enabled(pair)&&t-pairAt<=2000&&t>=lockUntil?pair:0
     if(candidate!==fusion){candidate=fusion;since=t}
     if(!pair)release=false

@@ -23,7 +23,7 @@ export function fuse(g,i,start){
   else if(i===17){
     for(let j=-2;j<=2;j++){
       const p={...point,x:point.x+j*3}
-      g.fx?.arc({...p,y:24,z:p.z-6},p,(j+2)*.06)
+      g.fx?.arc(start,p,(j+2)*.06)
       burst(6,p,3)
     }
   }else if(i===18){

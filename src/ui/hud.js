@@ -14,7 +14,7 @@ const icon=id=>`<svg class="ico" aria-hidden="true" viewBox="0 0 64 64"><use hre
 const themes=[
   {pose:'Một ngón trỏ',a:'#ff833c',b:'#8a341a'},
   {pose:'Dấu OK',a:'#86dafa',b:'#20495d'},
-  {pose:'3 ngón',a:'#f6c865',b:'#704e1a'},
+  {pose:'Hai ngón út',a:'#f6c865',b:'#704e1a'},
   {pose:'2 nắm tay',a:'#d3a2fc',b:'#51336f'},
   {pose:'Kết ấn',a:'#ff7444',b:'#732619'},
   {pose:'Búng tay',a:'#67ffde',b:'#14564a'},
@@ -23,8 +23,8 @@ const themes=[
   {pose:'Vỗ tay',a:'#ffd279',b:'#6a4c16'},
   {pose:'Cái và út',a:'#ffe17c',b:'#6b3a14'},
   {pose:'Nắm tay → xòe',a:'#8ecbff',b:'#1c3c6b'},
-  {pose:'Vẽ kiếm',a:'#91f7ff',b:'#1a4f59'},
-  {pose:'Trọng lực',a:'#cf93ff',b:'#43206b'},
+  {pose:'Vẽ kiếm khí',a:'#91f7ff',b:'#1a4f59'},
+  {pose:'Giữ ngón út',a:'#cf93ff',b:'#43206b'},
   {pose:'Dấu đầu sói',a:'#9fe3ff',b:'#1c4a63'},
   {pose:'2 tay trỏ+giữa chạm',a:'#d9a8ff',b:'#4b2470'}
 ]
@@ -88,14 +88,15 @@ export function update(g,view){
   if(c){
     const mouse=c.source==='mouse'
     const next={
-      11:mouse?(c.stroke?'Thả chuột để chém':'Kéo chuột trái để vẽ'):'Di ngón trỏ để vẽ · Gập ngón trỏ để chém',
-      12:mouse?'Nhấp chuột trái':'Nắm kín tay',
+      2:mouse?'Thả phím 3 để phóng sét':'Xòe cả hai tay để phóng sét',
+      11:mouse?(c.stroke?'Thả chuột để phóng kiếm khí':'Kéo chuột trái để vẽ'):'Di ngón trỏ để vẽ · Gập ngón trỏ để phóng kiếm khí',
+      12:mouse?'Thả phím 0 để đập xuống':'Giữ ngón út để gồng · Nắm kín để đập xuống',
       13:'Xoay ngang bàn tay',
       14:mouse?'Thả phím':'Đẩy tay tới'
     }
     fill=c.charge
     text=spells[c.i].name+' · '+(next[c.i]||(mouse?'Thả phím hoặc nhấn lại biểu tượng':c.i===6?'Nắm tay để phóng':'Xòe để tung phép'))
-    if(![11,12,13].includes(c.i))text+=' · '+Math.floor(fill*100)+'%'
+    if(![11,13].includes(c.i))text+=' · '+Math.floor(fill*100)+'%'
   }else if(g.advancedLock>0){text='Đang hồi sức';fill=1-g.advancedLock/.42}
   else if(g.camera){
     text=combo?.i?spells[combo.i].name+' · '+(themes[combo.i]?.pose||spells[combo.i].hint):combo?.ready?'✋ Sẵn sàng · Chọn thế tay':'Xòe 5 ngón để bắt đầu'
@@ -206,11 +207,11 @@ export function guide(back){
     <p>Yêu tinh leo thang? Xòe một tay rồi đẩy nhanh về camera, nhấn F hoặc chuột phải trước khi mất 35 ma lực. Phá máy bắn đá và xe phá cổng. Né dân làng để nhận 40 vàng, trúng dân mất 25. Chọn công trình rồi chỉ ô trống, nâng tối đa cấp 3.</p>
     <p>Đêm tăng 15% sức lửa. Mưa tăng 20% sét và giảm 10% lửa. Mục tiêu phụ thưởng vàng hoặc vé đổi thẻ. Vượt đợt và mở thành tựu nhận Sao Pháp Sư. Rê chuột lên bùa để đọc tác dụng. Chỉ vào đồ rơi 0,22 giây để nhặt hoặc chờ 4 giây. Rương có bùa hoặc vàng.</p>
     <p>Hạ liên tiếp cách nhau tối đa 2 giây để nhân vàng đến ×3. Đầy nộ, nhấn R hoặc giơ cao hai bàn tay xòe cách xa nhau nửa giây. Trong 8 giây, phép miễn ma lực và hồi nhanh gấp đôi.</p>
-    <p>Băng cứng + lửa → Hơi Nước Nổ. Sét liên hoàn qua sông hoặc quái đóng băng → gấp đôi số mục tiêu và gây choáng. Trong 4 giây sau Trọng Lực, Thiên thạch gây gấp đôi sát thương. Gió từ Sóng Âm + lửa → cháy lan.</p>
+    <p>Băng cứng + lửa → Hơi Nước Nổ. Lôi Trụ qua sông hoặc quái đóng băng → gấp đôi số mục tiêu và gây choáng. Trong 4 giây sau Trọng Lực, Thiên thạch gây gấp đôi sát thương. Gió từ Sóng Âm + lửa → cháy lan.</p>
     <p>Từ đợt 3 có thể gặp Trăng Máu, Mưa Vàng, Sương Mù, Quái Khổng Lồ hoặc Bão Sét. Trùm nổi giận ở vạch nửa máu. Xem Thành tựu ở trình đơn.</p>`+rows+
-    '<p>Mặc định, giữ phép cơ bản 0,2 giây. Phép nâng cao cần xòe đủ 5 ngón trước mỗi lần dùng, đổi thế trong 2 giây. Sau khi tung phép, chờ 0,42 giây rồi xòe lại. Nắm trực tiếp để tạo khiên, dùng hai nắm tay nếu đã xòe.</p>'+
-    '<p>Chỉ nút 0,6 giây hoặc chụm trỏ và cái để chọn. Nắm tay 0,85 giây để đổi thẻ. Dùng Tab và Enter để mua và đặt. E nhặt đồ, D búng, phím mũi tên để ngắm. Bắn tinh thể vàng để kích hoạt bẫy theo lối. Nhấn 9, vẽ bằng phím mũi tên rồi Enter để chém. Nhấn 0 rồi Enter để ép.</p>'+
-    '<p>Giữ rồi thả 5, 6, Q để tích tối đa 2,5 giây. Phím 8 và = cũng giữ rồi thả. Nhấn 9 rồi kéo chuột trái để vẽ kiếm, thả để chém. Nhấn 0 rồi nhấp trái để ép. Nhấn 7 để vỗ, - để gọi sói. Chuột trái búng đạn. Nhấn T đổi tự ngắm, P hoặc Esc tạm dừng.</p>',[['Quay lại',back]])
+    '<p>Mặc định, giữ phép cơ bản 0,2 giây. Phép nâng cao cần xòe đủ 5 ngón trước mỗi lần dùng, đổi thế trong 2 giây. Sau khi tung phép, chờ 0,42 giây rồi xòe lại. Nắm cả hai tay để tạo khiên. Lôi Trụ bắt đầu trực tiếp bằng hai ngón út.</p>'+
+    '<p>Chỉ nút 0,6 giây hoặc chụm trỏ và cái để chọn. Nắm tay 0,85 giây để đổi thẻ. Dùng Tab và Enter để mua và đặt. E nhặt đồ, D búng, phím mũi tên để ngắm. Bắn tinh thể vàng để kích hoạt bẫy theo lối. Nhấn 9, vẽ bằng phím mũi tên rồi Enter để phóng kiếm khí.</p>'+
+    '<p>Giữ rồi thả 3, 5, 6, Q, 0 để tích tối đa 2,5 giây. Phím 8 và = cũng giữ rồi thả. Nhấn 9 rồi kéo chuột trái để vẽ kiếm, thả để phóng kiếm khí. Nhấn 7 để vỗ, - để gọi sói. Chuột trái búng đạn. Nhấn T đổi tự ngắm, P hoặc Esc tạm dừng.</p>',[['Quay lại',back]])
 }
 
 export function shop(g,next){

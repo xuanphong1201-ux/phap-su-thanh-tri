@@ -1,5 +1,6 @@
 import {paintSeal} from './rune-art.js'
-import {descent,layerOpacity,palettes,runeSequence} from './rune-stack.js'
+import {gravityRadius} from './fields.js'
+import {handRune,descent,layerOpacity,palettes,runeSequence} from './rune-stack.js'
 
 export function sealCanvas(k,hollow=false){
   const map=document.createElement('canvas')
@@ -71,13 +72,13 @@ export function canvasRunes(ctx,r){
     draw(g,dt,clock){
       time=clock;detail=g.detail??1
       sequence.update(g,dt,stack)
-      if(!g.channel)return
+      if(!g.channel||handRune(g.channel.i)||g.channel.i===2)return
       const [x,y,d]=r.project(g.aim.x,.15,g.aim.z)
       ctx.save()
       ctx.shadowColor='#ff163b'
       ctx.shadowBlur=detail<.54?0:9
       ctx.globalAlpha=Math.min(1,g.channel.age*8)
-      disc(target,x,y,innerHeight*5/d,.29,time*.76)
+      disc(target,x,y,innerHeight*(g.channel.i===12?2*gravityRadius(g,g.channel.charge):5)/d,.29,time*.76)
       ctx.restore()
     }
   }

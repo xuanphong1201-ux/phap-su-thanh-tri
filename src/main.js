@@ -38,7 +38,7 @@ const showcase=[
 ].map(([type,x,z,phase])=>({...types[type],type,x,z,phase,special:6}))
 let worldClock=0,readHands,controller,timeout,clock=0,previous=0,ending=0,dirty=true
 init(i=>{
-  if(i<6||i>=15)return use(i)
+  if(i<6&&i!==2||i>=15)return use(i)
   if(i===8||i===13)return act({i,action:'cast'})
   act({i,action:g.channel?.i===i&&g.channel.stage==='holding'?'end':'arm',cursor:g.cursor})
 })
@@ -89,7 +89,7 @@ g.fx=view
 // Game feel: every impact gets a hit-stop, a camera kick, shake and a flash
 // scaled to the spell, so heavy spells land with weight.
 const punchOf={
-  0:[5,.035,.35,0],2:[9,.05,.6,.12,'#cfe8ff'],4:[34,.16,1.8,.6,'#ffb066'],5:[1.5,0,.12,0],6:[22,.1,1.2,.32,'#ffae62'],7:[13,.07,.8,.23,'#94eeff'],
+  0:[5,.035,.35,0],2:[32,.12,1.9,.62,'#cfe8ff'],4:[34,.16,1.8,.6,'#ffb066'],5:[1.5,0,.12,0],6:[22,.1,1.2,.32,'#ffae62'],7:[13,.07,.8,.23,'#94eeff'],
   8:[12,.08,.9,.18,'#fff1c4'],9:[11,.07,.7,.21,'#fff5b2'],10:[26,.13,1.5,.65,'#d8f0ff'],11:[12,.07,.8,.18,'#dff4ff'],
   12:[34,.17,2,.4,'#c48bff'],13:[18,.1,1.1,.22,'#bff0ff'],14:[30,.15,1.8,.55,'#f0d0ff']
 }

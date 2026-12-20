@@ -107,7 +107,7 @@ function crackle(t,pan,dur=.35,peak=.45){
 const spells={
   0(t,p){whoosh(t,p,.25,400,3000,.5);noise(.4,{t,peak:.7,pan:p,type:'lowpass',f0:3000,f1:300});tone('sine',220,60,.22,{t,peak:.6,pan:p})},
   1(t,p){for(let k=0;k<5;k++)tone('sine',rand(1900,3400),rand(1500,2600),.25,{t:t+k*.03,peak:.16,pan:p+(k-2)*.15});noise(.2,{t,peak:.2,pan:p,type:'highpass',f0:5000})},
-  2(t,p){noise(.04,{t,peak:1,pan:p,type:'highpass',f0:3000});crackle(t,p,.45,.8);tone('sawtooth',160,50,.4,{t,peak:.45,pan:p});boom(t+.03,p,.7)},
+  2(t,p){noise(.04,{t,peak:1,pan:p,type:'highpass',f0:3000});crackle(t,p,.45,.8);tone('sawtooth',160,50,.4,{t,peak:.45,pan:p});boom(t+.03,p,1.9);tone('sine',74,26,1.45,{t,peak:1.25,pan:0});noise(1.65,{t,peak:.9,pan:p,type:'lowpass',f0:680,f1:45})},
   3(t,p){[392,523,659].forEach((f,k)=>tone('sine',f,f*1.5,.7,{t:t+k*.05,peak:.18,pan:p,a:.08}))},
   4(t,p){whoosh(t,p,.9,200,3500,.6);tone('sawtooth',60,180,.8,{t,peak:.3,pan:p,a:.3})},
   5(t,p){tone('square',1500,420,.07,{t,peak:.18,pan:p});noise(.02,{t,peak:.3,pan:p,type:'highpass',f0:4000})},
@@ -116,7 +116,7 @@ const spells={
   8(t,p){noise(.05,{t,peak:1.2,pan:p,f0:1500,q:.6});boom(t,p,.8);[0,.12,.24].forEach((d,k)=>tone('sine',260/(k+1),110/(k+1),.6,{t:t+d,peak:.5,pan:p}))},
   9(t,p){[440,660,880].forEach((f,k)=>tone('sine',f,f*2,1.2,{t:t+k*.06,peak:.2,pan:p}))},
   10(t,p){noise(.05,{t,peak:1.3,pan:p,type:'highpass',f0:2500});crackle(t,p,.3,1);boom(t+.02,p,1.6);noise(2.2,{t:t+.1,peak:.5,pan:p,type:'lowpass',f0:500,f1:50})},
-  11(t,p){noise(.45,{t,peak:.55,pan:p-.5,f0:900,f1:6000,q:4});tone('triangle',880,860,.9,{t:t+.05,peak:.18,pan:p});tone('triangle',1320,1300,.7,{t:t+.05,peak:.1,pan:p})},
+  11(t,p){whoosh(t,p,.19,6500,350,.85);noise(.45,{t,peak:.55,pan:p-.5,f0:900,f1:6000,q:4});tone('triangle',880,860,.9,{t:t+.05,peak:.18,pan:p});tone('triangle',1320,1300,.7,{t:t+.05,peak:.1,pan:p})},
   12(t,p){boom(t,p,1.8);tone('sine',48,22,1.6,{t,peak:1.3,pan:p});noise(1.8,{t,peak:.8,pan:p,type:'lowpass',f0:700,f1:40});for(let k=0;k<14;k++)noise(.05,{t:t+.15+rand(0,1.2),peak:rand(.15,.35),pan:p+rand(-.6,.6),type:'bandpass',f0:rand(200,900),q:2})},
   13(t,p){growl(t,p,.7);whoosh(t+.2,p,.4,200,1500,.5)},
   14(t,p){noise(.5,{t,peak:.6,pan:p,f0:400,f1:4000,q:1.5});tone('sawtooth',110,55,.8,{t,peak:.3,pan:p});tone('sine',660,1320,.5,{t,peak:.15,pan:p})}
@@ -225,20 +225,21 @@ export function channel(i){
   if(i==null||loops.has(i))return
   const o=ctx.createOscillator(),o2=ctx.createOscillator(),f=ctx.createBiquadFilter(),g=ctx.createGain()
   o.type='sawtooth';o2.type='sine'
-  const base=({6:85,7:180,9:220,10:70})[i]||110
+  const base=({2:55,12:64,6:85,7:180,9:220,10:70})[i]||110
   for(const [osc,freq] of [[o,base],[o2,base*2]]){
     osc.frequency.setValueAtTime(freq,ctx.currentTime)
     osc.frequency.exponentialRampToValueAtTime(freq*2.5,ctx.currentTime+2.5)
   }
   f.type='lowpass';f.frequency.value=i===10?900:1400;f.Q.value=4
   g.gain.setValueAtTime(0,ctx.currentTime);g.gain.linearRampToValueAtTime(.16,ctx.currentTime+.3)
+  if(i===2)g.gain.linearRampToValueAtTime(.33,ctx.currentTime+2.5)
   o.connect(f);o2.connect(f);f.connect(g);g.connect(out(0))
   o.start();o2.start()
   const timer=setInterval(()=>{
 
-    if(i===10)crackle(ctx.currentTime,rand(-.3,.3),.1,.2)
+    if(i===10||i===2)crackle(ctx.currentTime,rand(-.3,.3),.1,.2)
   },90)
-  loops.set(i,{stop(){clearInterval(timer);g.gain.setTargetAtTime(0,ctx.currentTime,.05);o.stop(ctx.currentTime+.3);o2.stop(ctx.currentTime+.3)}})
+  loops.set(i,{stop(){clearInterval(timer);g.gain.cancelScheduledValues(ctx.currentTime);g.gain.setTargetAtTime(0,ctx.currentTime,.05);o.stop(ctx.currentTime+.3);o2.stop(ctx.currentTime+.3)}})
 }
 
 // Ambient bed: wind through the valley and the odd bird.

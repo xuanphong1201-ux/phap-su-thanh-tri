@@ -1,3 +1,4 @@
+import {gravityRadius} from './fields.js'
 import {atHazard,strikeLane} from '../state/maps.js'
 import {maxMana} from '../state/save.js'
 import {spawn} from '../enemies/road.js'
@@ -68,7 +69,7 @@ export function cast(g,i,sign=null){
       g.shots.push({i,x,y,z,start,vy,vx:Math.sin(a)*35,vz:-Math.cos(a)*35})
     }
   }else if(i===2){
-    lightning(g,start,target)
+    lightning(g,start,target,sign?.charge||0)
   }else if(i===3){
     g.mana=Math.min(maxMana(g.p),g.mana+36+6*(rank-1));g.shield=(g.perks?.guard?3:2)+(g.mods?.special3?1:0)
     if(g.mods?.frost3)frost(g,{x:0,z:-11})
@@ -145,6 +146,15 @@ export function stepMagic(g,dt){
   g.mana=Math.min(maxMana(g.p),g.mana+dt*(11+g.p.regen*2+2*(g.perks?.regen||0)))
   if(g.flash)g.flash.age+=dt
   if(g.flash?.age>.42)g.flash=null
+  const field=g.channel?.i===12?g.channel:null
+  const radius=field?gravityRadius(g,field.charge):0
+  for(const e of g.enemies){
+    if(e.grabbed)continue
+    if(field&&distance(e,g.aim)<=radius){
+      e.lift=(.5+2.8*field.charge)*Math.min(1,field.age*5)
+      e.slow=Math.max(e.slow||0,.15)
+    }else if(e.lift)e.lift=0
+  }
   stepFire(g,dt)
   stepWolves(g,dt,spellHits[13])
   g.shots=g.shots.filter(p=>moveShot(g,p,dt))

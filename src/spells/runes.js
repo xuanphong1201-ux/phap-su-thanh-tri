@@ -1,7 +1,9 @@
 import {T,textureCanvas} from '../scene/common.js'
 
 import {paintSeal} from './rune-art.js'
-import {palettes,runeCharge,meteorProgress} from './rune-stack.js'
+import {gravityRadius} from './fields.js'
+import {spells} from './book.js'
+import {handRune,palettes,runeCharge,meteorProgress} from './rune-stack.js'
 const TAU=Math.PI*2
 const looks={
   6:{color:0xff7235,points:5,rings:3,glyphs:15},
@@ -86,6 +88,25 @@ export function createRunes(scene,crater){
   }
   let cursor=0,detail=1
   function circle(){return pool[cursor++]}
+  const gateways=Array.from({length:4},()=>{
+    const disc=new T.Mesh(flat,material(target,0xffffff))
+    disc.visible=false
+    disc.renderOrder=5
+    scene.add(disc)
+    return {disc,age:1}
+  })
+  let next=1
+  function portal(slot,i,p,q){
+    slot.age=0
+    slot.q=q
+    slot.disc.position.copy(p)
+    slot.disc.material.color.setHex(spells[i].light).multiplyScalar(4)
+  }
+  function launch(i,p,q=0){
+    if(!handRune(i))return
+    portal(gateways[next],i,p,q)
+    next=next%3+1
+  }
   const flashes=[],spare=Array.from({length:8},()=>({}))
   // Flying earth: rocks and dirt clods burst up from big impacts, bounce once
   // and settle. One instanced mesh keeps it to a single draw call.
@@ -149,15 +170,27 @@ export function createRunes(scene,crater){
     m.inner.rotation.y=-spin*1.6;m.outer.rotation.y=spin
     m.inner.position.y=.02+.04*Math.sin(time*6)
   }
-  function update(g,time,dt=1/60){
+  function update(g,time,dt=1/60,muzzle){
     cursor=0;detail=g.detail??1
     stepDebris(Math.min(.05,dt))
     for(const m of pool){m.root.visible=false}
     const c=g.channel
-    if(c&&looks[c.i]&&g.aim){
+    gateways[0].age=1
+    if(c&&handRune(c.i))portal(gateways[0],c.i,muzzle(c.i,c),c.charge)
+    for(const slot of gateways){
+      const {disc,age,q}=slot
+      disc.visible=age<.32
+      if(!disc.visible)continue
+      const t=age/.32
+      disc.rotation.set(Math.PI/2,time*1.6+t,0)
+      disc.scale.setScalar(.45+.27*q+.42*t)
+      disc.material.opacity=(1-t)*.95
+      slot.age+=dt
+    }
+    if(c&&looks[c.i]&&!handRune(c.i)&&g.aim){
       const q=runeCharge(c),open=Math.min(1,c.age*7)
       const m=circle()
-      const size=Math.min(7.8,Math.max(3.6,-g.aim.z*.21))*(.83+.37*q)
+      const size=c.i===12?2*gravityRadius(g,q):Math.min(7.8,Math.max(3.6,-g.aim.z*.21))*(.83+.37*q)
       place(m,c.i,g.aim.x,g.aim.z,size*(.8+.2*open),time*.76,open,time)
       m.root.position.y+=.11
       m.outer.material.map=target
@@ -166,7 +199,7 @@ export function createRunes(scene,crater){
       m.inner.material.opacity=open*.83
     }
     for(const p of g.shots||[]){
-      if(p.i===7||p.i===9)place(circle(),p.i,p.x,p.z,2*p.radius,time,.62,time)
+      if(p.i===7)place(circle(),p.i,p.x,p.z,2*p.radius,time,.62,time)
       if(p.i!==4||!p.point)continue
       const t=meteorProgress(p)
       place(circle(),4,p.point.x,p.point.z,4+(2*p.radius-4)*Math.min(1,t*2),time*1.4,.9,time)
@@ -184,17 +217,18 @@ export function createRunes(scene,crater){
   function flash(event){
     if(event.i===14&&!event.end)return
     if(rubble[event.i])debris(event.x,event.z,rubble[event.i],{4:9,12:7,14:6,10:5}[event.i]||3.5)
-    if(!looks[event.i]||event.i===11)return
-    const size={4:2*(event.radius||10),10:9,12:20,13:7,14:8}[event.i]||6
+    if(!looks[event.i]||event.i===11||handRune(event.i))return
+    const size={4:2*(event.radius||10),10:9,12:2*event.radius,13:7,14:8}[event.i]||6
     const f=spare.pop()||flashes.shift()
     f.i=event.i;f.x=event.x;f.z=event.z;f.size=size;f.age=0
     flashes.push(f)
   }
   function clear(){
+    for(const s of gateways){s.age=1;s.disc.visible=false}
     while(flashes.length)spare.push(flashes.pop())
     while(bits.length)free.push(bits.pop())
     rocks.count=0
     for(const m of pool)m.root.visible=false
   }
-  return {update,flash,clear,target,dispose(){for(const map of textures.values())map.dispose()}}
+  return {update,launch,flash,clear,target,dispose(){for(const map of textures.values())map.dispose()}}
 }

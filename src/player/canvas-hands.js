@@ -1,3 +1,4 @@
+import {handRune} from '../spells/rune-stack.js'
 import {poseGesture} from './pose.js'
 import {spells} from '../spells/book.js'
 import {sealCanvas} from '../spells/canvas-runes.js'
@@ -18,7 +19,7 @@ export function canvasHands(ctx,g){
       const live=sign?.hands.find(p=>p.side===side)
       const key=live&&motion?.stage?null:poseGesture(motion,side)
       const p=key||live
-      const curls=p?.curls||[.4,...[1,2,3,4].map(j=>side===1&&id>=0&&id<=3&&(id===3||j>id+1)?1:0)]
+      const curls=p?.curls||[.4,...[1,2,3,4].map(j=>side===1&&id>=0&&id<=3&&id!==2&&(id===3||j>id+1)?1:0)]
       const unit=Math.min(w/18,h/10)
       ctx.save()
       ctx.translate(w*(p?.x??.5+side*.31),h*(p?.y??.83))
@@ -43,16 +44,21 @@ export function canvasHands(ctx,g){
         halo.addColorStop(0,color);halo.addColorStop(1,color+'00')
         ctx.fillStyle=halo;ctx.fillRect(-r,-.42-r,2*r,2*r)
       }
-      if(g.channel&&(g.channel.side||1)===side){
+      if(motion&&id!==2&&(motion.side||1)===side&&(g.channel||handRune(id)&&motion.age<.32)){
         ctx.translate(0,-.24)
         ctx.rotate(-time*.88)
         ctx.shadowBlur=g.detail<.54?0:6
         ctx.shadowColor='#ff1939'
-        ctx.globalAlpha=Math.min(1,g.channel.age*8)
+        ctx.globalAlpha=g.channel?Math.min(1,motion.age*8):1-motion.age/.32
+        const size=1+.6*(motion.charge||0)
+        ctx.scale(size,size)
         ctx.drawImage(seal,-1,-1,2,2)
       }
       ctx.restore()
     }
   }
-  return {prepare,cue,paint}
+  function position(side){
+    return sign?.hands.find(p=>p.side===side)||poseGesture(action,side)||{x:.5+side*.31,y:.83}
+  }
+  return {prepare,cue,paint,position}
 }

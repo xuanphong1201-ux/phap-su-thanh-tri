@@ -1,7 +1,7 @@
 export const spells=[
   {name:'Hỏa cầu',cost:8,cd:.46,light:0xff7519,core:0xffed87,color:'#ff9556',icon:'fire',hint:'Chỉ ngón trỏ, hoặc búng ngón (ép trỏ/giữa vào ngón cái rồi bật ra) · Tự tìm mục tiêu'},
   {name:'Băng tiễn',cost:19,cd:1.6,light:0x38ccff,core:0xdbffff,color:'#77e0ff',icon:'ice',unlock:'ice',hint:'Dấu OK (đầu ngón cái chạm đầu ngón trỏ, 3 ngón còn lại duỗi) · Năm mũi băng làm chậm'},
-  {name:'Sét liên hoàn',cost:28,cd:3.3,light:0xffcd11,core:0xfffee2,color:'#ca9bff',icon:'zap',unlock:'bolt',hint:'Giơ tách 3 ngón (trỏ, giữa, áp út) · Truyền sét giữa các mục tiêu'},
+  {name:'Lôi Trụ',cost:28,cd:3.3,light:0xffcd11,core:0xfffee2,color:'#ca9bff',icon:'zap',unlock:'bolt',charge:2.5,hint:'Cả hai tay chỉ duỗi ngón út, giữ tối đa 2,5 giây để dựng trụ điện → xòe cả hai bàn tay để phóng sét. Gồng lâu tăng số tia, phạm vi và sát thương.'},
   {name:'Hộ thuẫn',cost:0,cd:5,light:0xdf69ff,core:0xffe8ff,color:'#d3a2fc',icon:'fist',hint:'Nắm CẢ HAI tay (một nắm tay là bước của combo) · Hồi 36 ma lực, chặn sát thương trong 2 giây'},
   {name:'Thiên thạch',cost:65,cd:18,light:0xff451c,core:0xffc63c,color:'#ffcf61',icon:'meteor',unlock:'meteor',hint:'Xòe hai bàn tay đưa lại gần nhau và GIỮ để gồng (vòng phép mở trên trời, gồng càng lâu càng mạnh, tối đa 3 giây phủ cả bản đồ) → gập một bàn tay lại để thả thiên thạch.',charge:3},
   {name:'Đạn Búng',cost:2,cd:.25,light:0x42ffd3,core:0xd9fffa,color:'#67ffde',icon:'flick',
@@ -19,10 +19,10 @@ export const spells=[
     hint:'Xòe → nắm tay, giữ 0,3 giây để nắm sét: vòng phép hiện ở chỗ ngắm và đi theo tay. Giữ càng lâu sét càng mạnh (tối đa 2 giây), rồi xòe tay ra để giáng sét xuống vòng phép.',
     price:150,upgrade:'Tăng sát thương và bán kính sét đánh'},
   {name:'Kiếm Ảnh',cost:32,cd:4.5,light:0x36cdff,core:0xebfffc,color:'#91f7ff',icon:'sword',unlock:'sword',
-    hint:'Xòe 5 ngón → giơ ngón trỏ (thời gian ngừng) → di đầu ngón trỏ vẽ đường kiếm → gập ngón trỏ xuống để chém. Xòe lại để hủy.',
+    hint:'Xòe 5 ngón → giơ ngón trỏ (thời gian ngừng) → di đầu ngón trỏ vẽ đường kiếm → gập ngón trỏ để phóng kiếm khí bay thẳng, xuyên mọi quái theo hình nét vẽ. Nét dài chém rộng và mạnh hơn. Xòe lại để hủy.',
     price:135,upgrade:'Tăng sát thương và độ rộng đường chém'},
   {name:'Trọng Lực',cost:55,cd:10,light:0x9233ff,core:0xf6dcff,color:'#cf93ff',icon:'gravity',unlock:'gravity',
-    hint:'Xòe cả năm ngón. Trong 2 giây, nắm tay lại, chỉ duỗi ngón út. Nắm kín bàn tay để ép dẹt và làm chậm quái.',
+    charge:2.5,hint:'Xòe một bàn tay → chỉ duỗi ngón út, giữ tối đa 2,5 giây để nâng và làm chậm quái → nắm kín để đập xuống. Gồng lâu tăng sát thương, bán kính và vết nứt.',
     price:185,upgrade:'Tăng bán kính, sát thương và thời gian nứt đất'},
   {name:'Sói Hồn',cost:38,cd:14,light:0x7fd8ff,core:0xf2fbff,color:'#9fe3ff',icon:'wolf',unlock:'wolf',
     hint:'Xòe năm ngón. Trong 2 giây làm dấu đầu sói: ngón trỏ và ngón út dựng lên làm tai, ngón giữa và áp út chạm ngón cái làm mõm. Giữ 0,3 giây rồi xoay ngang bàn tay: một cái đầu sói khổng lồ lao ra từ bên hông chiến trường, đớp chỗ ngắm và lôi cả đám quái đi mất. Trùm chỉ bị cắn mất máu.',
@@ -38,7 +38,7 @@ export const training=spells.filter(s=>s.price).map(s=>[s.unlock,s.name,s.upgrad
 export const fusions=[
   [0,2,'Lôi Hỏa Long','Z',0xff5722,'Rồng sét đốt cả đường'],
   [1,12,'Băng Sơn Giáng','X',0x71eaff,'Núi băng đè bẹp và đóng băng'],
-  [6,9,'Thần Thương Ánh Sáng','C',0xffd649,'Mưa thương xuyên giáp'],
+  [6,9,'Thần Thương Ánh Sáng','C',0xffd649,'Chùm thương xuyên giáp'],
   [13,1,'Sói Băng','V',0x449fff,'Đàn sói cắn và đóng băng'],
   [4,12,'Hố Đen','B',0x974fff,'Hút quái vào tâm rồi nghiền nát'],
   [8,10,'Trống Trời','N',0xdb93ff,'Sóng sét làm choáng diện rộng']

@@ -108,7 +108,23 @@ export function createVFX(scene,camera,crater) {
   const scar=mesh(scene,scarGeo,new T.MeshStandardMaterial({map:scarMap,bumpMap:scarMap,bumpScale:.12,
     roughness:1,emissive:0xff5721,emissiveMap:fissures,transparent:true,depthWrite:false}));
   scar.rotation.x=-PI/2;scar.renderOrder=1;scar.visible=false;
-  let scarAge=10;
+  let scarAge=10
+  // A volley can strike eight independent sites in the same frame.
+  const marks=Array.from({length:8},()=>{
+    const m=mesh(scene,new T.PlaneGeometry(3.4,3.4),new T.MeshBasicMaterial({
+      map:scarMap,transparent:true,depthWrite:false
+    }))
+    m.rotation.x=-PI/2;m.visible=false
+    return m
+  })
+  let markIndex=0
+  function lightningScar(site,size){
+    const m=marks[markIndex++%marks.length]
+    m.position.set(site.x,.065+crater.groundOffset(site.x,site.z),site.z)
+    m.scale.setScalar(size)
+    m.material.opacity=1
+    m.visible=true
+  }
 
   const shard=new T.LatheGeometry([[0,-.78],[.16,-.46],[.19,-.19],[.145,.34],[0,1]]
     .map(([r,y])=>new T.Vector2(r,y)),6).toNonIndexed();
@@ -285,6 +301,10 @@ export function createVFX(scene,camera,crater) {
       ring(release,.06+.17*(1-fade),releaseColor,1.4*fade,true)
       releaseAge+=dt
     }
+    for(const m of marks)if(m.visible){
+      m.material.opacity=Math.max(0,m.material.opacity-dt*.3)
+      m.visible=m.material.opacity>0
+    }
     if(scar.visible) {
       scar.position.y=.049+crater.groundOffset(scar.position.x,scar.position.z)
       scarAge+=dt;scar.material.emissiveIntensity=3.2*Math.exp(-1.75*scarAge);
@@ -378,7 +398,7 @@ export function createVFX(scene,camera,crater) {
   function branch(l){
     const trunk=l.arcs[0]
     path(trunk,l.from,l.to,.23)
-    l.count=detail>.6?9:3
+    l.count=lightning.length>5?1:detail>.6?9:3
     for(let i=1;i<l.count;i++){
       const start=i<=5?trunk[i*5+Math.floor(rand(0,4))]:l.arcs[(i-6)*2+1][3]
       endpoint.copy(start).lerp(l.to,i<=5?.13:0).add(radialVelocity(i<=5?rand(.5,1.65):.65,rand(-1.5,1.2)))
@@ -401,12 +421,13 @@ export function createVFX(scene,camera,crater) {
       l.step=step;branch(l)
     }
     const flicker=(.74+.26*cos(l.age*133))*(1-l.age/.395);
-    if(step>0&&detail>.6)for(let i=1;i<33;i++)
+    if(step>0&&detail>.6&&lightning.length<=5)for(let i=1;i<33;i++)
       streak(l.ghost[i-1],l.ghost[i],.032*l.weight,0x9666ff,flicker*(1-l.age%.074/.074))
     for(let j=0;j<l.count;j++) {
       const points=l.arcs[j];
-      for(let i=1;i<points.length;i++) {
-        const a=points[i-1],b=points[i];
+      const stride=lightning.length>8?2:1
+      for(let i=stride;i<points.length;i+=stride) {
+        const a=points[i-stride],b=points[i];
         const r=Math.max(.003,b.distanceTo(camera.position)*.00156)*(j?.58-.43*i/points.length:1)*l.weight;
         streak(a,b,r*2.9,0x5a7eff,flicker*.98);
         streak(a,b,r,0xbadcff,flicker*(j?3.5:9));
@@ -433,7 +454,7 @@ export function createVFX(scene,camera,crater) {
   const dynamic=createDynamicFX({scene,crater,burst,streak,ring,arc,emit,illuminate,scorch,
     glow:(p,r,c,s)=>billboard(glows,p,r,c,s)})
   function launch(type,origin){
-    if(type>=0&&type<=2){
+    if(type>=0&&type<=1){
       release.copy(origin)
       releaseAge=0
       releaseColor=book[type].light
@@ -630,10 +651,11 @@ export function createVFX(scene,camera,crater) {
     while(particles.length)retire(particles.length-1)
     while(bursts.length)burstPool.push(bursts.pop())
     while(lightning.length)boltPool.push(lightning.pop())
+    for(const m of marks)m.visible=false
     scar.visible=shield.visible=false
     for(const items of pool)for(const slot of items){slot.obj.visible=false;slot.shot=null}
     for(const m of layers)m.visible=false
     light.intensity=0
   }
-  return {launch,arc,impact,deathFX,update,clear,groundOffset:crater.groundOffset}
+  return {launch,arc,scorch:lightningScar,impact,deathFX,update,clear,groundOffset:crater.groundOffset}
 }

@@ -126,6 +126,7 @@ export function createRenderer(canvas,g,number){
   }
   function launch(i,sign){
     const v=hands.muzzle(i,sign)
+    runes.launch(i,v,sign?.charge)
     hands.cast(i,sign)
     effects.launch(i,v)
     return v
@@ -137,7 +138,7 @@ export function createRenderer(canvas,g,number){
     if(g.climber)bodies.push(g.climber)
     actors.update(bodies,dt,time)
     effects.update(g,dt,time)
-    runes.update(g,time,dt)
+    runes.update(g,time,dt,hands.muzzle)
     pipeline.render(hands.vortex,g.map===1?time:-1,g.shots,time,dusk(g.day))
   }
   return {
@@ -158,7 +159,7 @@ export function createRenderer(canvas,g,number){
       crater.dispose();runes.dispose();sun.shadow.dispose();pipeline.dispose();renderer.dispose()
     },
     snapshot(ctx){ctx.drawImage(canvas,0,0,320,180)},cue:i=>hands.cast(i),webgl:true,prepare,draw,project,ground,launch,shove(){hands.cast(21)},
-    arc:effects.arc,impact(e){runes.flash(e);return effects.impact(e)},kill(e){if(e.machine)effects.impact({i:6,x:e.x,y:1,z:e.z,radius:4});else actors.kill(e)},
+    scorch:effects.scorch,arc:effects.arc,impact(e){runes.flash(e);return effects.impact(e)},kill(e){if(e.machine)effects.impact({i:6,x:e.x,y:1,z:e.z,radius:4});else actors.kill(e)},
     clear(){effects.clear();actors.clear();hands.clear();runes.clear()}
   }
 }

@@ -9,7 +9,7 @@ const fingerNames=['Cái','Trỏ','Giữa','Áp út','Út']
 const drills=[
   {name:'Cầu lửa',how:'Giơ 1 ngón trỏ',pose:0},
   {name:'Băng tiễn',how:'Dấu OK: cái chạm trỏ, 3 ngón duỗi',pose:1},
-  {name:'Sét liên hoàn',how:'3 ngón: trỏ, giữa, áp út',pose:2},
+  {name:'Lôi Trụ',how:'Hai tay chỉ duỗi ngón út → giữ đến 2,5 giây → xòe đủ cả hai bàn tay',event:2},
   {name:'Hộ thuẫn',how:'Nắm chặt cả hai tay',pose:3},
   {name:'Xòe tay',how:'Duỗi thẳng 5 ngón',pose:-2},
   {name:'Thiên thạch',how:'Hai tay xòe, chụm lại gần nhau',pose:4},
@@ -22,8 +22,8 @@ const drills=[
   {name:'Đổi thẻ',how:'Nắm tay 0,85 giây',hold:850},
   ...spells.slice(6).map((s,j)=>({name:s.name,event:j+6,how:[
     'Xòe → trỏ + giữa, giữ → nắm tay để phóng','Xòe → ba ngón sát nhau → giữ → xòe','Xòe hai tay → vỗ',
-    'Xòe → cái và út → giữ → xòe','Xòe → nắm 0,3 giây → xòe','Xòe → chụm cái và trỏ → vẽ → nắm',
-    'Xòe → chỉ duỗi út → nắm','Xòe → dấu đầu sói → xoay ngang','2 tay trỏ + giữa chạm nhau → giữ → gập 1 tay'
+    'Xòe → cái và út → giữ → xòe','Xòe → nắm 0,3 giây → xòe','Xòe → giơ trỏ vẽ nét → gập trỏ để phóng kiếm khí',
+    'Xòe một tay → chỉ duỗi út → giữ đến 2,5 giây → nắm kín để đập xuống','Xòe → dấu đầu sói → xoay ngang','2 tay trỏ + giữa chạm nhau → giữ → gập 1 tay'
   ][j]||s.hint}))
 ]
 const actionNames={cast:'ra chiêu',arm:'sẵn sàng',start:'bắt đầu',move:null,end:'tung',cancel:'hủy',bite:'cắn'}

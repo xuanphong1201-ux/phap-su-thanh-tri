@@ -1,3 +1,4 @@
+import {pylons} from './fields.js'
 import {lake,fire} from '../state/maps.js'
 import {rankOf} from './book.js'
 import {reaction} from '../state/rules.js'
@@ -78,27 +79,37 @@ export function hit(g,e,base,i=-1,ice=false,frontal=false){
 // A delayed projectile keeps its own element even after the next spell is cast.
 export const spellHits=Array.from({length:15},(_,i)=>(g,e,base,ice,front)=>hit(g,e,base,i,ice,front))
 
-export function lightning(g,start,target){
-  let prev=start,next=target,charged=false
-  const seen=new Set(),limit=(g.perks?.chain?8:6)+(g.mods?.special2?2:0)
+export function lightning(g,start,target,q=0){
+  const posts=[]
+  pylons(q,(x,y,z)=>posts.push({x:-x,y,z},{x,y,z}))
+  const bolts=2+Math.floor(q*6)
+  let prev=null,next=target,charged=false
+  const seen=new Set(),limit=4+bolts+(g.perks?.chain?2:0)+(g.mods?.special2?2:0)
   while(next&&seen.size<limit*(charged?2:1)){
     const end={x:next.x,y:next.size+(next.altitude||0),z:next.z}
-    g.fx?.arc(prev,end,seen.size*.045)
+    if(seen.size<bolts){
+      const post=posts[seen.size%posts.length]
+      g.fx?.arc?.(post,end,seen.size*.023,2.6+q*2)
+      g.fx?.scorch?.(end,.6+q)
+    }
+    if(prev)g.fx?.arc?.(prev,end,seen.size*.024,.9+q)
     if(!charged&&reaction(2,next,g.map)){
       charged=true
       for(const e of seen)e.stun=Math.max(e.stun||0,2)
     }
     if(charged)next.stun=Math.max(next.stun||0,2)
-    hit(g,next,82,2)
+    hit(g,next,82+165*q,2)
     seen.add(next)
     prev=end;next=null
-    let range=charged?22:12
+    let range=(charged?22:12)+q*34
     for(const e of g.enemies){
       const d=distance(e,prev)
       if(e.hp>0&&!seen.has(e)&&d<=range){next=e;range=d}
     }
   }
-  g.shake=6
+  // A lone boss still receives the full visual volley, with damage paid once.
+  for(let k=seen.size;prev&&k<bolts;k++)g.fx?.arc?.(posts[k%posts.length],prev,k*.025,2.6+q*2)
+  g.shake=18+18*q
 }
 
 export function frost(g,p){

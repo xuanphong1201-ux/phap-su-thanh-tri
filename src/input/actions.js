@@ -28,8 +28,11 @@ function finish(g,c){
   g.suppress=.8
   if(c.i===11){
     // Never snap stroke points to actor centres, even when drawing over a face.
-    c.path=c.stroke.map(({x,y})=>g.fx.ground(x,y,'plane'))
-    if(!c.path.some(p=>Math.hypot(p.x-c.path[0].x,p.z-c.path[0].z)>.08))return 'Hãy vẽ một đường kiếm'
+    if(c.stroke.length<2)return 'Hãy vẽ một đường kiếm'
+    // A single uniform pixel scale preserves even loops and vertical strokes.
+    const scale=9/(globalThis.innerHeight||720)
+    const bottom=Math.max(...c.stroke.map(p=>p.y))
+    c.path=c.stroke.map(({x,y})=>({x:(x-(globalThis.innerWidth||1280)/2)*scale,y:.9+(bottom-y)*scale}))
   }
   aim(g,c.cursor,c.i)
   return cast(g,c.i,c)
@@ -67,7 +70,7 @@ export function action(g,event){
   const reason=blocked(g,i)
   if(reason)return reason
   aim(g,cursor,i)
-  const next={i,side,source,age:0,charge:0,cursor:g.cursor,stage:i===11||i===12?'armed':'holding'}
+  const next={i,side,source,age:0,charge:0,cursor:g.cursor,stage:i===11?'armed':'holding'}
   if(i===11&&kind==='start'){next.stage='drawing';next.stroke=[];sample(g,next,cursor)}
   g.active=i
   g.channel=next
@@ -83,7 +86,7 @@ export function stepActions(g,dt){
   if(spells[c.i].charge)c.charge=Math.min(1,c.age/spells[c.i].charge)
   if(c.i===10)c.charge=Math.min(1,c.age/2)
   if(c.i===14)c.charge=Math.min(1,c.age*(.5+.12*(g.p.fusion||0)))
-  if(c.age>=(c.i===12?3:8)){
+  if(c.age>=8){
     cancelAction(g)
     return 'Đã hủy '+spells[c.i].name
   }
@@ -110,12 +113,24 @@ export function cameraActions(g,sign,w,h){
   }
   let message
   for(const event of sign.events||[]){
+    if(event.i===2&&event.action==='arm'){
+      g.twinSince=null
+      if(g.channel?.i===4||g.channel?.i===14)cancelAction(g)
+    }
     if(event.i===-3){g.shove?.();continue}
     const cursor=pixel(event.x,event.y)
     const result=action(g,{...event,cursor,source:'camera'})
     if(result)message=result
   }
   if(sign.predicted)return message
+  if(g.channel?.i===2){
+    if(sign.hands.length!==2)return cancelAction(g)
+    const [a,b]=sign.hands
+    g.channel.cursor=pixel((a.x+b.x)/2,(a.y+b.y)/2)
+    aim(g,g.channel.cursor,2)
+    return message
+  }
+  if(sign.hands.some(h=>h.pylon)||sign.id===2){g.twinSince=null;return message}
   // Hỗn Nguyên Cầu: both hands raise index+middle with the fingertips touching;
   // fold either hand to fire. Takes priority over a one-hand spear charge.
   const c14=g.channel?.i===14&&g.channel.source==='camera'?g.channel:null

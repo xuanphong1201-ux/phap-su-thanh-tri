@@ -1,8 +1,11 @@
-import {T,V,Y,PI,TAU,clamp,sin,cos,rand,pick,group,mesh,flat,indexed} from '../scene/common.js'
+import {waveMesh} from './wave.js'
+import {towerField} from './pylons.js'
+import {gravityRadius,towerCapacity} from './fields.js'
+import {T,V,PI,TAU,clamp,sin,cos,rand,pick,group,mesh} from '../scene/common.js'
 import {spells} from './book.js'
 
 // All flashes, arcs, streaks, rings and particles share the bounded instanced
-// batches in vfx.js. The spectral sword is the only additional permanent mesh.
+// batches in vfx.js.
 export function createDynamicFX({scene,crater,burst,streak,ring,arc,emit,illuminate,scorch,glow}){
   const pulses=[],spare=Array.from({length:24},()=>({pos:V()}))
   const velocity=V(),site=V(),orbitColors=[0xff7a2a,0x52c8ff],wolves=[]
@@ -13,14 +16,32 @@ export function createDynamicFX({scene,crater,burst,streak,ring,arc,emit,illumin
     pulses.push(p)
   }
   const a=V(),b=V(),axis=V(),pos=V()
-  const blade=group(scene)
-  const glass=new T.MeshBasicMaterial({color:0x45d6ff,transparent:true,opacity:.68,
-    blending:T.AdditiveBlending,side:T.DoubleSide,depthWrite:false})
-  mesh(blade,indexed([0,0,0, -.32,1,0, -.23,4,0, .23,4,0, .32,1,0, 0,3,.2],
-    [0,1,5, 1,2,5, 2,3,5, 3,4,5, 4,0,5]),glass)
-  mesh(blade,new T.CylinderGeometry(.065,.085,1.33,6),flat(0x4dcfff),0,4.55)
-  mesh(blade,new T.OctahedronGeometry(.21),flat(0xffcb5a),0,4)
-  blade.visible=false
+  const wave=waveMesh(scene),towers=towerField()
+  const steel=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshStandardMaterial({metalness:.45}),towerCapacity)
+  steel.frustumCulled=false
+  steel.count=0
+  steel.instanceMatrix.setUsage(T.DynamicDrawUsage)
+  scene.add(steel)
+  const bar=new T.Object3D(),tint=new T.Color()
+  function line(x,y,z,u,v,w,size,color,electric){
+    a.set(x,y,z);b.set(u,v,w)
+    if(electric){
+      streak(a,b,size,0x496bff,1.8)
+      streak(a,b,size*.37,color,6)
+      return
+    }
+    bar.position.copy(a).lerp(b,.5)
+    bar.lookAt(b)
+    bar.scale.set(size,size,a.distanceTo(b))
+    bar.updateMatrix()
+    steel.setMatrixAt(steel.count,bar.matrix)
+    steel.setColorAt(steel.count++,tint.setHex(color))
+  }
+  function sparks(x,y,z,q){
+    pos.set(x,y,z)
+    glow(pos,2+q*2,0x75beff,3)
+    if(rand()<detail*(.3+q))emit('spark',pos,velocity.set(rand(-3,3),rand(1,5),rand(-2,2)),0xddffff,.026,.43,10)
+  }
 
   // Spectral wolves: translucent additive fur shell over a brighter core.
   const fur=new T.MeshBasicMaterial({color:0x6fcfff,transparent:true,opacity:.5,
@@ -209,7 +230,7 @@ export function createDynamicFX({scene,crater,burst,streak,ring,arc,emit,illumin
         if(j%13===0)emit('spark',a,velocity.set(-3*sin(t),-4,3*cos(t)),core,.044,.52)
       }
     }else{
-      a.copy(pos);a.y=29
+      a.copy(p.start)
       streak(pos,a,r*.27,light,1.6);streak(pos,a,r*.11,core,6)
       for(let j=0;j<8;j++){
         const t=time*4+j*PI/4
@@ -224,34 +245,16 @@ export function createDynamicFX({scene,crater,burst,streak,ring,arc,emit,illumin
   }
 
   function slash(p){
-    const path=p.path,current=p.segment,prev=path[current-1],next=path[current]
-    // Follow each original corner, even if several were crossed this frame.
-    for(let j=1;j<=current;j++){
-      const u=path[j-1],v=j===current?p:path[j]
-      a.set(u.x,.16+crater.groundOffset(u.x,u.z),u.z)
-      b.set(v.x,.16+crater.groundOffset(v.x,v.z),v.z)
-      streak(a,b,.07,0x89ecff,5)
-      a.y+=.22;b.y+=.22
-      streak(a,b,.21,0x219aff,.9)
+    wave.draw(p,detail)
+    const step=Math.max(1,Math.ceil(p.path.length/(30*detail)))
+    for(let k=0;k<p.path.length;k+=step){
+      const v=p.path[k]
+      a.set(v.x,v.y,p.z)
+      glow(a,1.7*p.radius,0x37afff,1.3)
+      b.copy(a);b.z+=Math.min(3,p.age*49)
+      streak(a,b,.04*p.radius,0x41bfff,.85)
+      if(rand()<.12)emit('spark',a,velocity.set(rand(-1,1),rand(-1,1),3),0xbaffff,.025,.25)
     }
-    blade.visible=true
-    blade.position.set(p.x,.04+crater.groundOffset(p.x,p.z),p.z)
-    const dx=prev.x-next.x,dz=prev.z-next.z,len=Math.hypot(dx,dz)||1
-    axis.set(.57*dx/len,1,.57*dz/len).normalize()
-    blade.quaternion.setFromUnitVectors(Y,axis)
-    blade.updateMatrixWorld()
-    for(const side of [-1,1]){
-      a.copy(blade.position)
-      b.set(.32*side,1,0).applyMatrix4(blade.matrixWorld)
-      streak(a,b,.03,0x8deaff,4)
-      a.set(.23*side,4,0).applyMatrix4(blade.matrixWorld)
-      streak(b,a,.03,0x8deaff,4)
-    }
-    a.set(-.85,3.85,0).applyMatrix4(blade.matrixWorld)
-    b.set(.85,3.85,0).applyMatrix4(blade.matrixWorld)
-    streak(a,b,.068,0xffe4a2,4)
-    glow(blade.position,4,0x5affff,2.7)
-    for(let j=0;j<5;j++)emit('spark',blade.position,velocity.set(rand(-3,3),rand(2,9),rand(-3,3)),0x7efbff,.019,.32,7)
   }
 
   const j2=()=>Math.random()<.5?0xff8a3c:0x6fd4ff
@@ -337,8 +340,20 @@ export function createDynamicFX({scene,crater,burst,streak,ring,arc,emit,illumin
   }
 
   function update(g,dt,time){
-    blade.visible=false
+    wave.hide()
     detail=g.detail??1
+    steel.count=0
+    towers.draw(g,dt,time,line,sparks)
+    if(steel.count)steel.instanceMatrix.needsUpdate=steel.instanceColor.needsUpdate=true
+    if(g.channel?.i===12){
+      const q=g.channel.charge,r=gravityRadius(g,q)
+      for(let j=0;j<72*detail;j++){
+        const u=(j*.618+time*.58)%1,t=time*5+j*2.4+u*4,d=r*(1-.68*u)
+        a.set(g.aim.x+d*cos(t),.2+u*(2+4*q),g.aim.z+d*sin(t))
+        b.set(g.aim.x+d*cos(t+.22),a.y+.14,g.aim.z+d*sin(t+.22))
+        streak(a,b,.035+.04*q,j%3?0x943aff:0xffbcff,2)
+      }
+    }
     crater.update(dt)
     for(let j=pulses.length-1;j>=0;j--){
       const p=pulses[j]
@@ -350,7 +365,7 @@ export function createDynamicFX({scene,crater,burst,streak,ring,arc,emit,illumin
     drawWolves(g,time)
   }
   function clear(){
-    blade.visible=false
+    wave.hide();steel.count=0;towers.clear()
     for(const m of heads)m.root.visible=false
     while(pulses.length)spare.push(pulses.pop())
     crater.clear()

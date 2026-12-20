@@ -11,7 +11,8 @@ function smooth(t){
   t=unit(t)
   return t*t*(3-2*t)
 }
-export const runeCharge=c=>c.i===12?unit(c.age/.7):unit(c.charge||0)
+export const runeCharge=c=>unit(c.charge||0)
+export const handRune=i=>[0,1,5,6,9,14,15,17].includes(i)
 // Follow the game's sunset by default. Allow a visual override without
 // changing weather, time of day, or any of their gameplay bonuses.
 export function duskGrade(){
@@ -60,13 +61,13 @@ function rotation(){
 // One held spell, one falling meteor and one fusion can overlap. Inputs are
 // read only. Preserve the last aim briefly when a channel ends or is cancelled.
 export function runeSequence(){
-  const castSpin=rotation(),meteorSpin=rotation(),fusionSpin=rotation()
+  const castSpin=rotation(),meteorSpin=rotation()
   let held=null,fade=0,x,z
   function update(g,dt,draw){
     const c=g.channel
     const detail=g.detail??1
     const meteor=g.shots?.find(p=>p.i===4&&p.point)
-    if(c&&palettes[c.i]&&g.aim){
+    if((c?.i===4||c?.i===10)&&g.aim){
       held=c
       fade=smooth(c.age/.18)
       x=g.aim.x;z=g.aim.z
@@ -82,8 +83,6 @@ export function runeSequence(){
       const t=meteorProgress(meteor),q=meteor.charge||0
       draw(4,meteor.point.x,meteor.point.z,q,1-smooth((t-.12)/.79),meteorSpin(dt,q,detail))
     }
-    const v=g.vision
-    if(v&&palettes[v.i])draw(v.i,v.x,v.z,1,smooth(v.age/.12)*(1-smooth((v.age-.35)/.65)),fusionSpin(dt,1,detail))
   }
   return {update,clear(){held=null;fade=0}}
 }

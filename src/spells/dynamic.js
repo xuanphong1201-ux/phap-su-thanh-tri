@@ -1,3 +1,4 @@
+import {gravityRadius} from './fields.js'
 import {burn} from './combat.js'
 import {gate,spawn} from '../enemies/road.js'
 import {spells} from './book.js'
@@ -28,7 +29,7 @@ function swept(g,a,b,radius,seen,visit,firstOnly=false){
 }
 
 function blast(g,i,point,level,charge,hit){
-  const radius=(i===8?12+level:i===10?5+charge*3+level*.5:10+level*.85)*(g.mods?.special12&&i===12?1.5:1)
+  const radius=i===8?12+level:i===10?5+charge*3+level*.5:gravityRadius(g,charge)
   g.collateral?.(point,radius)
   const site={i,...point,y:.18,radius,charge,duration:5+level}
   for(const e of g.enemies){
@@ -38,10 +39,11 @@ function blast(g,i,point,level,charge,hit){
       hit(g,e,24)
     }else if(i===10)hit(g,e,(105+charge*245)*(1+.23*level))
     else{
+      if(!e.grabbed)e.lift=0
       e.flat=.85
       e.slow=Math.max(e.slow||0,4)
       e.push=0
-      hit(g,e,270+65*level)
+      hit(g,e,(135+270*charge)*(1+.24*level))
     }
   }
   if(i!==8)g.flash={i,age:0,charge}
@@ -52,7 +54,7 @@ function blast(g,i,point,level,charge,hit){
 export function releaseSpell(g,i,sign,start,hit){
   const level=i===5?0:rank(g,i),point={...g.aim}
   const p={i,...start,start,point,level,age:0,seen:new Set()}
-  if(i===8||i===12)return blast(g,i,point,level,0,hit)
+  if(i===8||i===12)return blast(g,i,point,level,clamp(sign.charge||0),hit)
   if(i===13)return summonWolves(g,start,level,sign.side||(point.x<0?-1:1),point)
   if(i===14){
     const charge=clamp(sign.charge||0)
@@ -81,11 +83,11 @@ export function releaseSpell(g,i,sign,start,hit){
   }
   if(i===11){
     const path=sign.path
-    const lengths=path.map((v,j)=>j?distance(v,path[j-1]):0)
-    const length=lengths.reduce((a,b)=>a+b,0)
-    const damage=(78+Math.min(90,length*5))*(1+.23*level)
-    Object.assign(p,{path,lengths,length,damage,progress:0,segment:1,travel:0,
-      radius:.87+level*.15,...path[0],y:.55})
+    let length=0
+    for(let j=1;j<path.length;j++)length+=Math.hypot(path[j].x-path[j-1].x,path[j].y-path[j-1].y)
+    const power=Math.min(1,length/12)
+    Object.assign(p,{path,length,damage:(78+90*power)*(1+.23*level),
+      radius:.55+.75*power+level*.15,x:path[0].x,y:path[0].y,z:-5,seen:new Map()})
     shake(g,7)
   }else if(i===10){
     p.charge=clamp(sign.charge||0)
@@ -135,23 +137,43 @@ export function moveDynamic(g,p,dt,hit){
     return false
   }
   if(i===11){
-    p.progress=clamp(p.age/.52)
-    const end=p.length*p.progress
-    while(p.segment<p.path.length){
-      const a=p.path[p.segment-1],b=p.path[p.segment],len=p.lengths[p.segment]
-      const t=len&&p.progress<1?clamp((end-p.travel)/len):1
-      const next={x:a.x+(b.x-a.x)*t,z:a.z+(b.z-a.z)*t}
-      swept(g,p,next,p.radius,p.seen,e=>hit(g,e,p.damage))
-      Object.assign(p,next)
-      g.collateral?.(p,p.radius+1)
-      trail(g,p)
-      if(t<1)return true
-      p.travel+=len
-      if(p.segment===p.path.length-1)break
-      p.segment++
+    const from=p.z
+    p.z-=49*dt
+    // Sweep the entire upright polyline in depth. Clip each segment against
+    // the actor's expanded vertical bounds before testing horizontal overlap.
+    for(const e of g.enemies){
+      if(e.hp<=0||p.seen.has(e)&&p.seen.get(e)===e.serial)continue
+      const r=p.radius+.65*e.size
+      if(e.z>from+r||e.z<p.z-r)continue
+      const foot=(e.altitude||0)+(e.lift||0)
+      for(let j=1;j<p.path.length;j++){
+        const a=p.path[j-1],b=p.path[j],dx=b.x-a.x,dy=b.y-a.y
+        const lo=foot-p.radius,hi=foot+2.2*e.size+p.radius
+        if(Math.min(a.y,b.y)>hi||Math.max(a.y,b.y)<lo)continue
+        const x1=a.x+dx*(dy?clamp((lo-a.y)/dy):0)
+        const x2=a.x+dx*(dy?clamp((hi-a.y)/dy):1)
+        if(e.x<Math.min(x1,x2)-r||e.x>Math.max(x1,x2)+r)continue
+        p.seen.set(e,e.serial)
+        hit(g,e,p.damage)
+        break
+      }
     }
-    impact(g,p)
-    return false
+    // Sample the whole edge for fire upgrades and collateral, not just its tip.
+    for(const v of g.villagers||[]){
+      if(v.z>from+p.radius||v.z<p.z-p.radius)continue
+      for(let j=1;j<p.path.length;j++){
+        const a=p.path[j-1],b=p.path[j]
+        if(v.x<Math.min(a.x,b.x)-p.radius||v.x>Math.max(a.x,b.x)+p.radius)continue
+        g.collateral?.(v,1)
+        break
+      }
+    }
+    if(g.mods?.special11&&p.age>=(p.nextFire||0)){
+      p.nextFire=p.age+.08
+      const ember=p.path[Math.floor(p.age*83)%p.path.length]
+      burn(g,{i,x:ember.x,z:p.z},true)
+    }
+    return p.z>-spawn-4
   }
   if(i===7||i===9){
     if(i===9&&g.cursor&&g.fx?.ground&&(Math.hypot(g.cursor.x-(p.originCursor?.x??0),g.cursor.y-(p.originCursor?.y??0))>6||p.follow)){

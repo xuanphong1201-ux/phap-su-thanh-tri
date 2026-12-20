@@ -59,7 +59,7 @@ export function createHands({camera,handCamera,skyNoise,sealMap}){
     const size=clamp(aspect/1.64,.456,.855);
     const key=sample&&motion?.stage?null:poseGesture(motion,s);
     if(key)sample=null;
-    const helper=!keyboard || active<0 || active>=5 || (s<0 && active!==4);
+    const helper=!keyboard || active<0 || active===2 || active>=5 || (s<0 && active!==4);
     const kick=castingSide===s||!castingSide ? recoil : 0;
     const bob=sin(time*2.87+s*.78)*.006;
     let scale=size;
@@ -99,7 +99,7 @@ export function createHands({camera,handCamera,skyNoise,sealMap}){
     const pinch=sample?.pinched?1:key?.pinch?key.finger:0;
     const rate=key?(motion.i===5?60:31):16;
     fingers.forEach(({base,tip},i)=>{
-      const extended=open || active===0&&i===0 || active===1&&i>0 || active===2&&i<3;
+      const extended=open || active===0&&i===0 || active===1&&i>0;
       const relaxed=.079+.043*i+.042*sin(time*2.1+i);
       const curl=curls ? curls[i+1] : helper ? relaxed : extended ? .015 : 1;
       const fan=sample ? mix(s*sample.fan[i],0,clamp(curl*1.7)) : key&&motion.i===14?[ -.19,.19,0,0 ][i]:key&&motion.i===7?0:spread[i];
@@ -119,10 +119,10 @@ export function createHands({camera,handCamera,skyNoise,sealMap}){
     thumbTip.rotation.x=approach(thumbTip.rotation.x,pinch?-.4:mix(-.26,-.89,fold),rate,dt);
     thumbTip.rotation.z=approach(thumbTip.rotation.z,pinch?-.55:mix(-.39,-.72,fold),rate,dt);
     focus.position.set(0,.025,.085);
-    if(!sample&&pinch&&motion.cursor){
+    if(!sample&&(pinch||key?.pointing)&&motion.cursor){
       // Align the moving contact with the stroke instead of covering the cursor
       // with the palm. Account for the finger's depth in the hand lens.
-      const p=fingers[pinch-1].end.getWorldPosition(other);
+      const p=fingers[pinch?pinch-1:0].end.getWorldPosition(other);
       const follow=1-Math.exp(-72*dt);
       root.position.x+=follow*((motion.cursor.x/innerWidth-.5)*width*(-p.z/1.08)-p.x);
       root.position.y+=follow*((.5-motion.cursor.y/innerHeight)*height*(-p.z/1.08)-p.y);
@@ -135,6 +135,9 @@ export function createHands({camera,handCamera,skyNoise,sealMap}){
 
   function source(i,sign,point){
     const hand=sign?.side===-1?left:right;
+    if(i===14&&!sign?.side){
+      return left.fingers[0].end.getWorldPosition(point).lerp(right.fingers[0].end.getWorldPosition(other),.5)
+    }
     if(i===0||i===1||i===5||i===11||i===14){
       hand.fingers[i===5&&sign?.finger===2?1:0].end.getWorldPosition(point);
       if(i===1||i===14)point.lerp(hand.fingers[1].end.getWorldPosition(other),.5);
@@ -153,8 +156,8 @@ export function createHands({camera,handCamera,skyNoise,sealMap}){
   }
 
   function cast(i,sign){
-    castingSide=i===4||i===8||i>=15&&i<=20?0:sign?.side||1;
-    action=i>=5?{i,age:0,side:castingSide,finger:sign?.finger}:null;
+    castingSide=i===2||i===4||i===8||i>=15&&i<=20?0:sign?.side||1;
+    action=i===2||i>=5?{i,age:0,side:castingSide,finger:sign?.finger}:null;
     recoil=i===5?.13:1;
     charge=0;
   }
@@ -181,7 +184,7 @@ export function createHands({camera,handCamera,skyNoise,sealMap}){
       spellLight.intensity=.02+.14*focus
       return
     }
-    orb.visible=i>=0&&(i<5||i===14&&!!channel);
+    orb.visible=i>=0&&i!==2&&(i<5||i===14&&!!channel);
     if(!orb.visible){
       charge=0;
       spellLight.intensity=0;

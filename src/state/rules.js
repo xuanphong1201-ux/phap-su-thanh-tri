@@ -2,7 +2,7 @@ export const rarity=['Thường','Hiếm','Huyền thoại']
 export const perks=[
  ['split',2,'fire','Tam hỏa','Hỏa cầu tách thêm hai quả gây 55% sát thương.'],
  ['shatter',1,'ice','Đá bào','Quái chết khi lạnh gây 55 sát thương trong 5 m.'],
- ['chain',1,'zap','Câu điện','Sét liên hoàn lan thêm 2 mục tiêu.'],
+ ['chain',1,'zap','Câu điện','Lôi Trụ lan thêm 2 mục tiêu.'],
  ['refund',0,'mana','Hoàn vốn','10% cơ hội hoàn ma lực vừa dùng.'],
  ['magnet',0,'coin','Nam châm','Tự hút đồ sau 1 giây, tiền nhặt gấp đôi.'],
  ['crit',1,'sword','Trúng chỗ hiểm','15% cơ hội gây gấp đôi sát thương.'],

@@ -18,17 +18,17 @@ Mở [http://127.0.0.1:5173](http://127.0.0.1:5173) trong Chrome hoặc Edge. D�
 
 ## Điều khiển
 
-**Chơi bằng bàn phím** — Di chuột để ngắm. Bấm phím hoặc nhấp biểu tượng phép ở cạnh dưới. Giữ 1–4 hoặc phím cách để tự động thi triển lại khi đủ ma lực và hết hồi chiêu. Phép nâng cao cần bấm lại. Hai tay trong game đổi tư thế theo phép vừa dùng.
+**Chơi bằng bàn phím** — Di chuột để ngắm. Bấm phím hoặc nhấp biểu tượng phép ở cạnh dưới. Giữ 1, 2 hoặc 4 để tự động thi triển lại khi đủ ma lực và hết hồi chiêu. Phép nâng cao cần bấm lại. Hai tay trong game đổi tư thế theo phép vừa dùng.
 
 **Bật camera** — Cho phép truy cập và đưa một hoặc hai bàn tay vào khung hình. Giữ cổ tay và đầu ngón tay trong khung. Hình xem trước phản chiếu như gương. Tay trong game chuyển động theo tay thật, từng ngón gập riêng. Tay không được nhận diện sẽ hạ xuống.
 
-Ngắm bằng đầu ngón trỏ, đầu ngón giữa (dấu OK) hoặc giữa lòng bàn tay. Khi kết ấn, tâm ngắm nằm giữa hai tay. Giữ yên cử chỉ khoảng **0,3 giây** cho vòng sáng đầy. Chỉ các thế cơ bản trong bảng dưới tự lặp khi giữ nguyên. Bàn phím vẫn hoạt động khi bật camera. Nếu camera không khả dụng, trò chơi tự chuyển sang bàn phím.
+Ngắm bằng đầu ngón trỏ, đầu ngón giữa (dấu OK) hoặc giữa lòng bàn tay. Khi kết ấn, tâm ngắm nằm giữa hai tay. Giữ yên cử chỉ khoảng **0,3 giây** cho vòng sáng đầy. Hỏa cầu, Băng tiễn và Hộ thuẫn tự lặp khi giữ nguyên. Ba ngón tách riêng không tung phép cơ bản. Bàn phím vẫn hoạt động khi bật camera. Nếu camera không khả dụng, trò chơi tự chuyển sang bàn phím.
 
 | Phím | Cử chỉ | Phép | Ma lực | Hồi chiêu gốc |
 | --- | --- | --- | --- | --- |
 | 1 | Chỉ ngón trỏ | Hỏa cầu đuổi quái gần tâm ngắm | 8 | 0,46 giây |
 | 2 | Dấu OK: đầu ngón cái chạm đầu ngón trỏ, 3 ngón còn lại duỗi | Băng tiễn bắn 5 mũi theo hình quạt và làm chậm | 19 | 1,6 giây |
-| 3 | Giơ tách 3 ngón (trỏ, giữa, áp út) | Sét liên hoàn đánh tối đa 6 quái | 28 | 3,3 giây |
+| Giữ 3, thả | Chỉ duỗi ngón út ở **cả hai tay**, giữ để dựng trụ điện → **xòe đủ cả hai bàn tay** để phóng sét. Mất dấu tay sẽ hủy | Lôi Trụ gồng tối đa 2,5 giây. Càng lâu càng nhiều trụ và tia sét, đánh rộng và mạnh hơn, sét lan giữa quái | 28 | 3,3 giây |
 | 4 | Nắm **cả hai tay** (một nắm tay dành cho combo: Thiên Lôi, phóng Thương, chém Kiếm Ảnh, Trọng Lực) | Hộ thuẫn chặn sát thương trong 2 giây | Hồi 36 | 5 giây |
 | Giữ phím cách, thả | Xòe hai bàn tay đưa lại gần nhau và **giữ để gồng** (vòng phép mở trên trời) → **gập một bàn tay** để thả | Thiên thạch: gồng càng lâu càng to và đau, tối đa 3 giây phủ cả bản đồ | 65 | 18 giây |
 
@@ -42,7 +42,7 @@ Khi cả hai phép đạt cấp 2 trở lên, có thể chọn thẻ hợp nhấ
 
 | Phím | Phép | Thành phần | Tay trái | Tay phải |
 | --- | --- | --- | --- | --- |
-| Z | Lôi Hỏa Long | Hỏa cầu + Sét liên hoàn | Nắm | Trỏ |
+| Z | Lôi Hỏa Long | Hỏa cầu + Lôi Trụ | Nắm | Trỏ |
 | X | Băng Sơn Giáng | Băng tiễn + Trọng Lực | Nắm | Dấu OK |
 | C | Thần Thương Ánh Sáng | Thương Lửa Thần + Thánh Quang | Nắm | Ba ngón tách |
 | V | Sói Băng | Sói Hồn + Băng tiễn | Trỏ | Nắm |
@@ -89,10 +89,12 @@ Chạy `npm test` để kiểm tra đường dẫn mô-đun, máy chủ, cử ch
 | Sóng Âm | Xòe cả hai tay rồi vỗ nhanh | 7 |
 | Thánh Quang | Duỗi riêng ngón cái và út như gọi điện, giữ rồi xòe, di tay quét tia | Giữ Q, thả và di chuột |
 | Thiên Lôi | Nắm một tay ít nhất 0,3 giây rồi xòe | Giữ 8, thả |
-| Kiếm Ảnh | Xòe 5 ngón → giơ ngón trỏ (thời gian ngừng) → di đầu ngón trỏ vẽ đường kiếm → gập ngón trỏ xuống để chém. Xòe để hủy | 9, kéo chuột trái rồi thả |
-| Trọng Lực | Chỉ duỗi ngón út, sau đó nắm kín | 0 rồi nhấp trái |
+| Kiếm Ảnh | Xòe 5 ngón → giơ ngón trỏ (thời gian ngừng) → di đầu ngón trỏ vẽ đường kiếm → gập ngón trỏ để phóng kiếm khí giữ nguyên hình nét vẽ, bay thẳng xuyên qua quái. Nét càng dài, kiếm khí càng rộng và mạnh. Xòe để hủy | 9, kéo chuột trái rồi thả |
+| Trọng Lực | Xòe một bàn tay → chỉ duỗi ngón út, giữ tối đa 2,5 giây để nâng và làm chậm quái → nắm kín để đập xuống. Gồng lâu tăng sát thương, phạm vi và kích thước vết nứt | Giữ 0, thả |
 | Sói Hồn | Dựng trỏ và út, chạm giữa và áp út vào cái, giữ rồi xoay ngang tay | - |
 | Hỗn Nguyên Cầu | **Hai tay** giơ trỏ + giữa, chạm đầu ngón vào nhau, giữ để gồng → gập một tay để bắn; gồng đầy quét gần hết bản đồ | Giữ =, thả |
+
+Phép bắn ra từ vòng phép đứng trước tay. Thiên thạch và Thiên Lôi có các tầng vòng phép trên trời. Phép diện rộng hiện vòng trên mặt đất.
 
 Thương Lửa Thần, Bão Băng và Thánh Quang tích tối đa 2,5 giây. Theo dõi vòng sáng trên tay và cao độ âm thanh. Thương xuyên địch rồi nổ, bão làm chậm và đóng băng khi tích đầy, tia sáng đi theo tâm ngắm. Mỗi phép nâng cao có 4 cấp. Nhấn **M** để tắt hoặc bật âm thanh.
 
@@ -127,7 +129,7 @@ Bùa xuất hiện cùng những thẻ Lĩnh ngộ khác. Có 25 bùa thuộc ba
 | Kết hợp | Tác dụng |
 | --- | --- |
 | Hơi Nước Nổ | Dùng Hỏa cầu, Thương Lửa Thần hoặc Thiên thạch lên quái đóng băng bằng Bão Băng tích đầy hoặc bùa Tủ đông để nổ lan. Làm chậm đơn thuần chưa đủ. |
-| Điện Giật Tập Thể | Sét liên hoàn chạm quái trên sông hoặc đang đóng băng sẽ lan gấp đôi số mục tiêu và gây choáng 2 giây. Thiên Lôi cũng gây choáng khi đánh trúng những mục tiêu này. |
+| Điện Giật Tập Thể | Lôi Trụ chạm quái trên sông hoặc đang đóng băng sẽ lan gấp đôi số mục tiêu và gây choáng 2 giây. Thiên Lôi cũng gây choáng khi đánh trúng những mục tiêu này. |
 | Ép Thành Bánh | Trong 4 giây sau Trọng Lực, Thiên thạch gây sát thương gấp đôi lên quái bị ép. |
 | Gió Thổi Lửa Bùng | Dùng lửa trong 4 giây sau luồng gió từ Sóng Âm để tăng 75% sát thương và nổ lan. |
 
