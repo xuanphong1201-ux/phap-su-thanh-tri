@@ -167,7 +167,7 @@ export function createCanvas(canvas,g,number){
       ctx.fillRect(0,0,w,h)
       if(g.sand>0){ctx.fillStyle='#e7964255';ctx.fillRect(0,0,w,h)}
       if(dusk(g.day)){ctx.fillStyle='#80246638';ctx.fillRect(0,0,w,h)}
-      hands.paint(w,h,time)
+      hands.paint(w,h,time,project)
     }
   }
   return {

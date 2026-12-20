@@ -1,6 +1,6 @@
 import {T,V,PI,sin,cos,quad,radial,textureCanvas} from '../scene/common.js'
 import {paintSeal} from './rune-art.js'
-import {crownHeight,descent,layerOpacity,palettes,runeSequence} from './rune-stack.js'
+import {skyDepth,runeFlash,runePulse,crownHeight,descent,layerOpacity,palettes,runeSequence} from './rune-stack.js'
 
 export function createSkyRunes(scene,camera,sprite){
   const sequence=runeSequence()
@@ -37,14 +37,14 @@ export function createSkyRunes(scene,camera,sprite){
   const pool=Array.from({length:3},()=>({discs:seals.map(plane),beam:plane(shaft),air:plane(veil)}))
   const pos=V(),tint=new T.Color()
   let time,detail,count
-  function draw(i,x,z,q,alpha,angles){
+  function draw(i,x,z,q,alpha,angles,c){
     if(alpha<=0)return
     const {discs,beam,air}=pool[count++]
     const [color,core]=palettes[i]
     const top=crownHeight(z,camera.fov),span=top-2.45
     const height=-2*z*Math.tan(camera.fov*PI/360)
     const size=Math.min(height*.42,height*camera.aspect*.72,span*1.35)*(.66+.34*q)*(.86+.14*alpha)
-    const power=(3.6+4.1*q)*(1+.045*sin(5*time))
+    const pulse=c?runePulse(c):1,power=(3.6+4.1*q)*pulse
     if(detail>=.54){
       air.visible=true
       air.position.set(x,top-span*.27,z)
@@ -54,14 +54,14 @@ export function createSkyRunes(scene,camera,sprite){
     for(let k=0;k<discs.length;k++){
       const opacity=alpha*layerOpacity(k,q,detail)
       if(!opacity)continue
-      const disc=discs[k],h=descent[k],y=top-span*h
+      const disc=discs[k],h=skyDepth(k,detail),flash=c?runeFlash(c,k):0,y=top-span*h
       disc.visible=true
       disc.position.set(x,y,z)
       // Slight cant toward the lens keeps even the horizon disc legible.
       disc.rotation.set(-PI/2+Math.atan2(y-5.65,-z)-(.26-.09*h),0,angles[k])
-      disc.scale.setScalar(size*(1-.58*h))
+      disc.scale.setScalar(size*(1-.58*h)*(1+.07*flash+.3*(pulse-1)))
       disc.material.opacity=opacity
-      disc.material.color.setHex(color).lerp(tint.setHex(core),k%2?.55:.19).multiplyScalar(power*(1-.27*h))
+      disc.material.color.setHex(color).lerp(tint.setHex(core),k%2?.55:.19).multiplyScalar(power*(1-.27*h)*(1+2*flash))
       sprite(pos.set(x,y,z),size*(.82-.4*h),color,opacity*(.6+.48*q),0,.29)
     }
     beam.visible=true

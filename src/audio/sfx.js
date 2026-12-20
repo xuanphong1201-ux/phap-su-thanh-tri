@@ -1,8 +1,10 @@
+import {chargeSound} from './charge.js'
+import {isCharging,runeCharge} from '../spells/rune-stack.js'
 // Every sound is synthesised with Web Audio: no files to download, no licences.
 // All calls are safe no-ops until unlock() runs inside a user gesture, and in
 // environments without AudioContext (tests, very old browsers).
 const KEY='thanh-tri-sound'
-let ctx,master,bus,amb,wet,noiseBuf,volume=.9,muted=false,ambient=null,loops=new Map(),lastHit=0
+let ctx,master,bus,amb,wet,noiseBuf,volume=.9,muted=false,ambient=null,heldSound=null,lastHit=0
 try{
   const saved=JSON.parse(globalThis.localStorage?.getItem(KEY)||'{}')
   if(typeof saved.volume==='number')volume=saved.volume
@@ -218,28 +220,15 @@ export function waveClear(){
 }
 export function click(){if(ctx)tone('triangle',900,700,.05,{peak:.1})}
 
-// Held channels (thunder, fusion orb) hum while charging.
-export function channel(i){
+export function channel(c,detail){
   if(!ctx)return
-  for(const [k,l] of loops)if(k!==i){l.stop();loops.delete(k)}
-  if(i==null||loops.has(i))return
-  const o=ctx.createOscillator(),o2=ctx.createOscillator(),f=ctx.createBiquadFilter(),g=ctx.createGain()
-  o.type='sawtooth';o2.type='sine'
-  const base=({2:55,12:64,6:85,7:180,9:220,10:70})[i]||110
-  for(const [osc,freq] of [[o,base],[o2,base*2]]){
-    osc.frequency.setValueAtTime(freq,ctx.currentTime)
-    osc.frequency.exponentialRampToValueAtTime(freq*2.5,ctx.currentTime+2.5)
+  if(heldSound&&heldSound.channel!==c){
+    heldSound.stop()
+    heldSound=null
   }
-  f.type='lowpass';f.frequency.value=i===10?900:1400;f.Q.value=4
-  g.gain.setValueAtTime(0,ctx.currentTime);g.gain.linearRampToValueAtTime(.16,ctx.currentTime+.3)
-  if(i===2)g.gain.linearRampToValueAtTime(.33,ctx.currentTime+2.5)
-  o.connect(f);o2.connect(f);f.connect(g);g.connect(out(0))
-  o.start();o2.start()
-  const timer=setInterval(()=>{
-
-    if(i===10||i===2)crackle(ctx.currentTime,rand(-.3,.3),.1,.2)
-  },90)
-  loops.set(i,{stop(){clearInterval(timer);g.gain.cancelScheduledValues(ctx.currentTime);g.gain.setTargetAtTime(0,ctx.currentTime,.05);o.stop(ctx.currentTime+.3);o2.stop(ctx.currentTime+.3)}})
+  if(!isCharging(c))return
+  heldSound??=chargeSound(ctx,bus,noiseBuf,c)
+  heldSound.update(runeCharge(c),detail)
 }
 
 // Ambient bed: wind through the valley and the odd bird.

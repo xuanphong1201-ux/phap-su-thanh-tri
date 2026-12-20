@@ -232,7 +232,7 @@ export function duelUI(g,view,hooks,connectRoom=room){
       return
     }
     const hint=controls.update(sign,now)
-    sound.channel(g.channel?.i??null)
+    sound.channel(g.channel,g.detail)
     if(phase!==game.phase)return
     const flying=phase==='flight'
     if(flying)travel(game.until-now,attack)

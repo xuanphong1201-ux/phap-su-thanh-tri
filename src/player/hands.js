@@ -6,10 +6,10 @@ import {createSigils} from './sigils.js'
 
 const openFan=[.215,.06,-.116,-.34], iceFan=[.247,-.235,-.06,-.15], closedFan=[.035,.01,-.02,-.07];
 
-export function createHands({camera,handCamera,skyNoise,sealMap}){
+export function createHands({camera,handCamera,skyNoise,seals}){
   const left=makeHand(handCamera,-1),right=makeHand(handCamera,1);
   const flames=[left,right].map(r=>halo(r.focus,0xff5919,.42))
-  const sigils=createSigils(handCamera,sealMap);
+  const sigils=createSigils(handCamera,seals);
   const orb=group(handCamera);
   const spellLight=new T.PointLight(spells[0].light,.006,.45,2);
   handCamera.add(spellLight);
@@ -162,7 +162,7 @@ export function createHands({camera,handCamera,skyNoise,sealMap}){
     charge=0;
   }
 
-  function update(dt,time,sign,active=0,progress=0,channel=null,fury=false,focus=0){
+  function update(dt,time,sign,active=0,progress=0,channel=null,fury=false,focus=0,detail=1){
     for(const flame of flames){flame.visible=fury;flame.scale.setScalar(.42+.07*sin(time*12))}
     if(first){dt=1;first=false}
     if(channel)action=null;
@@ -175,7 +175,7 @@ export function createHands({camera,handCamera,skyNoise,sealMap}){
     handCamera.updateMatrixWorld(true);
     if(action&&(action.age+=dt)>.85)action=null;
     const hand=(motion?.side??sign?.side)===-1?left:right;
-    sigils.update(channel,hand,time);
+    sigils.update(channel,hand,time,detail,hand===left?right:left);
     const i=motion?.i??sign?.combo?.i??sign?.id??active;
     if(focus>0&&!motion){
       orb.visible=false

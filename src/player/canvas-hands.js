@@ -1,7 +1,7 @@
-import {handRune} from '../spells/rune-stack.js'
+import {handRune,isCharging,barrel,runeCount,runeSpin,runeCharge,runePulse,runeFlash} from '../spells/rune-stack.js'
 import {poseGesture} from './pose.js'
 import {spells} from '../spells/book.js'
-import {sealCanvas} from '../spells/canvas-runes.js'
+import {sealCanvas,stamp} from '../spells/canvas-runes.js'
 
 // Draw the same finger curls and thrust keyframes when WebGL is unavailable.
 export function canvasHands(ctx,g){
@@ -12,7 +12,7 @@ export function canvasHands(ctx,g){
     sign=s
     if(action&&(action.age+=dt)>.72)action=null
   }
-  function paint(w,h,time){
+  function paint(w,h,time,project){
     const motion=g.channel||action
     const id=motion?.i??sign?.combo?.i??sign?.id??g.active
     for(const side of [-1,1]){
@@ -44,12 +44,31 @@ export function canvasHands(ctx,g){
         halo.addColorStop(0,color);halo.addColorStop(1,color+'00')
         ctx.fillStyle=halo;ctx.fillRect(-r,-.42-r,2*r,2*r)
       }
-      if(motion&&id!==2&&(motion.side||1)===side&&(g.channel||handRune(id)&&motion.age<.32)){
+      if(isCharging(g.channel)&&(id===2||id===4||(motion.side||1)===side)){
+        const q=runeCharge(motion),pulse=runePulse(motion,q)
+        const n=runeCount(q,g.detail)
+        const x=w*(p?.x??.5+side*.31),y=h*(p?.y??.83)-unit*.4
+        const [u,v]=barrel(id)&&g.aim?project(g.aim.x,1.4,g.aim.z):[x,y]
+        ctx.restore()
+        ctx.save()
+        ctx.globalCompositeOperation='lighter'
+        for(let k=0;k<n;k++){
+          const flash=runeFlash(motion,k),t=k*.104
+          const size=unit*(1+.23*k)*(1+.1*flash+.3*(pulse-1))
+          ctx.save()
+          ctx.translate(x+(u-x)*t,y+(v-y)*t)
+          ctx.scale(1,.96-.05*k)
+          ctx.rotate(runeSpin(k,motion.age))
+          ctx.globalAlpha=Math.min(1,.74*pulse+.26*flash)
+          ctx.drawImage(stamp(id,k),-size,-size,2*size,2*size)
+          ctx.restore()
+        }
+      }else if(motion&&!g.channel&&(motion.side||1)===side&&handRune(id)&&motion.age<.32){
         ctx.translate(0,-.24)
         ctx.rotate(-time*.88)
         ctx.shadowBlur=g.detail<.54?0:6
         ctx.shadowColor='#ff1939'
-        ctx.globalAlpha=g.channel?Math.min(1,motion.age*8):1-motion.age/.32
+        ctx.globalAlpha=1-motion.age/.32
         const size=1+.6*(motion.charge||0)
         ctx.scale(size,size)
         ctx.drawImage(seal,-1,-1,2,2)

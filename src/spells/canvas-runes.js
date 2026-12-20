@@ -1,20 +1,26 @@
 import {paintSeal} from './rune-art.js'
 import {gravityRadius} from './fields.js'
-import {handRune,descent,layerOpacity,palettes,runeSequence} from './rune-stack.js'
+import {skyDepth,barrel,isCharging,runeCount,runeColor,runeSpin,runeCharge,runeFlash,runePulse,descent,layerOpacity,palettes,runeSequence} from './rune-stack.js'
 
-export function sealCanvas(k,hollow=false){
+export function sealCanvas(k,hollow=false,color=hollow?'#ff3855':'#fff'){
   const map=document.createElement('canvas')
   map.width=map.height=hollow?256:512
-  paintSeal(map.getContext('2d'),map.width,k,hollow?'#ff3855':'#fff',hollow)
+  paintSeal(map.getContext('2d'),map.width,k,color,hollow)
   return map
 }
 const hex=c=>'#'+c.toString(16).padStart(6,'0')
+
+const stamps=new Map()
+export function stamp(i,k){
+  const key=i*5+k
+  if(!stamps.has(key))stamps.set(key,sealCanvas(k,true,hex(runeColor(i,k))))
+  return stamps.get(key)
+}
 
 // Smaller, cached stamps for machines without WebGL. All positions still
 // come from the fallback camera, including the start of the meteor.
 export function canvasRunes(ctx,r){
   const sequence=runeSequence(),seals=descent.map((_,k)=>sealCanvas(k))
-  const target=sealCanvas(2,true)
   let time,detail
   function disc(map,x,y,width,ratio,angle){
     ctx.save()
@@ -24,7 +30,7 @@ export function canvasRunes(ctx,r){
     ctx.drawImage(map,-width/2,-width/2,width,width)
     ctx.restore()
   }
-  function stack(i,x,z,q,alpha,angles){
+  function stack(i,x,z,q,alpha,angles,c){
     const [u,v]=r.project(x,r.crown(z),z),[a,b]=r.project(x,1.5,z)
     const size=Math.min(innerHeight*.39,innerWidth*.65,Math.max(32,(b-v)*1.55))*(.66+.34*q)
     const [color,core]=palettes[i].map(hex)
@@ -43,10 +49,11 @@ export function canvasRunes(ctx,r){
     ctx.strokeStyle=core
     ctx.stroke()
     for(let k=0;k<5;k++){
-      const h=descent[k],opacity=layerOpacity(k,q,detail)
+      const h=skyDepth(k,detail),opacity=layerOpacity(k,q,detail)
       if(!opacity)continue
-      ctx.globalAlpha=alpha*opacity*(.52+.45*q)
-      disc(seals[k],u+(a-u)*h,v+(b-v)*h,size*(1-h*.58),.255-.09*h,angles[k])
+      const flash=c?runeFlash(c,k):0,pulse=c?runePulse(c,q):1
+      ctx.globalAlpha=Math.min(1,alpha*opacity*(.48+.34*q+.5*flash)*pulse)
+      disc(c?stamp(i,k):seals[k],u+(a-u)*h,v+(b-v)*h,size*(1-h*.58)*(1+.08*flash+.3*(pulse-1)),.255-.09*h,angles[k])
     }
     ctx.shadowBlur=0
     ctx.globalAlpha=alpha
@@ -72,13 +79,21 @@ export function canvasRunes(ctx,r){
     draw(g,dt,clock){
       time=clock;detail=g.detail??1
       sequence.update(g,dt,stack)
-      if(!g.channel||handRune(g.channel.i)||g.channel.i===2)return
+      const c=g.channel
+      if(!isCharging(c)||barrel(c.i)||!g.aim)return
       const [x,y,d]=r.project(g.aim.x,.15,g.aim.z)
+      const q=runeCharge(c),pulse=runePulse(c,q)
+      const n=c.i===4||c.i===10?1:runeCount(q,detail)
+      const size=innerHeight*(c.i===12?2*gravityRadius(g,q):c.i===7?8*(1+q):5+5*q)/d
       ctx.save()
-      ctx.shadowColor='#ff163b'
-      ctx.shadowBlur=detail<.54?0:9
-      ctx.globalAlpha=Math.min(1,g.channel.age*8)
-      disc(target,x,y,innerHeight*(g.channel.i===12?2*gravityRadius(g,g.channel.charge):5)/d,.29,time*.76)
+      ctx.globalCompositeOperation='lighter'
+      ctx.shadowColor=hex(runeColor(c.i,0))
+      ctx.shadowBlur=detail<.54?0:6
+      for(let k=0;k<n;k++){
+        const flash=runeFlash(c,k)
+        ctx.globalAlpha=Math.min(1,.72*pulse+.28*flash)
+        disc(stamp(c.i,k),x,y,size*(1-.15*k)*(1+.09*flash+.25*(pulse-1)),.29+.01*k,runeSpin(k,c.age))
+      }
       ctx.restore()
     }
   }

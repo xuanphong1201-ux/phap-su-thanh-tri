@@ -20,7 +20,7 @@ export function createRenderer(canvas,g,number){
   const {land,sky,skyNoise,sway,crater}=createValley(renderer,scene,handsScene,height)
   const changeMap=terrain(scene,land)
   const runes=createRunes(scene,crater)
-  const hands=createHands({camera,handCamera,skyNoise,sealMap:runes.target})
+  const hands=createHands({camera,handCamera,skyNoise,seals:runes.seals})
   const effects=createVFX(scene,camera,crater)
   const dusk=duskGrade()
   const siege=createSiege(scene)
@@ -122,7 +122,7 @@ export function createRenderer(canvas,g,number){
     const i=g.active
     const progress=g.mode==='play'?1-g.cool[i]/(spells[i].cd*(1-.08*g.p.haste)):.5
     const focus=g.mode==='place'?g.placeFill:g.loot?.reduce((v,p)=>Math.max(v,p.hold/.22),0)
-    hands.update(dt,time,sign,i,progress,g.channel,g.fury>0,focus)
+    hands.update(dt,time,sign,i,progress,g.channel,g.fury>0,focus,g.detail)
   }
   function launch(i,sign){
     const v=hands.muzzle(i,sign)

@@ -1,4 +1,4 @@
-import {handRune,runeCharge} from '../spells/rune-stack.js'
+import {barrel,isCharging,runeCount,runeCharge,runeColor,runePulse,runeSpin,runeFlash} from '../spells/rune-stack.js'
 import {spells} from '../spells/book.js'
 import {T,V,PI,TAU,Y,clamp,sin,cos,group,add,mesh,quad,textureCanvas,halo,poseDummy} from '../scene/common.js'
 
@@ -153,11 +153,13 @@ function gravity(parent){
   return {root,pulse}
 }
 
-export function createSigils(handCamera,sealMap){
-  const seal=mesh(handCamera,quad,new T.MeshBasicMaterial({map:sealMap,transparent:true,
-    depthWrite:false,depthTest:false,blending:T.AdditiveBlending}))
-  seal.material.color.setRGB(4.2,.064,.21)
-  seal.renderOrder=6
+export function createSigils(handCamera,seals){
+  const palm=Array.from({length:2},()=>seals.map(map=>{
+    const disc=mesh(handCamera,quad,new T.MeshBasicMaterial({map,transparent:true,
+      depthWrite:false,depthTest:false,blending:T.AdditiveBlending}))
+    disc.renderOrder=6
+    return disc
+  }))
   const focus=group(handCamera)
   const light=new T.MeshBasicMaterial({transparent:true,depthTest:false,depthWrite:false,blending:T.AdditiveBlending})
   const meter=mesh(focus,new T.RingGeometry(.105,.114,96,1,PI/2),light)
@@ -195,18 +197,25 @@ export function createSigils(handCamera,sealMap){
   }
   const bolt=lightning(handCamera),blade=sword(handCamera),vortex=gravity(handCamera)
   function hide(){
-    seal.visible=false
+    for(const stack of palm)for(const disc of stack)disc.visible=false
     focus.visible=bolt.root.visible=blade.root.visible=vortex.root.visible=false
   }
-  function update(channel,rig,time){
+  function update(channel,rig,time,detail,other){
     hide()
-    if(channel&&!handRune(channel.i)&&channel.i!==2){
-      const q=runeCharge(channel)
-      seal.visible=true
-      rig.focus.getWorldPosition(seal.position)
-      seal.scale.setScalar(rig.root.scale.x*(.29+.052*q))
-      seal.rotation.set(.18,rig.s*.26,-rig.s*time*.88)
-      seal.material.opacity=clamp(channel.age*8)*(.7+.15*q)
+    if(isCharging(channel)&&!barrel(channel.i)){
+      const q=runeCharge(channel),pulse=runePulse(channel,q)
+      const n=runeCount(q,detail)
+      const both=channel.i===2||channel.i===4
+      for(let j=0;j<(both?2:1);j++)for(let k=0;k<n;k++){
+        const hand=j?other:rig
+        const disc=palm[j][k],flash=runeFlash(channel,k)
+        disc.visible=true
+        hand.focus.getWorldPosition(disc.position)
+        disc.scale.setScalar(hand.root.scale.x*(.24+.057*k)*(1+.04*flash))
+        disc.rotation.set(.18+.04*k,hand.s*(.26-.07*k),runeSpin(k,channel.age))
+        disc.material.color.setHex(runeColor(channel.i,k)).multiplyScalar((2+4*flash)*pulse)
+        disc.material.opacity=.55+.3*flash
+      }
     }
     if(channel&&channel.i!==12&&channel.i!==2&&spells[channel.i].charge)return charge(channel,rig,time)
     if(!channel||channel.i<10||channel.i>12)return

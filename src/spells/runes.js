@@ -3,7 +3,7 @@ import {T,textureCanvas} from '../scene/common.js'
 import {paintSeal} from './rune-art.js'
 import {gravityRadius} from './fields.js'
 import {spells} from './book.js'
-import {handRune,palettes,runeCharge,meteorProgress} from './rune-stack.js'
+import {handRune,isCharging,barrel,runeCount,runeSpin,runeColor,runeFlash,runePulse,runeCharge,meteorProgress} from './rune-stack.js'
 const TAU=Math.PI*2
 const looks={
   6:{color:0xff7235,points:5,rings:3,glyphs:15},
@@ -75,6 +75,8 @@ export function createRunes(scene,crater){
   const flat=new T.PlaneGeometry(1,1).rotateX(-Math.PI/2)
   const textures=new Map(Object.entries(looks).map(([i,look])=>[+i,circleTexture(look)]))
   const target=textureCanvas(512,512,(ctx,w)=>paintSeal(ctx,w,2,'#fff',true),false)
+  const seals=Array.from({length:5},(_,k)=>k===2?target:
+    textureCanvas(256,256,(ctx,w)=>paintSeal(ctx,w,k,'#fff',true),false))
   const pool=[]
   function material(map,color){
     return new T.MeshBasicMaterial({map,color,transparent:true,depthWrite:false,blending:T.AdditiveBlending,fog:false,side:T.DoubleSide,forceSinglePass:true,polygonOffset:true,polygonOffsetFactor:-4})
@@ -88,14 +90,14 @@ export function createRunes(scene,crater){
   }
   let cursor=0,detail=1
   function circle(){return pool[cursor++]}
-  const gateways=Array.from({length:4},()=>{
+  const gateways=Array.from({length:3},()=>{
     const disc=new T.Mesh(flat,material(target,0xffffff))
     disc.visible=false
     disc.renderOrder=5
     scene.add(disc)
     return {disc,age:1}
   })
-  let next=1
+  let next=0
   function portal(slot,i,p,q){
     slot.age=0
     slot.q=q
@@ -105,7 +107,7 @@ export function createRunes(scene,crater){
   function launch(i,p,q=0){
     if(!handRune(i))return
     portal(gateways[next],i,p,q)
-    next=next%3+1
+    next=(next+1)%3
   }
   const flashes=[],spare=Array.from({length:8},()=>({}))
   // Flying earth: rocks and dirt clods burst up from big impacts, bounce once
@@ -170,13 +172,51 @@ export function createRunes(scene,crater){
     m.inner.rotation.y=-spin*1.6;m.outer.rotation.y=spin
     m.inner.position.y=.02+.04*Math.sin(time*6)
   }
+  const axis=new T.Vector3(),normal=new T.Vector3(0,1,0)
+  const stack=seals.map(map=>{
+    const disc=new T.Mesh(flat,material(map,0xffffff))
+    disc.visible=false;disc.renderOrder=5
+    scene.add(disc)
+    return disc
+  })
+  function charging(g,muzzle){
+    const c=g.channel
+    const q=isCharging(c)&&g.aim?runeCharge(c):null
+    // Falling spells keep one target marker below their sky stack.
+    const n=q===null?0:c.i===4||c.i===10?1:runeCount(q,detail)
+    for(let k=n;k<stack.length;k++)stack[k].visible=false
+    if(!n)return
+    const i=c.i,pulse=runePulse(c,q),{x,z}=g.aim
+    const origin=barrel(i)?muzzle(i,c):null
+    if(origin)axis.set(x,1.4,z).sub(origin).normalize()
+    const diameter=i===12?2*gravityRadius(g,q):i===7?8*(1+q):5+5*q
+    const ground=(crater?.groundOffset?.(x,z)||0)+.12
+    for(let k=0;k<n;k++){
+      const disc=stack[k],flash=runeFlash(c,k)
+      disc.visible=true
+      const spin=runeSpin(k,c.age)
+      let size
+      if(origin){
+        disc.position.copy(origin).addScaledVector(axis,.09+k*.54)
+        disc.quaternion.setFromUnitVectors(normal,axis)
+        disc.rotateX((k-2)*.05)
+        size=(.46+.09*k)*(.88+.25*q)
+      }else{
+        disc.position.set(x,ground+.065*k,z)
+        disc.rotation.set(.009*k,0,-.006*k)
+        size=diameter*(1-.15*k)
+      }
+      disc.rotateY(spin)
+      disc.scale.setScalar(size*(1+.08*flash+.24*(pulse-1)))
+      disc.material.color.setHex(runeColor(i,k)).multiplyScalar((2.6+flash*5)*pulse)
+      disc.material.opacity=.69+.26*flash
+    }
+  }
   function update(g,time,dt=1/60,muzzle){
     cursor=0;detail=g.detail??1
     stepDebris(Math.min(.05,dt))
     for(const m of pool){m.root.visible=false}
-    const c=g.channel
-    gateways[0].age=1
-    if(c&&handRune(c.i))portal(gateways[0],c.i,muzzle(c.i,c),c.charge)
+    charging(g,muzzle)
     for(const slot of gateways){
       const {disc,age,q}=slot
       disc.visible=age<.32
@@ -186,17 +226,6 @@ export function createRunes(scene,crater){
       disc.scale.setScalar(.45+.27*q+.42*t)
       disc.material.opacity=(1-t)*.95
       slot.age+=dt
-    }
-    if(c&&looks[c.i]&&!handRune(c.i)&&g.aim){
-      const q=runeCharge(c),open=Math.min(1,c.age*7)
-      const m=circle()
-      const size=c.i===12?2*gravityRadius(g,q):Math.min(7.8,Math.max(3.6,-g.aim.z*.21))*(.83+.37*q)
-      place(m,c.i,g.aim.x,g.aim.z,size*(.8+.2*open),time*.76,open,time)
-      m.root.position.y+=.11
-      m.outer.material.map=target
-      m.outer.material.color.setRGB(4.7,.085,.24)
-      m.inner.material.color.setHex(palettes[c.i]?.[0]??looks[c.i].color).multiplyScalar(2.2+q)
-      m.inner.material.opacity=open*.83
     }
     for(const p of g.shots||[]){
       if(p.i===7)place(circle(),p.i,p.x,p.z,2*p.radius,time,.62,time)
@@ -224,11 +253,12 @@ export function createRunes(scene,crater){
     flashes.push(f)
   }
   function clear(){
+    for(const disc of stack)disc.visible=false
     for(const s of gateways){s.age=1;s.disc.visible=false}
     while(flashes.length)spare.push(flashes.pop())
     while(bits.length)free.push(bits.pop())
     rocks.count=0
     for(const m of pool)m.root.visible=false
   }
-  return {update,launch,flash,clear,target,dispose(){for(const map of textures.values())map.dispose()}}
+  return {update,launch,flash,clear,seals,dispose(){for(const map of textures.values())map.dispose()}}
 }

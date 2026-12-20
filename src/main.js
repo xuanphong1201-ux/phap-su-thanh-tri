@@ -408,8 +408,7 @@ function tick(dt,sign,world,real){
   say(stepActions(g,dt))
   dt=world
   stepMagic(g,g.usedSlow&&g.slow>0&&g.enemies.some(e=>e.boss&&e.hp>0)?real:dt)
-  const c=g.channel
-  sfx.channel(c&&(c.i===10||c.i===14||spells[c.i].charge)?c.i:null)
+  sfx.channel(g.channel,g.detail)
   terrainTick(g,dt,hit)
   advance(g,dt)
   fieldTick(g,dt,real)
