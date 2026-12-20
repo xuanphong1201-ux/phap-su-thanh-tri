@@ -1,3 +1,5 @@
+import {practiceState,clearTargets,tickPractice} from './state/practice.js'
+import {openPractice} from './ui/practice.js'
 import {handUI} from './input/picker.js'
 import {mapMenu} from './ui/maps.js'
 import {mapOf,campaignMap,initTerrain,terrainTick} from './state/maps.js'
@@ -39,7 +41,7 @@ const showcase=[
 ].map(([type,x,z,phase])=>({...types[type],type,x,z,phase,special:6}))
 let worldClock=0,readHands,controller,timeout,clock=0,previous=0,ending=0,dirty=true
 init(i=>{
-  if(i<6&&i!==2||i>=15)return use(i)
+  if(i<6&&i!==2||spells[i].pair)return use(i)
   if(i===8||i===13)return act({i,action:'cast'})
   act({i,action:g.channel?.i===i&&g.channel.stage==='holding'?'end':'arm',cursor:g.cursor})
 })
@@ -92,7 +94,7 @@ g.fx=view
 const punchOf={
   0:[5,.035,.35,0],2:[32,.12,1.9,.62,'#cfe8ff'],4:[34,.16,1.8,.6,'#ffb066'],5:[1.5,0,.12,0],6:[22,.1,1.2,.32,'#ffae62'],7:[13,.07,.8,.23,'#94eeff'],
   8:[12,.08,.9,.18,'#fff1c4'],9:[11,.07,.7,.21,'#fff5b2'],10:[26,.13,1.5,.65,'#d8f0ff'],11:[12,.07,.8,.18,'#dff4ff'],
-  12:[34,.17,2,.4,'#c48bff'],13:[18,.1,1.1,.22,'#bff0ff'],14:[30,.15,1.8,.55,'#f0d0ff']
+  21:[38,.18,2,.8,'#ffffff'],12:[34,.17,2,.4,'#c48bff'],13:[18,.1,1.1,.22,'#bff0ff'],14:[30,.15,1.8,.55,'#f0d0ff']
 }
 function feel(i,end){
   const f=punchOf[i]
@@ -150,7 +152,8 @@ const cam=/** @type {HTMLButtonElement} */($('cam'))
 const keys=/** @type {HTMLButtonElement} */($('keys'))
 $('loading').textContent=view.webgl?'':'Đang dùng đồ họa dự phòng.'
 const train=/** @type {HTMLButtonElement} */($('train'))
-cam.disabled=keys.disabled=train.disabled=false
+$('sandbox').disabled=cam.disabled=keys.disabled=train.disabled=false
+$('sandbox').onclick=enterPractice
 $('pause').onclick=pause
 let restoring=null
 function newGame(camera,confirmed=false){
@@ -247,7 +250,7 @@ window.addEventListener('pagehide',event=>{
   g.persist()
   if(!event.persisted){controller?.abort();view.dispose?.()}
 })
-document.addEventListener?.('visibilitychange',()=>{if(document.hidden){if(g.mode==='play')pause();else g.persist()}})
+document.addEventListener?.('visibilitychange',()=>{if(document.hidden){if(g.mode==='play'&&!g.practice)pause();else g.persist()}})
 g.hurt=(damage,source)=>{
   if(g.shield>0)return
   g.clean=false
@@ -266,7 +269,7 @@ g.hurt=(damage,source)=>{
 function close(){$('modal').hidden=true}
 function resetScene(){
   rewards.clear();rewards.weather(null)
-  g.hazard=null;g.sand=0;g.thaw=0;g.vision=null;g.climber=null;g.villagers=[];g.day=1;g.rain=false;g.flash=null
+  g.hole=null;g.hazard=null;g.sand=0;g.thaw=0;g.vision=null;g.climber=null;g.villagers=[];g.day=1;g.rain=false;g.flash=null
   g.event=null;g.zoom=0;g.fires=[];g.loot=[]
   held.clear();words.clear();view.clear()
   cancelAction(g);g.wolves=[];g.combo=null;g.advancedLock=0;readHands?.reset()
@@ -286,6 +289,33 @@ function tracking(){
     readHands.enabled=i=>!!rankOf(g.p,i)
     readHands.reset()
   }
+}
+// The renderer and keyboard keep a stable reference to g. Swap only the
+// session fields, restoring the menu's references before it can persist again.
+function enterPractice(){
+  if(g.mode!=='menu')return
+  if(!readHands)stopCamera()
+  resetScene()
+  const session=practiceState()
+  const previous=Object.fromEntries(Object.keys(session).map(k=>[k,g[k]]))
+  Object.assign(g,session)
+  clearTargets(g,true)
+  tracking()
+  $('menu').hidden=true
+  $('hud').hidden=false
+  $('rainfall').hidden=true
+  g.practice.exit=()=>{
+    if(!g.practice)return
+    stopCamera()
+    $('lab').hidden=true
+    $('hud').classList.toggle('testing',false)
+    Object.assign(g,previous)
+    menu()
+  }
+  openPractice(g,resetScene,g.practice.exit,()=>{
+    if(readHands){cancelAction(g);stopCamera()}
+    else connect(tracking,true)
+  })
 }
 function start(){
   const saved=restoring
@@ -363,6 +393,7 @@ g.place=type=>{
   marker(innerWidth/2,innerHeight*.84,'Quay lại',shopping)
 }
 function pause(){
+  if(g.practice)return g.practice.exit()
   if(g.mode==='place')return shopping()
   if(g.mode==='pause'){tracking();g.mode='play';close();return}
   if(g.mode!=='play')return
@@ -392,7 +423,7 @@ function input(now){
     const sign=readHands(now)
     $('camdebug').textContent=readHands.status?.()||''
     $('ring').style.setProperty('--fill',sign.progress*100+'%')
-    $('sign').textContent=spells[sign.id]?.name||(sign.id===-2?'Xòe tay · chờ combo':'Đưa tay lên')
+    $('sign').textContent=sign.hands.some(h=>h.thumb)?'Giơ ngón cái':spells[sign.id]?.name||(sign.id===-2?'Xòe tay · chờ combo':'Đưa tay lên')
     if(g.mode==='play'&&!g.channel&&sign.id>=0)g.active=sign.id
     if(g.mode==='play'&&g.channel?.source!=='mouse'&&sign.hands.length)g.cursor={x:sign.x*innerWidth,y:sign.y*innerHeight}
     return sign
@@ -402,20 +433,25 @@ function input(now){
 // player can trace the slash calmly; input and the hands keep real time.
 const slowmo=()=>g.channel?.i===11?.06:g.slow>0?.23:g.intro>0?.35:1
 function tick(dt,sign,world,real){
-  tickRun(g,real,world,sign)
+  if(!g.practice)tickRun(g,real,world,sign)
   for(const i of held)use(i)
   if(sign&&(g.channel||!g.loot.some(p=>p.hold>0)))say(cameraActions(g,sign,innerWidth,innerHeight))
   say(stepActions(g,dt))
   dt=world
   stepMagic(g,g.usedSlow&&g.slow>0&&g.enemies.some(e=>e.boss&&e.hp>0)?real:dt)
   sfx.channel(g.channel,g.detail)
-  terrainTick(g,dt,hit)
+  if(!g.practice)terrainTick(g,dt,hit)
   advance(g,dt)
-  fieldTick(g,dt,real)
+  if(!g.practice)fieldTick(g,dt,real)
   if(g.vision&&(g.vision.age+=dt)>1)g.vision=null
 
 
   update(g,view)
+  if(g.practice){
+    tickPractice(g,dt)
+    g.practice.update(sign)
+    return
+  }
   if(!g.hp){
     g.mode='over'
     sfx.channel(null)
@@ -488,7 +524,8 @@ function step(now){
   if(moving||dirty){
     dirty=false;clock+=dt
     const sign=g.mode==='play'?input(now):menuSign
-    const onControl=g.mode==='play'&&sign&&!g.channel&&menuHands(sign,g,$('pause').parentElement)
+    const onControl=g.mode==='play'&&sign&&!g.channel&&menuHands(sign,g,g.practice?$('lab'):$('pause').parentElement)
+    if(g.mode==='menu'&&onControl)return
     if(g.mode==='pvp')duel.frame(now,sign)
     view.prepare(moving?dt:elapsed,clock,sign)
     const slow=g.mode==='play'?slowmo():1

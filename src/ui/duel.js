@@ -9,7 +9,7 @@ const gestures={
   2:'Hai tay duỗi út → xòe cả hai',4:'Hai tay xòe sát nhau → nắm một tay',
   6:'Xòe → trỏ + giữa → nắm',7:'Xòe → trỏ, giữa, áp út sát nhau → xòe',
   9:'Xòe → cái + út → xòe',10:'Xòe → nắm một tay → xòe',
-  12:'Xòe → chỉ duỗi út → nắm',14:'Hai tay giơ trỏ + giữa, chạm đầu ngón → gập một tay'
+  21:'Xòe → giơ riêng ngón cái lên → xòe',12:'Xòe → chỉ duỗi út → nắm',14:'Hai tay giơ trỏ + giữa, chạm đầu ngón → gập một tay'
 }
 const random=()=>crypto.getRandomValues(new Uint32Array(1))[0]
 const icon=i=>'<svg viewBox="0 0 64 64"><use href="#i-'+spells[i].icon+'"/></svg>'

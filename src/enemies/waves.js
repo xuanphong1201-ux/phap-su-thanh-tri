@@ -1,3 +1,4 @@
+import {pullProjectile} from '../spells/black-hole.js'
 import {mapOf,terrainSpeed} from '../state/maps.js'
 import {randomFor} from '../state/progress.js'
 import {lure} from '../state/field.js'
@@ -67,7 +68,7 @@ export function advance(g,dt){
     Object.assign(e,{boss:false,machine:false,name:null},spec,{type,elite,giant,size:spec.size*(giant?2.15:1),age:0,gravity:0,wind:0,rage:false,altitude:0,frozen:0,heal:2,ward:type==='guard'?2:0,
       speed:spec.speed*(g.kind==='daily'?2:1)*(g.event==='blood'?1.3:1)*(1+Math.min(.65,n*.032))*(elite?1.15:1),damage:Math.round(spec.damage*(giant?2:1)*(elite?1.4:1)),gold:(spec.gold+(elite?10:0))*(giant?4:1),hp,max:hp,lane,x:laneX(lane,origin),z:-origin,
       slow:0,flash:0,attack:.7,special:6,phase:g.random()*6,serial:(e.serial||0)+1,
-      stun:0,push:0,recoil:0,flat:0,chillFlash:0,grabbed:false,lift:0,roll:0})
+      stun:0,push:0,recoil:0,flat:0,chillFlash:0,captured:false,pulled:false,throwLeft:0,grabbed:false,lift:0,roll:0})
     e.variant=null
     if(g.map&&!e.machine){
       if(e.boss){e.name=m.boss;e.variant='lord';e.special=4}
@@ -88,12 +89,16 @@ export function advance(g,dt){
     e.recoil=Math.max(0,(e.recoil||0)-dt*3.5)
     e.flat=Math.max(0,(e.flat||0)-dt)
     e.stun=Math.max(0,(e.stun||0)-dt)
-    if(e.hp<=0||e.grabbed||e.frozen>0||e.flat>0)continue
+    if(e.pulled||e.throwLeft>0||e.hp<=0||e.grabbed||e.frozen>0||e.flat>0)continue
     if(e.push>0){
       const step=Math.min(e.push,dt*(7+e.push*4))
       e.push-=step
       e.z=Math.max(-spawn,e.z-step)
-      e.x=laneX(e.lane,-e.z)
+      if(!g.practice)e.x=laneX(e.lane,-e.z)
+      continue
+    }
+    if(g.practice){
+      if(e.type==='bat')e.altitude=2.1+.38*Math.sin(e.phase+=dt*5)
       continue
     }
     if(e.stun>0)continue
@@ -152,6 +157,8 @@ export function advance(g,dt){
     }
   }
   g.arrows=g.arrows.filter(a=>{
+    const pulled=pullProjectile(g,a,dt)
+    if(pulled!==null)return pulled
     a.age+=dt
     a.x+=dt*a.vx;a.y+=dt*a.vy;a.z+=dt*a.vz
     if(a.rock){

@@ -6,7 +6,7 @@ Giữ cổng trên ba đường tiến quân qua sông. Lính khiên đỡ hai �
 
 1. Chọn **Đấu bạn bè (PvP)**, nhập biệt danh rồi chọn **Tạo phòng**. Dùng **Sao chép link** để gửi lời mời hoặc đọc mã phòng 6 ký tự cho bạn. Giữ trang trò chơi mở.
 2. Người bạn mở link hoặc nhập mã ở **Vào phòng**. Biệt danh được lưu trên trình duyệt. Nếu muốn chơi bằng cử chỉ, chọn **Bật camera**. Khi đã thấy tên nhau, cả hai chọn **Sẵn sàng**.
-3. Mỗi thành có 1.000 HP. Mỗi vòng, hai người nhận ba lá phép và lần lượt tấn công. Trong 12 giây, làm cử chỉ trên một lá hoặc giữ phím **1**, **2**, **3** tương ứng rồi thả. Gồng càng lâu, sát thương càng cao. Hết giờ sẽ mất lượt.
+3. Mỗi thành có 1.000 HP. Mỗi vòng, hai người nhận ba lá phép gồng ngẫu nhiên (có thể gồm Hố Đen) và lần lượt tấn công. Trong 12 giây, làm cử chỉ trên một lá hoặc giữ phím **1**, **2**, **3** tương ứng rồi thả. Gồng càng lâu, sát thương càng cao. Hết giờ sẽ mất lượt.
 4. Khi phòng thủ, **xòe cả hai lòng bàn tay**, rồi **nắm cả hai tay** khi vòng xanh thu về trùng vòng vàng. Với bàn phím, giữ rồi thả **phím cách** lúc đó. Lệch tối đa 0,25 giây sẽ chặn hoàn hảo, tối đa 0,5 giây sẽ giảm một nửa sát thương. Mỗi đòn chỉ được chặn một lần.
 
 Thành về 0 HP trước sẽ thua. Cả hai có thể chọn **Đấu lại**. Để tập riêng, chọn **Luyện chặn** ngay trong màn hình tạo phòng. Máy sẽ liên tục tấn công, không cần kết nối với người khác.
@@ -42,8 +42,15 @@ Ngắm bằng đầu ngón trỏ, đầu ngón giữa (dấu OK) hoặc giữa l
 | Giữ 3, thả | Chỉ duỗi ngón út ở **cả hai tay**, giữ để dựng trụ điện → **xòe đủ cả hai bàn tay** để phóng sét. Mất dấu tay sẽ hủy | Lôi Trụ gồng tối đa 2,5 giây. Càng lâu càng nhiều trụ và tia sét, đánh rộng và mạnh hơn, sét lan giữa quái | 28 | 3,3 giây |
 | 4 | Nắm **cả hai tay** (một nắm tay dành cho combo: Thiên Lôi, phóng Thương, chém Kiếm Ảnh, Trọng Lực) | Hộ thuẫn chặn sát thương trong 2 giây | Hồi 36 | 5 giây |
 | Giữ phím cách, thả | Xòe hai bàn tay đưa lại gần nhau và **giữ để gồng** (vòng phép mở trên trời) → **gập một bàn tay** để thả | Thiên thạch: gồng càng lâu càng to và đau, tối đa 3 giây phủ cả bản đồ | 65 | 18 giây |
+| Giữ H, thả | Xòe 5 ngón → cuộn 4 ngón và giơ riêng ngón cái lên → giữ rồi xòe đủ 5 ngón. Nắm kín hoặc mất tay quá 0,6 giây để hủy | Hố Đen hút quái, đạn và mảnh vỡ. Gồng tối đa 3 giây để tăng lực hút, phạm vi và sát thương nổ. Trùm chỉ bị kéo nhẹ khi gồng | 85 | 24 giây |
 
 Nhấn **P** hoặc **Esc** để tạm dừng hoặc tiếp tục. Chọn **Sổ phép** để xem cách chơi. Chọn **Về trình đơn** để tắt camera hoặc đổi chế độ điều khiển.
+
+## Thử chiêu
+
+Chọn **Thử chiêu** ở trình đơn để thử mọi phép cấp 1, kể cả sáu phép hợp nhất và các phép thành phần. Ma lực vô hạn, cổng bất hoại, không có đợt quái. Bỏ chọn **Không hồi chiêu** để thử thời gian hồi thật. Bia rơm gần, giữa và xa tự hồi sinh. Dùng bảng bên để gọi quái, xóa sân hoặc đặt lại bia.
+
+Chọn phép rồi dùng chuột trái hoặc Enter, giữ và thả để gồng. Kéo chuột để vẽ Kiếm Ảnh. Phím tắt và cử chỉ camera vẫn hoạt động. Bảng hiển thị tổng sát thương, số mục tiêu và mức gồng của lần thi triển vừa trúng. **Esc** hoặc **Thoát** trở về trình đơn. Phòng thử không ghi vàng, thành tựu hay tiến trình và giữ nguyên **Chơi tiếp**.
 
 ## Lĩnh ngộ và kết hợp phép
 
@@ -57,7 +64,7 @@ Khi cả hai phép đạt cấp 2 trở lên, có thể chọn thẻ hợp nhấ
 | X | Băng Sơn Giáng | Băng tiễn + Trọng Lực | Nắm | Dấu OK |
 | C | Thần Thương Ánh Sáng | Thương Lửa Thần + Thánh Quang | Nắm | Ba ngón tách |
 | V | Sói Băng | Sói Hồn + Băng tiễn | Trỏ | Nắm |
-| B | Hố Đen | Thiên thạch + Trọng Lực | Dấu OK | Nắm |
+| B | Vẫn Tinh Trọng Áp | Thiên thạch + Trọng Lực | Dấu OK | Nắm |
 | N | Trống Trời | Sóng Âm + Thiên Lôi | Ba ngón tách | Nắm |
 
 ## Công thành và dân làng

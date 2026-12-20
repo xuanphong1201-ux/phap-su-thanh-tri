@@ -1,4 +1,5 @@
 import {paintSeal} from './rune-art.js'
+import {holeRadius} from './black-hole.js'
 import {gravityRadius} from './fields.js'
 import {skyDepth,barrel,isCharging,runeCount,runeColor,runeSpin,runeCharge,runeFlash,runePulse,descent,layerOpacity,palettes,runeSequence} from './rune-stack.js'
 
@@ -84,7 +85,7 @@ export function canvasRunes(ctx,r){
       const [x,y,d]=r.project(g.aim.x,.15,g.aim.z)
       const q=runeCharge(c),pulse=runePulse(c,q)
       const n=c.i===4||c.i===10?1:runeCount(q,detail)
-      const size=innerHeight*(c.i===12?2*gravityRadius(g,q):c.i===7?8*(1+q):5+5*q)/d
+      const size=innerHeight*(c.i===21?2*holeRadius(g,q):c.i===12?2*gravityRadius(g,q):c.i===7?8*(1+q):5+5*q)/d
       ctx.save()
       ctx.globalCompositeOperation='lighter'
       ctx.shadowColor=hex(runeColor(c.i,0))

@@ -55,6 +55,11 @@ export function hit(g,e,base,i=-1,ice=false,frontal=false){
     if(g.run.damage>=10000)g.medals.award('damage')
     if(e.boss&&i!==0)g.pure=false
   }
+  if(g.practice&&g.report){
+    g.report.damage+=dmg
+    g.report.targets.add(e.serial)
+    g.practice.last=g.report
+  }
   e.hp-=dmg;e.flash=.11
   hitSound(e.x,dmg,e.type)
   const heft=e.boss?.15:e.type==='orc'?.5:1
@@ -120,13 +125,14 @@ export function burn(g,p,force=false){
   if(!force&&!g.perks?.burn)return
   g.fires??=[]
   if(g.fires.length>=12)g.fires.shift()
-  g.fires.push({x:p.x,z:p.z,i:p.i,life:3,tick:.5})
+  g.fires.push({report:g.report,x:p.x,z:p.z,i:p.i,life:3,tick:.5})
 }
 export function stepFire(g,dt){
   if(!g.fires?.length)return
   g.fires=g.fires.filter(f=>{
     f.life-=dt
     if((f.tick-=dt)<=0){
+      if(g.practice)g.report=f.report
       f.tick+=.5
       g.collateral?.(f,4)
       for(const e of g.enemies)if(e.hp>0&&distance(e,f)<4)hit(g,e,16,f.i??0)

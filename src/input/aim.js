@@ -15,7 +15,7 @@ export const autoAim={
 const reach=()=>.22*Math.max(globalThis.innerWidth||1024,globalThis.innerHeight||768)
 export function lockTarget(g){
   if(!enabled)return null
-  const alive=(g.enemies||[]).filter(e=>e.hp>0&&!e.grabbed)
+  const alive=(g.enemies||[]).filter(e=>e.hp>0&&!e.grabbed&&!e.captured)
   if(!alive.length)return null
   if(g.cursor&&g.fx?.project){
     let best=null,range=reach()
@@ -31,6 +31,7 @@ export function lockTarget(g){
 // Point the aim at the locked monster. i is the spell about to fly.
 export function assist(g,i){
   if(atHazard(g)&&i!==3){g.aim={...g.hazard};return null}
+  if(i===21)return null
   const e=lockTarget(g)
   if(!e)return null
   const flight=i===4?.72:i===10||i===12?0:.15

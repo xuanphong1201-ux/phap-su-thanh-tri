@@ -1,5 +1,25 @@
 *{box-sizing:border-box}
 [hidden]{display:none!important}
+#menu #sandbox{color:#eddaff;background:linear-gradient(#513670,#251838)}
+#hud.testing :is(#wave,#stats,#treasure,#dock,#pose,.controls){display:none}
+#lab{position:fixed;inset:12px auto 12px 12px;z-index:12;width:clamp(218px,22vw,310px);display:flex;flex-direction:column;gap:8px;padding:14px;border:1px solid #ba975c;border-radius:14px;background:linear-gradient(155deg,#231d33f7,#10131af2);color:#fff2d7;font:13px/1.4 'Be Vietnam Pro',sans-serif;box-shadow:0 6px 30px #08051566;overflow:auto}
+#lab header,.labInput{display:flex;justify-content:space-between;align-items:center;gap:6px}
+#lab strong{font:700 19px 'Noto Serif',serif;color:#ffdd93}
+#lab button{border:1px solid #92765880;border-radius:6px;background:#ffffff0b;color:inherit;padding:6px;font:inherit;cursor:pointer}
+#lab button:hover{background:#483650}
+#lab label{cursor:pointer}
+#lab input{accent-color:#b993ff;vertical-align:middle}
+.labTools{display:grid;grid-template-columns:1fr 1fr;gap:4px;font-size:12px}
+#livePose{font-size:11px;color:#a2e6db}
+#lastHit{background:#0b081b91;padding:8px;border-left:2px solid #b687ff;color:#e4cbff;font-variant-numeric:tabular-nums}
+#picked{font-size:12px;color:#ffde93}
+#practiceList{flex:1;min-height:115px;overflow:auto;scrollbar-width:thin;scrollbar-color:#927658 transparent}
+#practiceList button{display:grid;grid-template-columns:26px 1fr auto;align-items:center;gap:3px 7px;text-align:left;width:100%;margin-bottom:4px;color:var(--ink)}
+#practiceList button[aria-pressed=true]{border-color:var(--ink);background:#8364b73d}
+#practiceList svg{width:24px;height:24px;grid-row:span 2}
+#practiceList small{grid-column:2/4;color:#ded6d6}
+#practiceList kbd{position:static;font:inherit;color:#ffdda3}
+@media(max-height:620px),(max-width:780px){#lab{inset:4px auto 4px 4px;padding:7px;gap:4px;width:196px;font-size:11px}#lab button{padding:4px}.labTools{font-size:10px}}
 :root{
   --linen:#f4e9cf;
   --gold:#e6c381;

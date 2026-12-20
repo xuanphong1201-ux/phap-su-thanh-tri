@@ -12,7 +12,7 @@ const fox=[.62,0,.8,.78,0],cross=[.9,0,.04,1,1]
 export function poseGesture(action,s=1){
   if(!action||action.i<5&&action.i!==2&&!(action.i===4&&action.stage))return null
   const {i,stage,age:t=0,cursor,finger=1}=action
-  if(i!==2&&i!==8&&i!==4&&!(i===14&&!action.side)&&i<15&&(action.side||1)!==s)return null
+  if(i!==2&&i!==8&&i!==4&&!(i===14&&!action.side)&&(i<15||i===21)&&(action.side||1)!==s)return null
   const pose=(curls,x,y,roll=.32,pitch=.1,yaw=.42)=>({
     curls,x:.5+s*x,y,roll:s*roll,pitch,yaw:s*yaw,pinch:false,finger
   })
@@ -35,7 +35,11 @@ export function poseGesture(action,s=1){
     const reach=ease(t/.23)*(1-ease((t-.31)/.31))
     return pose(t<.21?[.82,0,1,1,1]:t<.39?pinch:i===23?fist:open,.29-.14*reach,.67-.16*reach,.31,-.42*reach,.38)
   }
-  if(i===21&&t<.5){
+  if(i===21){
+    if(stage)return pose([0,1,1,1,1],.25,.59-.09*(action.charge||0),-.97,.08,.24)
+    if(t<.52)return pose(open,.22,.5+.18*ease(t/.52),.16,-.48,.24)
+  }
+  if(i===25&&t<.5){
     const reach=ease(t/.11)*(1-ease((t-.16)/.34))
     return pose(open,.28-.16*reach,.66-.18*reach,.15,.2-.75*reach,.2)
   }

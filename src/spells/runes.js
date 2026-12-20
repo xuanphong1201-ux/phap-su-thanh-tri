@@ -1,6 +1,7 @@
 import {T,textureCanvas} from '../scene/common.js'
 
 import {paintSeal} from './rune-art.js'
+import {attract,holeRadius} from './black-hole.js'
 import {gravityRadius} from './fields.js'
 import {spells} from './book.js'
 import {handRune,isCharging,barrel,runeCount,runeSpin,runeColor,runeFlash,runePulse,runeCharge,meteorProgress} from './rune-stack.js'
@@ -134,12 +135,16 @@ export function createRunes(scene,crater){
       b.age=0;b.bounced=false;b.color=palette[Math.floor(Math.random()*palette.length)]
     }
   }
-  function stepDebris(dt){
+  function stepDebris(dt,hole){
     let n=0
     for(let k=bits.length-1;k>=0;k--){
       const b=bits[k]
       b.age+=dt
-      b.vy-=22*dt;b.x+=b.vx*dt;b.y+=b.vy*dt;b.z+=b.vz*dt
+      if(hole&&Math.hypot(b.x-hole.x,b.z-hole.z)<=hole.radius){
+        if(attract(b,hole,dt,1.5))b.age=4
+      }else{
+        b.vy-=22*dt;b.x+=b.vx*dt;b.y+=b.vy*dt;b.z+=b.vz*dt
+      }
       b.rx+=b.spin*dt;b.ry+=b.spin*.7*dt
       const floor=(crater?.groundOffset?.(b.x,b.z)||0)+b.size*.6
       if(b.y<floor){
@@ -189,7 +194,7 @@ export function createRunes(scene,crater){
     const i=c.i,pulse=runePulse(c,q),{x,z}=g.aim
     const origin=barrel(i)?muzzle(i,c):null
     if(origin)axis.set(x,1.4,z).sub(origin).normalize()
-    const diameter=i===12?2*gravityRadius(g,q):i===7?8*(1+q):5+5*q
+    const diameter=i===21?2*holeRadius(g,q):i===12?2*gravityRadius(g,q):i===7?8*(1+q):5+5*q
     const ground=(crater?.groundOffset?.(x,z)||0)+.12
     for(let k=0;k<n;k++){
       const disc=stack[k],flash=runeFlash(c,k)
@@ -214,7 +219,7 @@ export function createRunes(scene,crater){
   }
   function update(g,time,dt=1/60,muzzle){
     cursor=0;detail=g.detail??1
-    stepDebris(Math.min(.05,dt))
+    stepDebris(Math.min(.05,dt),g.hole)
     for(const m of pool){m.root.visible=false}
     charging(g,muzzle)
     for(const slot of gateways){
@@ -242,7 +247,7 @@ export function createRunes(scene,crater){
       place(circle(),f.i,f.x,f.z,f.size*(1+f.age*.6),time*.5,life*life,time)
     }
   }
-  const rubble={4:46,8:10,6:22,10:20,12:102,13:14,14:28}
+  const rubble={21:82,4:46,8:10,6:22,10:20,12:102,13:14,14:28}
   function flash(event){
     if(event.i===14&&!event.end)return
     if(rubble[event.i])debris(event.x,event.z,rubble[event.i],{4:9,12:7,14:6,10:5}[event.i]||3.5)

@@ -1,3 +1,4 @@
+import {horizon} from '../spells/horizon.js'
 import {qualityScaler,displaySettings} from './quality.js'
 import {terrain} from './terrain.js'
 import {mapOf} from '../state/maps.js'
@@ -25,7 +26,7 @@ export function createRenderer(canvas,g,number){
   const dusk=duskGrade()
   const siege=createSiege(scene)
   const actors=createActors(scene,effects.deathFX,number,crater.groundOffset)
-  const quality=qualityScaler()
+  const quality=qualityScaler(),drawHole=horizon(scene,camera)
   let w,h,step=0,baseFov=50
 
   renderer.shadowMap.autoUpdate=false
@@ -66,6 +67,7 @@ export function createRenderer(canvas,g,number){
     // Check the closest actor before the dirt, so aiming at a face works too.
     let closest=Infinity,result
     for(const e of g.enemies){
+      if(e.captured)continue
       const t=(e.z-origin.z)/direction.z
       if(t<=0||t>=closest)continue
       ray.ray.at(t,point)
@@ -134,12 +136,13 @@ export function createRenderer(canvas,g,number){
   function draw(enemies,dt,time){
     siege(g,time)
     bodies.length=0
-    for(const e of enemies)if(!e.machine)bodies.push(e)
+    for(const e of enemies)if(!e.machine&&!e.captured&&!e.dummy)bodies.push(e)
     if(g.climber)bodies.push(g.climber)
     actors.update(bodies,dt,time)
     effects.update(g,dt,time)
     runes.update(g,time,dt,hands.muzzle)
-    pipeline.render(hands.vortex,g.map===1?time:-1,g.shots,time,dusk(g.day))
+    drawHole(g,time)
+    pipeline.render(hands.vortex,g.map===1?time:-1,g.shots,time,dusk(g.day),g.resolution==='low'?null:g.hole)
   }
   return {
     resize,
@@ -158,8 +161,8 @@ export function createRenderer(canvas,g,number){
       for(const resource of owned)resource.dispose()
       crater.dispose();runes.dispose();sun.shadow.dispose();pipeline.dispose();renderer.dispose()
     },
-    snapshot(ctx){ctx.drawImage(canvas,0,0,320,180)},cue:i=>hands.cast(i),webgl:true,prepare,draw,project,ground,launch,shove(){hands.cast(21)},
-    scorch:effects.scorch,arc:effects.arc,impact(e){runes.flash(e);return effects.impact(e)},kill(e){if(e.machine)effects.impact({i:6,x:e.x,y:1,z:e.z,radius:4});else actors.kill(e)},
+    snapshot(ctx){ctx.drawImage(canvas,0,0,320,180)},cue:i=>hands.cast(i),webgl:true,prepare,draw,project,ground,launch,shove(){hands.cast(25)},
+    scorch:effects.scorch,arc:effects.arc,impact(e){runes.flash(e);return effects.impact(e)},kill(e){if(e.dummy)return effects.impact({i:5,x:e.x,y:1,z:e.z});if(e.machine)effects.impact({i:6,x:e.x,y:1,z:e.z,radius:4});else actors.kill(e)},
     clear(){effects.clear();actors.clear();hands.clear();runes.clear()}
   }
 }

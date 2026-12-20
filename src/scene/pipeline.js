@@ -58,13 +58,20 @@ export function createPipeline(renderer,scene,camera,handsScene,handCamera) {
   // Warp only the world behind the pinky sigil. Hands and UI stay sharp.
   const vortex=new T.Vector4(0,0,1,-1),center=new T.Vector3()
   const flame=new T.Vector4()
-  const sao=screenMaterial({dusk:{value:false},flame:{value:flame},tDiffuse:{value:null},useAO:{value:true},mask:{value:occlusionRT.texture},texel:{value:invSize},vortex:{value:vortex}},`
+  const sao=screenMaterial({lens:{value:new T.Vector3()},dusk:{value:false},flame:{value:flame},tDiffuse:{value:null},useAO:{value:true},mask:{value:occlusionRT.texture},texel:{value:invSize},vortex:{value:vortex}},`
     uniform bool dusk;
     uniform bool useAO;uniform sampler2D tDiffuse,mask;
     uniform vec2 texel;
-    uniform vec4 vortex,flame;
+    uniform vec4 vortex,flame;uniform vec3 lens;
     void main(){
       vec2 at=uv0;
+      if(lens.z>0.){
+        vec2 metric=vec2(vortex.z,1.);
+        vec2 q=(at-lens.xy)*metric;
+        float r=length(q)/lens.z;
+        float f=smoothstep(1.04,1.65,r)*(1.-smoothstep(1.65,3.6,r));
+        at+=f*(.18*q+.16*vec2(-q.y,q.x))/metric;
+      }
       if(vortex.w>=0.){
         vec2 metric=vec2(vortex.z,1.);
         vec2 q=(uv0-vortex.xy)*metric;
@@ -179,7 +186,13 @@ export function createPipeline(renderer,scene,camera,handsScene,handCamera) {
   brightQuad.uniforms.source.value=combined.texture
   finish.uniforms.tDiffuse.value=combined.texture
   let level=0
-  function render(sigil,heat,shots,time,dusk){
+  function render(sigil,heat,shots,time,dusk,hole){
+    const lens=sao.uniforms.lens.value
+    lens.z=0
+    if(hole&&level<3){
+      center.copy(hole).project(camera)
+      lens.set(.5+.5*center.x,.5+.5*center.y,.5*hole.size*camera.projectionMatrix.elements[5]/-hole.z)
+    }
     sao.uniforms.dusk.value=dusk
     flame.z=0
     vortex.z=camera.aspect

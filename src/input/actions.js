@@ -86,7 +86,7 @@ export function stepActions(g,dt){
   if(spells[c.i].charge)c.charge=Math.min(1,c.age/spells[c.i].charge)
   if(c.i===10)c.charge=Math.min(1,c.age/2)
   if(c.i===14)c.charge=Math.min(1,c.age*(.5+.12*(g.p.fusion||0)))
-  if(c.age>=8){
+  if(c.age>=8&&c.i!==21){
     cancelAction(g)
     return 'Đã hủy '+spells[c.i].name
   }
@@ -181,6 +181,7 @@ export function cameraActions(g,sign,w,h){
     g.active=sign.id
     if(sign.progress===1){
       aim(g,undefined,sign.id)
+      if(g.practice?.free)g.suppress=.32
       return cast(g,sign.id,sign)
     }
   }

@@ -38,6 +38,27 @@ export function scenery(g,t,put){
     return (c,u,v,d,w,h,l,k=0,rz=0,rx=0)=>put(k,c,x+u,y+v,z+d,w,h,l,rz,rx)
   }
   for(const e of g.enemies){
+    if(e.captured)continue
+    if(e.dummy){
+      const b=at(e.x,e.lift||0,e.z),hay=e.flash>0?snow:straw
+      b(wood,0,1.1,0,.16,2.2,.16)
+      b(wood,0,1.68,0,2.6,.14,.14)
+      b('#387478',0,1.32,0,1,1.18,.69,1)
+      b(hay,0,2.16,0,.8,.82,.74,1)
+      b('#aa622b',0,2.5,0,1.4,.1,1.4,1)
+      b(hay,0,2.68,0,.93,.53,.93,2)
+      b(red,0,1.87,0,.94,.19,.77,1)
+      for(const s of [-1,1]){
+        b(iron,s*.15,2.21,.34,.09,.13,.06,1)
+        b('#397579',s*.69,1.65,0,.76,.43,.43)
+        for(let j=-2;j<=2;j++){
+          b(hay,s*1.14,1.64+j*.065,0,.46,.07,.13,0,s*j*.12)
+          b(hay,s*(.13+j*.07),.85,0,.09,.53,.19,0,s*.24)
+        }
+      }
+      for(let j=0;j<3;j++)b(j===1?snow:red,0,1.38,.34+j*.04,.69-.24*j,.69-.24*j,.08,1)
+      continue
+    }
     if(e.variant){
       const y=(e.lift||0)+(e.altitude||0),b=at(e.x,y,e.z)
       if(e.boss){
@@ -58,7 +79,7 @@ export function scenery(g,t,put){
       }else b(e.color,0,e.size*2,0,.53,.88,.63,4)
     }
     if(!e.machine)continue
-    const b=at(e.x,.05,e.z),cat=e.type==='catapult',body=e.flash>0?snow:wood
+    const b=at(e.x,.05+(e.lift||0),e.z),cat=e.type==='catapult',body=e.flash>0?snow:wood
     b(body,0,.86,0,2.7,.52,3.6)
     for(const s of [-1,1]){
       for(const d of [-1,1]){

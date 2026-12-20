@@ -1,6 +1,6 @@
 import {runeCount} from '../spells/rune-stack.js'
 
-const profiles={2:'pylon',4:'meteor',6:'flame',7:'ice',9:'choir',10:'lightning',11:'blade',12:'gravity',14:'fusion'}
+const profiles={21:'abyss',2:'pylon',4:'meteor',6:'flame',7:'ice',9:'choir',10:'lightning',11:'blade',12:'gravity',14:'fusion'}
 export const chargeProfile=i=>profiles[i]??null
 
 // A fixed graph per hold. Even the intermittent sparks and bells reuse voices.
@@ -71,6 +71,11 @@ export function chargeSound(ctx,bus,buffer,channel){
     layer('sine',460,240,.055,0,14,cold)
     layer('sine',1381,720,.034,.33,3,cold)
     layer('sine',1390,720,.03,.66,-3,cold)
+  }
+  if(kind==='abyss'){
+    layer('sine',29,29,.52,0,3)
+    layer('triangle',58,58,.16,0,7)
+    layer('noise',115,840,.46,0,95)
   }
   if(gravity){
     layer('sine',38,9,.34,0,6)

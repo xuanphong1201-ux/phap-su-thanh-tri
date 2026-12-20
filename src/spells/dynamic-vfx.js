@@ -176,6 +176,7 @@ export function createDynamicFX({scene,crater,burst,streak,ring,arc,emit,illumin
       crush(site,radius)
     }
     burst(site,color,radius,true)
+    if(i===21)addPulse(8,site,.88,radius,color)
     if(i===8||i===12)addPulse(i,site,i===8?.92:.65,radius,color)
   }
 
@@ -361,7 +362,7 @@ export function createDynamicFX({scene,crater,burst,streak,ring,arc,emit,illumin
       else pulse(p)
     }
     for(const p of g.shots)if(p.i>=5)missile(p,time)
-    for(const e of g.enemies)status(e,time)
+    for(const e of g.enemies)if(!e.captured)status(e,time)
     drawWolves(g,time)
   }
   function clear(){

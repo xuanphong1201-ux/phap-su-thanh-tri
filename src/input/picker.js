@@ -38,7 +38,7 @@ export function handUI(){
     const el=document.elementFromPoint(x,y)?.closest('button,select')
     const button=el&&root.contains(el)&&!el.disabled?el:null
     if(g.mode==='play'&&!button&&!h.pinched){dot.hidden=true;choose(h,null,null,sign.time);return false}
-    const roll=g.mode==='draft'&&root.querySelector('article > button.primary:enabled')
+    const roll=g.mode==='draft'&&document.querySelector('#modal article > button.primary:enabled')
     const {hover,pick,fill}=choose(h,button,roll,sign.time)
     dot.style.setProperty('--fill',(fill||0)*100+'%')
     if(hover){highlighted=hover;hover.classList.add('handFocus')}

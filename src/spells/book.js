@@ -33,14 +33,13 @@ export const spells=[
 ]
 
 export const maxRank=4
-export const training=spells.filter(s=>s.price).map(s=>[s.unlock,s.name,s.upgrade,s.price])
 
 export const fusions=[
   [0,2,'Lôi Hỏa Long','Z',0xff5722,'Rồng sét đốt cả đường'],
   [1,12,'Băng Sơn Giáng','X',0x71eaff,'Núi băng đè bẹp và đóng băng'],
   [6,9,'Thần Thương Ánh Sáng','C',0xffd649,'Chùm thương xuyên giáp'],
   [13,1,'Sói Băng','V',0x449fff,'Đàn sói cắn và đóng băng'],
-  [4,12,'Hố Đen','B',0x974fff,'Hút quái vào tâm rồi nghiền nát'],
+  [4,12,'Vẫn Tinh Trọng Áp','B',0x974fff,'Hút quái vào tâm rồi nghiền nát'],
   [8,10,'Trống Trời','N',0xdb93ff,'Sóng sét làm choáng diện rộng']
 ].map(([a,b,name,key,light,effect],j)=>{
   const pose=['trỏ','dấu OK','ba ngón tách'][j%3]
@@ -49,5 +48,10 @@ export const fusions=[
   spells.push(spell)
   return spell
 })
-export const consumed=(p,i)=>fusions.some(s=>p[s.unlock]&&s.pair.includes(i))
+// Append after the six saved fusion ids (15–20).
+spells.push({name:'Hố Đen',cost:85,cd:24,charge:3,light:0x983eff,core:0xfffaff,color:'#d6a9ff',
+  icon:'hole',unlock:'blackHole',price:260,upgrade:'Tăng sát thương và bán kính hút',
+  hint:'Xòe 5 ngón → cuộn bốn ngón, chỉ giơ ngón cái lên và giữ tối đa 3 giây → xòe đủ 5 ngón để phát nổ. Nắm kín hoặc mất tay quá 0,6 giây để hủy.'})
+export const training=spells.filter(s=>s.price).map(s=>[s.unlock,s.name,s.upgrade,s.price])
+export const consumed=(p,i)=>!p.practice&&fusions.some(s=>p[s.unlock]&&s.pair.includes(i))
 export const rankOf=(p,i)=>consumed(p,i)?0:spells[i].unlock?p[spells[i].unlock]||0:p['rank'+i]||1

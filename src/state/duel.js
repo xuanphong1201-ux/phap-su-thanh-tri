@@ -1,6 +1,6 @@
 import {spells} from '../spells/book.js'
 
-export const flight={2:1800,4:2400,6:1600,7:2200,9:1700,10:1500,12:2100,14:2500}
+export const flight={2:1800,4:2400,6:1600,7:2200,9:1700,10:1500,12:2100,14:2500,21:2600}
 export const chargeTime=i=>(spells[i].charge??2)*1000
 export const multiplier=ms=>Math.abs(ms)<=250?0:Math.abs(ms)<=500?.5:1
 

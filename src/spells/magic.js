@@ -1,3 +1,4 @@
+import {stepHole,collapseHole,pullProjectile} from './black-hole.js'
 import {gravityRadius} from './fields.js'
 import {atHazard,strikeLane} from '../state/maps.js'
 import {maxMana} from '../state/save.js'
@@ -8,7 +9,7 @@ import {hit,distance,spellHits,lightning,burn,stepFire,frost} from './combat.js'
 import {releaseSpell,moveDynamic,stepWolves} from './dynamic.js'
 
 export {spells}
-export const manaCost=(g,i)=>g.fury>0?0:Math.ceil(spells[i].cost*(g.perks?.cheap ? .8 : 1))
+export const manaCost=(g,i)=>g.practice||g.fury>0?0:Math.ceil(spells[i].cost*(g.perks?.cheap ? .8 : 1))
 function nearest(g,point){
   let best,range=Infinity
   for(const e of g.enemies){
@@ -34,12 +35,13 @@ export function cast(g,i,sign=null){
   if(i===11&&!(sign?.path?.length>=2))return 'Hãy vẽ một đường kiếm'
   const target=i===0||i===2?nearest(g,g.aim):null
   if(i===2&&!target&&!atHazard(g))return 'Chưa có mục tiêu'
-  if(i>=6)g.advancedLock=.42
+  if(i>=6&&!g.practice)g.advancedLock=.42
+  if(g.practice)g.report={i,damage:0,targets:new Set(),charge:sign?.charge||0}
   const cost=manaCost(g,i)
   if(cost&&g.perks?.refund&&(g.combatRandom||Math.random)()<.1)g.number(0,4,-9,'Hoàn ma lực!','#88ffff')
   else g.mana-=cost
   const rank=rankOf(g.p,i)
-  g.cool[i]=s.cd*(1-.06*(rank-1))*(1-.08*g.p.haste)*(g.fury>0?.5:1)
+  g.cool[i]=g.practice?.free?0:s.cd*(1-.06*(rank-1))*(1-.08*g.p.haste)*(g.fury>0?.5:1)
   if(g.run){
     g.run.casts[i]=(g.run.casts[i]||0)+1
     if(i!==0)g.pure=false
@@ -52,13 +54,14 @@ export function cast(g,i,sign=null){
     g.hazard=null
     return
   }
-  if(i>=15)return fuse(g,i,start)
+  if(i===21)return collapseHole(g,sign?.charge||0)
+  if(s.pair)return fuse(g,i,start)
   if(i>=5)releaseSpell(g,i,sign||{},start,spellHits[i])
   else if(i===0){
     const others=g.perks?.split?g.enemies.filter(e=>e!==target&&e.hp>0):null
     for(const side of g.perks?.split?[0,-1,1]:[0]){
       const dest=side?others.shift()||target:target
-      g.shots.push({i,x:x+side*.6,y,z,start,target:dest,serial:dest?.serial,point:{...g.aim},side})
+      g.shots.push({report:g.report,i,x:x+side*.6,y,z,start,target:dest,serial:dest?.serial,point:{...g.aim},side})
     }
   }else if(i===1){
     const angle=Math.atan2(g.aim.x-x,z-g.aim.z)
@@ -66,7 +69,7 @@ export function cast(g,i,sign=null){
     const fan=g.perks?.fan?3:2
     for(let n=-fan;n<=fan;n++){
       const a=angle+n*.115
-      g.shots.push({i,x,y,z,start,vy,vx:Math.sin(a)*35,vz:-Math.cos(a)*35})
+      g.shots.push({report:g.report,i,x,y,z,start,vy,vx:Math.sin(a)*35,vz:-Math.cos(a)*35})
     }
   }else if(i===2){
     lightning(g,start,target,sign?.charge||0)
@@ -79,7 +82,7 @@ export function cast(g,i,sign=null){
     // A full charge blankets the whole battlefield.
     const charge=i===4?Math.min(1,sign?.charge||0):0
     const base=g.perks?.rock?14:10
-    g.shots.push({i,x,y,z,start,point:{...g.aim},age:0,radius:base+34*charge**1.4,dmg:360*(1+2*charge),charge})
+    g.shots.push({report:g.report,i,x,y,z,start,point:{...g.aim},age:0,radius:base+34*charge**1.4,dmg:360*(1+2*charge),charge})
   }
 }
 
@@ -155,9 +158,13 @@ export function stepMagic(g,dt){
       e.slow=Math.max(e.slow||0,.15)
     }else if(e.lift)e.lift=0
   }
+  stepHole(g,dt)
   stepFire(g,dt)
   stepWolves(g,dt,spellHits[13])
-  g.shots=g.shots.filter(p=>moveShot(g,p,dt))
+  g.shots=g.shots.filter(p=>{
+    if(g.practice)g.report=p.report
+    return pullProjectile(g,p,dt)??moveShot(g,p,dt)
+  })
   g.enemies=g.enemies.filter(e=>{
     if(e.hp>0)return true
     g.pool.push(e)

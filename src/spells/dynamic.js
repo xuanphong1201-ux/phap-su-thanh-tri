@@ -53,7 +53,7 @@ function blast(g,i,point,level,charge,hit){
 
 export function releaseSpell(g,i,sign,start,hit){
   const level=i===5?0:rank(g,i),point={...g.aim}
-  const p={i,...start,start,point,level,age:0,seen:new Set()}
+  const p={report:g.report,i,...start,start,point,level,age:0,seen:new Set()}
   if(i===8||i===12)return blast(g,i,point,level,clamp(sign.charge||0),hit)
   if(i===13)return summonWolves(g,start,level,sign.side||(point.x<0?-1:1),point)
   if(i===14){
@@ -227,7 +227,7 @@ export function summonWolves(g,start,level,side=1,point=g.aim){
   if(g.mods?.special13)sides.push(-sides.at(-1))
   sides.forEach((s,n)=>{
     const p={x:point.x+n*1.5*s,z:Math.min(-gate,point.z-n*3)}
-    g.wolves.push({side:s,point:p,x:s*30,z:p.z,age:-n*.55,level,jaw:0,
+    g.wolves.push({report:g.report,side:s,point:p,x:s*30,z:p.z,age:-n*.55,level,jaw:0,
       radius:3.4+.45*level,carried:[],done:false})
   })
   shake(g,4)
@@ -235,6 +235,7 @@ export function summonWolves(g,start,level,side=1,point=g.aim){
 export function stepWolves(g,dt,hit){
   if(!g.wolves?.length)return
   for(const w of g.wolves){
+    if(g.practice)g.report=w.report
     const before=w.age
     w.age+=dt
     if(w.age<0)continue

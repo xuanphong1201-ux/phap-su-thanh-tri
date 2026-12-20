@@ -188,8 +188,8 @@ export function createHands({camera,handCamera,skyNoise,seals}){
     if(!orb.visible){
       charge=0;
       spellLight.intensity=0;
-      if(i>=21){
-        spellLight.color.setHex([0x6bffec,0xff5722,0xffdf66,0x66ffcf][i-21])
+      if(i>=22){
+        spellLight.color.setHex([0xff5722,0xffdf66,0x66ffcf,0x6bffec][i-22])
         hand.focus.getWorldPosition(spellLight.position)
         spellLight.intensity=.12*Math.sin(Math.PI*Math.min(1,motion.age/.55))
         return

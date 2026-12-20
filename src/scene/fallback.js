@@ -151,7 +151,7 @@ export function createCanvas(canvas,g,number){
     faces=[]
     fx.tick(dt);fx.clear()
     for(const light of lamps)fx.glow(...light)
-    for(const e of enemies)if(!e.machine)drawEnemy(r,e,time)
+    for(const e of enemies)if(!e.machine&&!e.captured&&!e.dummy)drawEnemy(r,e,time)
     if(g.climber)drawEnemy(r,{...g.climber,color:'#82b638'},time)
     siege(g,time,(k,c,x,y,z,w,h,l)=>{
       if(k===0||k===3)box(x,y-h/2,z,w,h,l,c)
@@ -172,7 +172,7 @@ export function createCanvas(canvas,g,number){
   }
   return {
     resize, snapshot(c){c.drawImage(sky,0,0,320,180);c.drawImage(canvas,0,0,320,180)},
-    cue:hands.cue,shove:()=>hands.cue(21),
+    cue:hands.cue,shove:()=>hands.cue(25),
     draw,webgl:false,prepare(dt,clock,sign){
       hands.prepare(dt,sign);f=base*(1+.24*(g.zoom||0))
       if(!document.hidden&&clock>=2&&g.mode==='play')g.detail=[1,.75,.54,.4,.28][quality(g.frameMs)]
@@ -181,8 +181,8 @@ export function createCanvas(canvas,g,number){
     project(x,y,z){const [u,v,d]=project(x,y,z);return [u,v,d>0?0:2]},
     arc:fx.arc,scorch:fx.scorch,
     impact(p){
-      if([4,6,8,10,12].includes(p.i))fx.blast(p)
-      g.burst(p.x,p.y,p.z,p.i===7?'#8dfbff':p.i===9?'#fff2ae':'#ff9133',12)
+      if([4,6,8,10,12,21].includes(p.i))fx.blast(p)
+      g.burst(p.x,p.y,p.z,p.i===21?'#c792ff':p.i===7?'#8dfbff':p.i===9?'#fff2ae':'#ff9133',12)
     },
     launch(i,sign){
       hands.cue(i,sign)

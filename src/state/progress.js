@@ -80,6 +80,7 @@ export const effects=[
   'Đẩy lùi 8 m','Tia rộng gấp đôi','Gọi ba tia','Vệt chém bốc cháy',
   'Tăng gấp rưỡi bán kính','Thêm một đầu sói','Cầu lớn gấp rưỡi'
 ]
+effects[21]='Tăng 50% bán kính hút'
 export function pool(g){
   const cards=perks.filter(p=>p.stack||!g.perks[p.id]).map(p=>({...p,type:'Bùa'}))
   spells.forEach((s,i)=>{

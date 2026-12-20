@@ -69,6 +69,11 @@ function pattern(points,curls,before=''){
 // An open palm casts nothing by itself: it is the opening move of every combo
 // (and two palms together are the meteor seal).
 export const PALM=-2
+export function thumbsUp(p,curls){
+  const span=Math.max(.001,dist(p[0],p[9]))
+  return curls[0]<.52&&curls.slice(1).every(c=>c>.48)&&
+    p[2].y-p[4].y>.29*span&&p[5].y-p[4].y>.18*span&&dist(p[4],p[8])>.42*span
+}
 export function classify(points,curls=fingerCurls(points),pose=pattern(points,curls)){
   // Ice is the "OK sign": thumb and index tips touch, the other three stand up.
   // A plain V is no basic spell any more; after a palm it charges the spear.
@@ -79,7 +84,7 @@ export function classify(points,curls=fingerCurls(points),pose=pattern(points,cu
     case '1100': return -1
     case '1110': return -1
     case '1111': return dist(points[4],points[5])>.34*dist(points[0],points[9])&&!(curls[0]>.68)?PALM:-1
-    case '0000': return curls.slice(1).every(c=>c>.48)&&curls.slice(1).reduce((a,b)=>a+b)>2.58?3:-1
+    case '0000': return thumbsUp(points,curls)?-1:curls.slice(1).every(c=>c>.48)&&curls.slice(1).reduce((a,b)=>a+b)>2.58?3:-1
     default: return -1
   }
 }
@@ -116,7 +121,8 @@ function measure(points,world,label,aspect,poses,time){
   const span=Math.hypot(dx,dy)
   const thumbOut=curls[0]<.55&&dist(p[4],p[17])>1.08*dist(p[5],p[17])
   const call=pose==='0001'&&thumbOut
-  const claw=curls.slice(1).every(c=>c>.28&&c<.76)&&id!==3
+  const thumb=pose==='0000'&&thumbsUp(p,curls)
+  const claw=!thumb&&curls.slice(1).every(c=>c>.28&&c<.76)&&id!==3
   // Compare fingertip separation to this hand's knuckles, independent of camera roll.
   const gaps=Math.max(dist(p[8],p[12]),dist(p[12],p[16]))
   const together=pose==='1110'&&gaps<Math.max(.255*dist(p[0],p[9]),1.15*dist(p[5],p[9]))
@@ -132,7 +138,7 @@ function measure(points,world,label,aspect,poses,time){
   // Midpoint of the index and middle fingertips, mirrored like x.
   const tip={x:1-(points[8].x+points[12].x)/2,y:(points[8].y+points[12].y)/2}
   return {tip,x,y,side,id,curls,roll,fan,pitch:slope(p[9],p[0]),yaw:slope(p[5],p[17]),
-    span,aimX,aimY,call,claw,spear,together,pinky,fox,cross,width,raw,pose,confidence:label?.score||0}
+    span,aimX,aimY,thumb,call,claw,spear,together,pinky,fox,cross,width,raw,pose,confidence:label?.score||0}
 }
 
 export function interpret(landmarks,handedness=[],world=[],preferred=1,aspect=4/3,poses=null,time=0){
@@ -384,8 +390,10 @@ export async function webcam(signal){
     }
     if(now-Math.max(sent,started)>3500)throw new Error('Camera không phản hồi')
     if(now-received>600){
-      if(sign.hands.length)sign=track({time:now,landmarks:[]})
-      else return idle
+      if(received===-Infinity)return idle
+      // Expire motion state even if the final camera frame was already empty.
+      sign=track({time:now,landmarks:[]})
+      received=-Infinity
     }
     const sample=sign
     // Rendering can outpace inference. Deliver motion edges only once.

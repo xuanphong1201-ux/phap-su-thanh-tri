@@ -1,3 +1,4 @@
+import {attract} from './black-hole.js'
 import {spells} from './magic.js'
 import {canvasRunes} from './canvas-runes.js'
 import {towerField} from './pylons.js'
@@ -62,6 +63,7 @@ export function effects(g,r){
     for(const p of g.effects){
       if(p.kind==='dust'){
         p.x+=dt*p.vx;p.y+=dt*p.vy;p.z+=dt*p.vz;p.vy-=dt*20
+        if(g.hole&&attract(p,g.hole,dt,1.5))p.life=0
       }
       p.life-=dt
       if(p.life>0)g.effects[n++]=p
@@ -78,6 +80,22 @@ export function effects(g,r){
   function draw(dt,time){
     towers.draw(g,dt,time,bar,tip)
     runes.draw(g,dt,time)
+    if(g.hole?.size>0){
+      const [x,y,d]=at(g.hole),size=innerHeight*g.hole.size/d
+      ctx.save()
+      ctx.translate(x,y)
+      const halo=ctx.createRadialGradient(0,0,size,0,0,size*3)
+      halo.addColorStop(0,'white');halo.addColorStop(.06,'#eddaff')
+      halo.addColorStop(.22,'#932effa6');halo.addColorStop(1,'#44119900')
+      ctx.fillStyle=halo;ctx.fillRect(-3*size,-3*size,6*size,6*size)
+      for(let j=0;j<84;j++){
+        const u=(time*.64+j*.618)%1,a=j*2.4+u*7,radius=size*(1+4*(1-u)**2)
+        ctx.strokeStyle=j%3?'#b484ff99':'#ffffffcc';ctx.lineWidth=1.6
+        ctx.beginPath();ctx.arc(0,0,radius,a,a+.17*u);ctx.stroke()
+      }
+      ctx.fillStyle='black';ctx.beginPath();ctx.arc(0,0,size,0,7);ctx.fill()
+      ctx.restore()
+    }
     if(g.channel?.i===12){
       const [x,y,d]=r.project(g.aim.x,.1,g.aim.z)
       const size=gravityRadius(g,g.channel.charge)*innerHeight/d
@@ -88,6 +106,7 @@ export function effects(g,r){
       }
     }
     for(const e of g.enemies){
+      if(e.captured)continue
       const [x,y,d]=r.project(e.x,2.22*e.size+(e.altitude||0)+(e.lift||0),e.z)
       const w=Math.max(24,innerHeight*1.4*e.size/d)
       ctx.fillStyle='#24142a';ctx.fillRect(x-w/2-1,y-1,w+2,6)
@@ -167,8 +186,8 @@ export function effects(g,r){
             ctx.lineTo(x+r*Math.cos(a),y+.32*r*Math.sin(a));ctx.stroke()
           }
         }
-        glow(p.x,1,p.z,'#ff8228',size*d/innerHeight)
-        ctx.beginPath();ctx.strokeStyle='#ffde6f';ctx.lineWidth=6*p.life
+        glow(p.x,1,p.z,p.i===21?'#af4aff':'#ff8228',size*d/innerHeight)
+        ctx.beginPath();ctx.strokeStyle=p.i===21?'#cb93ff':'#ffde6f';ctx.lineWidth=6*p.life
         ctx.ellipse(x,y,size*(1-p.life),size*.33*(1-p.life),0,0,7);ctx.stroke()
       }
     }

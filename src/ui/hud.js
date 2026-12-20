@@ -28,6 +28,7 @@ const themes=[
   {pose:'Dấu đầu sói',a:'#9fe3ff',b:'#1c4a63'},
   {pose:'2 tay trỏ+giữa chạm',a:'#d9a8ff',b:'#4b2470'}
 ]
+themes[21]={pose:'Giơ ngón cái → xòe',a:'#dabaff',b:'#32125e'}
 let slots
 export function init(use){
   slots=spells.map((s,i)=>{
@@ -91,6 +92,7 @@ export function update(g,view){
       2:mouse?'Thả phím 3 để phóng sét':'Xòe cả hai tay để phóng sét',
       11:mouse?(c.stroke?'Thả chuột để phóng kiếm khí':'Kéo chuột trái để vẽ'):'Di ngón trỏ để vẽ · Gập ngón trỏ để phóng kiếm khí',
       12:mouse?'Thả phím 0 để đập xuống':'Giữ ngón út để gồng · Nắm kín để đập xuống',
+      21:mouse?'Thả để phát nổ':'Xòe 5 ngón để nổ · Nắm kín để hủy',
       13:'Xoay ngang bàn tay',
       14:mouse?'Thả phím':'Đẩy tay tới'
     }
@@ -211,7 +213,7 @@ export function guide(back){
     <p>Từ đợt 3 có thể gặp Trăng Máu, Mưa Vàng, Sương Mù, Quái Khổng Lồ hoặc Bão Sét. Trùm nổi giận ở vạch nửa máu. Xem Thành tựu ở trình đơn.</p>`+rows+
     '<p>Mặc định, giữ phép cơ bản 0,2 giây. Phép nâng cao cần xòe đủ 5 ngón trước mỗi lần dùng, đổi thế trong 2 giây. Sau khi tung phép, chờ 0,42 giây rồi xòe lại. Nắm cả hai tay để tạo khiên. Lôi Trụ bắt đầu trực tiếp bằng hai ngón út.</p>'+
     '<p>Chỉ nút 0,6 giây hoặc chụm trỏ và cái để chọn. Nắm tay 0,85 giây để đổi thẻ. Dùng Tab và Enter để mua và đặt. E nhặt đồ, D búng, phím mũi tên để ngắm. Bắn tinh thể vàng để kích hoạt bẫy theo lối. Nhấn 9, vẽ bằng phím mũi tên rồi Enter để phóng kiếm khí.</p>'+
-    '<p>Giữ rồi thả 3, 5, 6, Q, 0 để tích tối đa 2,5 giây. Phím 8 và = cũng giữ rồi thả. Nhấn 9 rồi kéo chuột trái để vẽ kiếm, thả để phóng kiếm khí. Nhấn 7 để vỗ, - để gọi sói. Chuột trái búng đạn. Nhấn T đổi tự ngắm, P hoặc Esc tạm dừng.</p>',[['Quay lại',back]])
+    '<p>Giữ H tối đa 3 giây rồi thả để kích nổ Hố Đen. Giữ rồi thả 3, 5, 6, Q, 0 để tích tối đa 2,5 giây. Phím 8 và = cũng giữ rồi thả. Nhấn 9 rồi kéo chuột trái để vẽ kiếm, thả để phóng kiếm khí. Nhấn 7 để vỗ, - để gọi sói. Chuột trái búng đạn. Nhấn T đổi tự ngắm, P hoặc Esc tạm dừng.</p>',[['Quay lại',back]])
 }
 
 export function shop(g,next){

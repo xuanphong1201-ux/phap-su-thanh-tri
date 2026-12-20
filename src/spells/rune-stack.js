@@ -5,7 +5,7 @@ export const palettes={
   9:[0xffb935,0xfffbdc],10:[0x367aff,0xe0faff],12:[0xa13fff,0xffcaff],
   14:[0xff509b,0x9eeaff],15:[0xff3216,0xffda83],16:[0x32dfff,0xe4ffff],
   17:[0xffc552,0xfffdec],18:[0x349dff,0x9fffff],19:[0x843aff,0xff96e9],
-  20:[0x695aff,0xe6faff]
+  21:[0x983eff,0xfffaff],20:[0x695aff,0xe6faff]
 }
 const unit=x=>Math.max(0,Math.min(1,x))
 function smooth(t){
@@ -22,7 +22,7 @@ export function runeCharge(c){
   }
   return unit(length*9/(globalThis.innerHeight||720)/12)
 }
-export const isCharging=c=>c&&(c.i===11?c.stage==='drawing':!!palettes[c.i]&&c.i<15)
+export const isCharging=c=>c&&(c.i===11?c.stage==='drawing':!!palettes[c.i]&&(c.i<15||c.i===21))
 export const runeLimit=(detail=1)=>detail>=.75?5:detail>=.54?4:3
 export const runeCount=(q,detail)=>Math.min(runeLimit(detail),1+Math.floor(unit(q)*100/23))
 export const barrel=i=>i===6||i===9||i===11||i===14
@@ -52,6 +52,7 @@ export function crownHeight(z,fov){
   return 5.65-z*Math.tan(Math.atan(.69*Math.tan(fov*Math.PI/360))-.178)
 }
 export function meteorPosition(p,fov,out){
+  if(p.pulled){out.x=p.x;out.y=p.y;out.z=p.z;return out}
   const t=meteorProgress(p)
   out.x=p.point.x
   out.y=crownHeight(p.point.z,fov)*(1-t*t)

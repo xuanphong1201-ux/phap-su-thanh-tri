@@ -25,11 +25,11 @@ function contacts(state,h,s,events){
   const [index,middle]=s.fingers
   const folded=h.id===3&&index.curl>.77&&middle.curl>.77
   const closed=folded&&Math.min(index.gap,middle.gap)>.105
-  h.pinched=!closed&&!h.fox&&!h.pinky&&!h.call&&index.gap<(state.pinched?.39:.26)&&index.gap<middle.gap+.05
+  h.pinched=!closed&&!h.thumb&&!h.fox&&!h.pinky&&!h.call&&index.gap<(state.pinched?.39:.26)&&index.gap<middle.gap+.05
   h.pinchFinger=h.pinched?1:middle.gap<.23?2:0
   if(h.pinched){h.aimX=s.pinch.x;h.aimY=s.pinch.y;s.open=false}
   state.pinched=h.pinched
-  if(state.armed||closed||h.fox||h.pinky||h.call||h.claw){state.pressed=[];return}
+  if(state.armed||h.thumb||closed||h.fox||h.pinky||h.call||h.claw){state.pressed=[];return}
   // A thumb moving away from a stationary finger is a release, not a flick.
   // Allow a couple of samples between breaking contact and full extension.
   for(const [j,f] of s.fingers.entries()){
@@ -75,11 +75,11 @@ function combos(state,h,s,events,fists,locked){
     state.waitClosed=s.open
     h.combo=null
   }
-  const fist=h.id===3&&!h.pinched
+  const fist=h.id===3&&!h.thumb&&!h.pinched
   if(i){
     const age=t-state.armedAt
-    h.combo={i,progress:unit(age/(i===10||i===14?2000:2500)),armed:true}
-    if(age>8000)return finish('cancel')
+    h.combo={i,progress:unit(age/(i===21?3000:i===10||i===14?2000:2500)),armed:true}
+    if(age>8000&&i!==21)return finish('cancel')
     // Sword: draw with the raised index fingertip, fold it down to slash.
     if(i===11){
       const tip=s.fingers[0]
@@ -90,6 +90,12 @@ function combos(state,h,s,events,fists,locked){
         events.push(event(i,'move',h,tip))
         state.seen=t
       }else if(t-state.seen>400)return finish('cancel')
+      return
+    }
+    if(i===21){
+      if(h.id===3||t-state.seen>600)return finish('cancel')
+      if(s.open)return finish('end')
+      if(h.thumb)state.seen=t
       return
     }
     if(i===12){
@@ -125,7 +131,7 @@ function combos(state,h,s,events,fists,locked){
   }
   if(t-state.palmAt>2000){state.candidate=null;return}
   h.combo={ready:true}
-  const next=s.open?0:h.fox?13:h.call?9:h.pinky?12:h.id===0?11:h.spear?6:h.together?7:fist&&fists===1?10:0
+  const next=s.open?0:h.thumb?21:h.fox?13:h.call?9:h.pinky?12:h.id===0?11:h.spear?6:h.together?7:fist&&fists===1?10:0
   if(next!==state.candidate){state.candidate=next;state.since=t}
   if(!next)return
   const delay=({10:300,13:240,14:180,11:50,12:60})[next]||150
@@ -170,6 +176,7 @@ export function createMotionTracker(enabled=()=>false){
     const events=[]
     for(const [side,state] of states){
       const last=state.history.at(-1)
+      if(state.armed===21&&t-last.t<=600)continue
       if(t-last.t<=250&&hands.some(h=>h.side===side))continue
       if(state.armed)events.push(event(state.armed,'cancel',last))
       states.delete(side)

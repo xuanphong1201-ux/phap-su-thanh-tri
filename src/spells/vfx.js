@@ -1,3 +1,4 @@
+import {attract} from './black-hole.js'
 import {bloomCore,T, V, PI, TAU, Y, sin, cos, pow, clamp, mix, rand, pick, add, group, mesh, ball, flat} from '../scene/common.js'
 import {spells as book} from './magic.js'
 import {createDynamicFX} from './dynamic-vfx.js'
@@ -294,7 +295,7 @@ export function createVFX(scene,camera,crater) {
       streak(rimStart,rimEnd,.026*(1-u),b.c,4*(1-u))
     }
   }
-  function updateEffects(dt) {
+  function updateEffects(dt,hole) {
     if(releaseAge<.15){
       const fade=1-releaseAge/.15
       billboard(glows,release,.46,releaseColor,3*fade*fade,.4,.74,2)
@@ -317,6 +318,7 @@ export function createVFX(scene,camera,crater) {
       if(cloud||feather)p.v.multiplyScalar(Math.exp(-dt*(cloud?2.4:.97)));
       if(feather)p.v.x+=dt*6*sin(p.phase+7*p.age);
       p.v.y-=p.gravity*dt;pos.addScaledVector(p.v,dt);
+      if(hole&&attract(pos,hole,dt,1.4)){retire(i);continue}
       const floor=heavy?crater.groundOffset(pos.x,pos.z)+.49*p.size:.06
       if(pos.y<floor&&p.v.y<0) {
         if(p.kind==='stone'||heavy){
@@ -642,7 +644,7 @@ export function createVFX(scene,camera,crater) {
       illuminate(shield.position,book[3].light,11)
       if(t<1)billboard(glows,shield.position,1.35,book[3].light,.44*(1-t))
     }
-    updateEffects(dt)
+    updateEffects(dt,g.hole)
   }
   function clear(){
     releaseAge=1

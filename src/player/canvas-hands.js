@@ -23,7 +23,7 @@ export function canvasHands(ctx,g){
       const unit=Math.min(w/18,h/10)
       ctx.save()
       ctx.translate(w*(p?.x??.5+side*.31),h*(p?.y??.83))
-      ctx.rotate(p?.roll??side*.35);ctx.scale(side*unit,unit)
+      ctx.rotate(id===21&&key&&motion.stage?-key.roll:p?.roll??side*.35);ctx.scale(side*unit,unit)
       function stroke(x,y,u,v,r,color){
         ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(u,v)
         ctx.strokeStyle=color;ctx.lineWidth=r;ctx.lineCap='round';ctx.stroke()

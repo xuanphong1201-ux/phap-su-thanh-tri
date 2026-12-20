@@ -146,6 +146,7 @@ const impacts={
   12(t,p){boom(t,p,2);for(let k=0;k<16;k++)noise(.06,{t:t+.1+rand(0,1.2),peak:rand(.2,.45),pan:p+rand(-.7,.7),f0:rand(200,1100),q:2})},
   11(t,p){noise(.05,{t,peak:1,pan:p,type:'highpass',f0:3000});noise(.3,{t,peak:.6,pan:p,f0:3500,f1:600,q:2});thump(t,p,.8)},
   13(t,p){noise(.08,{t,peak:1.2,pan:p,f0:900,q:.5});tone('sine',130,40,.3,{t,peak:1.2,pan:p});boom(t+.02,p,.7);growl(t+.3,p,.5)},
+  21(t,p){boom(t,p,2.5);tone('sine',74,21,2.4,{t,peak:1.3,pan:p});noise(1.9,{t,peak:.8,pan:p,type:'lowpass',f0:1700,f1:60})},
   14(t,p){boom(t,p,2);crackle(t,p,.5,.4);for(let k=0;k<4;k++)tone('sine',rand(1800,3000),1500,.3,{t:t+k*.05,peak:.12,pan:p})}
 }
 const pan=x=>clamp((x||0)/14,-1,1)
