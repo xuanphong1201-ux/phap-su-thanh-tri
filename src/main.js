@@ -92,6 +92,32 @@ for(const [name,play] of [['launch',(i)=>{sfx.cast(i,g.aim?.x);if(i===2)feel(2)}
   if(typeof base==='function')view[name]=(...args)=>{play(...args);return base.apply(view,args)}
 }
 for(const type of ['pointerdown','keydown'])window.addEventListener(type,()=>sfx.unlock(),{capture:true})
+const shake=$('shake'),stats=$('frameStats')
+try{shake.selectedIndex=['0','1','2'].includes(localStorage.getItem('thanh-tri-shake'))?Number(localStorage.getItem('thanh-tri-shake')):1}catch{shake.selectedIndex=1}
+g.shakeLevel=shake.selectedIndex
+shake.onchange=()=>{
+  g.shakeLevel=shake.selectedIndex
+  try{localStorage.setItem('thanh-tri-shake',String(g.shakeLevel))}catch{}
+}
+let count=0,interval=0,worst=0
+window.addEventListener('keydown',e=>{
+  if(e.code!=='F3')return
+  e.preventDefault()
+  if(!e.repeat){stats.hidden=!stats.hidden;count=interval=worst=0}
+})
+function profile(ms,sign){
+  if(stats.hidden||ms<=0||ms>500)return
+  const m=readHands?.metrics
+  if(m&&sign?.time!==undefined&&sign.time!==m.sample){
+    m.sample=sign.time
+    m.render=Math.max(0,performance.now()-(m.source??sign.time))
+  }
+  count++;interval+=ms;worst=Math.max(worst,ms)
+  if(interval<500)return
+  stats.textContent=Math.round(count*1000/interval)+' FPS · '+(interval/count).toFixed(1)+' ms · đỉnh '+worst.toFixed(1)+' ms'+
+    (m?'\nẢnh '+m.bitmap.toFixed(1)+' · Mô hình '+m.inference.toFixed(1)+' · Cử chỉ '+m.classify.toFixed(2)+' · Đến lúc vẽ '+m.render.toFixed(1)+' ms':'')
+  count=interval=worst=0
+}
 const mute=$('mute')
 function showMute(){mute.classList.toggle('off',sfx.isMuted());mute.title=sfx.isMuted()?'Bật âm thanh (M)':'Tắt âm thanh (M)'}
 mute.onclick=()=>{sfx.unlock();sfx.setMuted(!sfx.isMuted());showMute()}
@@ -198,7 +224,10 @@ g.persist=()=>{
   const state=between?{...g,map:campaignMap(g.startMap,g.wave+1,g.rotate&&g.kind==='campaign'),wave:g.wave+1,mana:maxMana(g.p),event:undefined,goal:null,clean:true,pure:true}:g
   if((!saveRun(state)||!save(g.p))&&!warned){warned=true;notice('Không thể lưu tiến trình trên trình duyệt này.')}
 }
-window.addEventListener('pagehide',g.persist)
+window.addEventListener('pagehide',event=>{
+  g.persist()
+  if(!event.persisted){controller?.abort();view.dispose?.()}
+})
 document.addEventListener?.('visibilitychange',()=>{if(document.hidden){if(g.mode==='play')pause();else g.persist()}})
 g.hurt=(damage,source)=>{
   if(g.shield>0)return
@@ -320,7 +349,7 @@ function pause(){
   if(g.mode!=='play')return
   g.mode='pause';g.persist();held.clear();cancelAction(g);readHands?.reset();sfx.channel(null)
   const show=()=>modal('Tạm dừng','<p>Đợt '+g.wave+' · '+g.p.gold+' vàng</p>',
-    [['Chơi tiếp',pause],['Sổ phép',()=>guide(show)],['Tự ngắm: '+(autoAim.on?'Bật':'Tắt'),()=>{autoAim.on=!autoAim.on;show()}],...(g.camera?[['Luyện tay',()=>{close();trainer(show)}]]:[]),['Về trình đơn',menu]])
+    [['Chơi tiếp',pause],['Sổ phép',()=>guide(show)],['Rung màn hình · '+shake.value,()=>{shake.selectedIndex=(g.shakeLevel+1)%3;shake.onchange();show()}],['Tự ngắm: '+(autoAim.on?'Bật':'Tắt'),()=>{autoAim.on=!autoAim.on;show()}],...(g.camera?[['Luyện tay',()=>{close();trainer(show)}]]:[]),['Về trình đơn',menu]])
   show()
 }
 function use(i,sign=null){
@@ -367,7 +396,7 @@ function tick(dt,sign,world,real){
   fieldTick(g,dt,real)
   if(g.vision&&(g.vision.age+=dt)>1)g.vision=null
 
-  g.shake=Math.max(0,g.shake-45*dt)
+
   update(g,view)
   if(!g.hp){
     g.mode='over'
@@ -417,10 +446,14 @@ function frame(now){
     dirty=true
     g.animate=Math.max(0,(g.animate||0)-elapsed)
   }
+  g.frameMs=now-previous
   previous=now
+  g.shake=Math.max(0,Math.min(32,g.shake)-105*real)
+  g.kick=Math.min(1,g.shake/28)*g.shakeLevel*.5
+  g.shakeTime=(g.shakeTime||0)+real
   // Hit-stop: the world nearly freezes for a few frames after a heavy blow.
   if(g.hitstop>0){g.hitstop-=dt;dt*=.07}
-  g.punch=Math.max(0,(g.punch||0)-dt*6)
+  g.punch=Math.max(0,(g.punch||0)-real*9)
   g.flashA=Math.max(0,(g.flashA||0)-dt*3.2)
   flashEl.style.opacity=String(g.flashA)
   if(moving||dirty){
@@ -433,7 +466,8 @@ function frame(now){
     if(g.mode==='play')tick(dt,onControl?null:sign,dt*slow,real)
     worldClock+=dt*slow
     view.draw(g.mode==='menu'?showcase:g.enemies,dt*slow,worldClock)
-    words.update(dt)
+    words.update(real)
+    profile(g.frameMs,sign)
   }
   requestAnimationFrame(frame)
 }

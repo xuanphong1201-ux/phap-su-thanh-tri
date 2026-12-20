@@ -1,9 +1,12 @@
-import {T, V, PI, TAU, Y, sin, cos, pow, clamp, mix, rand, pick, add, group, mesh, ball, flat} from '../scene/common.js'
+import {bloomCore,T, V, PI, TAU, Y, sin, cos, pow, clamp, mix, rand, pick, add, group, mesh, ball, flat} from '../scene/common.js'
 import {spells as book} from './magic.js'
 import {createDynamicFX} from './dynamic-vfx.js'
 
 export function createVFX(scene,camera,crater) {
-  const particles=[],free=[],bursts=[]
+  const particles=[],free=Array.from({length:560},()=>({pos:V(),v:V()})),bursts=[]
+  const burstPool=Array.from({length:40},()=>({pos:V()}))
+  const velocity=V(),site=V(),offset=V()
+  let detail=1,budget=0
   let time=0
   // One permanent light and bounded particle batches, even during overlapping impacts.
   const light = add(scene,new T.PointLight(0xff8639,0,12,2));
@@ -39,10 +42,6 @@ export function createVFX(scene,camera,crater) {
     const d=Math.hypot(u-.5,v-.5)*2,f=field(8*u,8*v);
     const a=clamp((1-d+.6*(f-.55))*1.3)*clamp((1-d)*5);
     return [255,255,255,255*a*clamp(2*f-.23)];
-  });
-  const aura=paint(96,96,(u,v)=>{
-    const d=Math.hypot(u-.5,v-.5)*2;
-    return [255,255,255,255*pow(clamp(1-d),3)];
   });
   const waveMap=paint(256,256,(u,v)=>{
     const x=u*2-1,y=v*2-1,f=field(x*11,y*11),r=Math.hypot(x,y)+.046*(f-.5);
@@ -85,6 +84,9 @@ export function createVFX(scene,camera,crater) {
   const rockMat=new T.MeshStandardMaterial({color:0x2c2422,roughness:.96,emissive:0xffffff,
     emissiveMap:fissures,emissiveIntensity:7.5,bumpMap:fissures,bumpScale:-.085});
 
+  bloomCore(rockMat)
+  bloomCore(flat(0xff902b))
+  bloomCore(flat(0xb5fbff))
   // Reuse the impact scar when a second meteor hits the same lane.
   const scarMap=paint(256,256,(u,v)=>{
     const x=u*2-1,y=v*2-1,f=field(8*x,8*y),s=noise(56*x,56*y);
@@ -107,9 +109,16 @@ export function createVFX(scene,camera,crater) {
   const shard=new T.LatheGeometry([[0,-.78],[.16,-.46],[.19,-.19],[.145,.34],[0,1]]
     .map(([r,y])=>new T.Vector2(r,y)),6).toNonIndexed();
   shard.computeVertexNormals();
-  const ice=new T.MeshPhysicalMaterial({color:0xb5f5ff,transmission:.84,ior:1.31,thickness:.52,
-    attenuationColor:0x46c7fd,attenuationDistance:.64,roughness:.075,clearcoat:.6,
-    clearcoatRoughness:.1,emissive:0x218fb7,emissiveIntensity:.86});
+  // Facet normals and a view-dependent glint without a transmission render pass.
+  const ice=new T.MeshStandardMaterial({color:0x62caff,roughness:.13,flatShading:true,
+    transparent:true,opacity:.84,emissive:0x12558a})
+  ice.onBeforeCompile=shader=>{
+    shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
+      float rim=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),2.);
+      float prism=pow(abs(dot(normal,normalize(vec3(.52,.75,.42)))),16.);
+      outgoingLight+=rim*vec3(.6,2.,3.)+prism*vec3(4.,5.,6.);
+      #include <opaque_fragment>`)
+  }
   const vane=(()=>{
     const geom=new T.BufferGeometry(),points=[],indices=[],colors=[];
     for(let i=0;i<=10;i++) {
@@ -155,8 +164,21 @@ export function createVFX(scene,camera,crater) {
   const haze=layer(new T.PlaneGeometry(),smokeMat,260,2);
   const density=new T.InstancedBufferAttribute(new Float32Array(260),1).setUsage(T.DynamicDrawUsage);
   haze.geometry.setAttribute('density',density);
-  const flames=layer(new T.PlaneGeometry(),incandescent(vapor),240,3);
-  const glows=layer(new T.PlaneGeometry(),incandescent(aura),96,4);
+  // A single atlas and draw call for soft cores, turbulent flames and starbursts.
+  const atlas=paint(384,128,(u,v)=>{
+    const x=(u*3%1)*2-1,y=2*v-1,r=Math.hypot(x,y)
+    const a=u<1/3?pow(clamp(1-r),3):u<2/3?
+      clamp((1-r)*1.6)*clamp(2*field(x*4,y*4)-.23):
+      pow(clamp(1-r),2)*(.28+.72*Math.exp(-75*Math.abs(x*y)))
+    return [255,255,255,255*a]
+  })
+  const glows=layer(new T.PlaneGeometry(),incandescent(atlas),400,4)
+  const tile=new T.InstancedBufferAttribute(new Float32Array(400),1).setUsage(T.DynamicDrawUsage)
+  glows.geometry.setAttribute('tile',tile)
+  glows.material.onBeforeCompile=shader=>{
+    shader.vertexShader='attribute float tile;\n'+shader.vertexShader.replace('#include <uv_vertex>',
+      '#include <uv_vertex>\nvMapUv.x=(tile+.01+.98*vMapUv.x)/3.;')
+  }
   const waves=layer(new T.PlaneGeometry(),incandescent(waveMap),24,3);
   const streaks=layer(new T.CylinderGeometry(.76,1,1,5,1,true),incandescent(),1100,5);
   const rubble=layer(new T.DodecahedronGeometry(),new T.MeshStandardMaterial({roughness:.94}),180);
@@ -176,7 +198,8 @@ export function createVFX(scene,camera,crater) {
   boulders.castShadow=boulders.receiveShadow=true
   const chips=layer(shard,ice,64);
   const down=layer(vane,new T.MeshStandardMaterial({roughness:.85,side:T.DoubleSide,vertexColors:true}),96);
-  function billboard(batch,pos,size,c,brightness=1,angle=0,stretch=1) {
+  function billboard(batch,pos,size,c,brightness=1,angle=0,stretch=1,frame=0) {
+    if(batch===glows&&batch.count<tile.count)tile.setX(batch.count,frame)
     dummy.position.copy(pos);dummy.quaternion.copy(camera.quaternion);dummy.rotateZ(angle);
     dummy.scale.set(size,size*stretch,1);stamp(batch,c,brightness);
   }
@@ -195,10 +218,13 @@ export function createVFX(scene,camera,crater) {
   }
 
   function emit(kind,pos,v,c,size,life,gravity=0) {
-    if(particles.length>=560)return
-    const p=free.pop()||{pos:V()}
+    budget+=detail
+    if(budget<1)return
+    budget-=1
+    if(particles.length>=560*detail)return
+    const p=free.pop()
     p.pos.copy(pos)
-    p.kind=kind;p.v=v;p.c=c;p.size=size;p.age=0;p.life=life;p.gravity=gravity;p.phase=rand(0,TAU)
+    p.kind=kind;p.v.copy(v);p.c=c;p.size=size;p.age=0;p.life=life;p.gravity=gravity;p.phase=rand(0,TAU)
     particles.push(p)
   }
   function retire(i){
@@ -208,7 +234,7 @@ export function createVFX(scene,camera,crater) {
   }
   function radialVelocity(speed,rise) {
     const a=rand(0,TAU);
-    return V(cos(a)*speed,rise,sin(a)*speed);
+    return velocity.set(cos(a)*speed,rise,sin(a)*speed);
   }
   function deathFX(pos,count,kind) {
     for(let i=0;i<count;i++) {
@@ -220,14 +246,22 @@ export function createVFX(scene,camera,crater) {
     }
   }
   function burst(pos,c,r,ground=true) {
-    if(bursts.length>=40)bursts.shift()
-    bursts.push({pos:pos.clone(),c,r,age:0,life:ground?.65:.34,ground});
+    const b=burstPool.pop()||bursts.shift()
+    b.pos.copy(pos);b.c=c;b.r=r;b.age=0;b.life=ground?.76:.43;b.ground=ground
+    bursts.push(b)
+    if(pos.z<-3){
+      offset.set(pos.x,.18+crater.groundOffset(pos.x,pos.z),pos.z)
+      for(let j=0;j<(ground?12:4);j++)
+        emit(j%3?'haze':'stone',offset,radialVelocity(rand(1,4),rand(1,3)),j%3?0xbda98d:0x765141,
+          j%3?rand(.6,1.5):rand(.05,.13),rand(.42,.88),j%3?1:10)
+    }
     for(let j=0;j<(ground?42:12);j++)
       emit('spark',pos,radialVelocity(rand(1.8,ground?13:6),rand(-1,ground?9:5)),
            j%3?c:0xffeed2,rand(.008,.026),rand(.17,.63),9);
   }
   function updateEffects(dt) {
     if(scar.visible) {
+      scar.position.y=.049+crater.groundOffset(scar.position.x,scar.position.z)
       scarAge+=dt;scar.material.emissiveIntensity=3.2*Math.exp(-1.75*scarAge);
       scar.material.opacity=.98*clamp((7.5-scarAge)*.56);scar.visible=scarAge<7.5;
     }
@@ -251,8 +285,8 @@ export function createVFX(scene,camera,crater) {
         if(haze.count<density.count)density.setX(haze.count,.47*pow(1-u,1.45));
         billboard(haze,pos,p.size*(.43+u),p.c,1,p.phase+p.age*.72);
       } else if(p.kind==='fire') {
-        billboard(flames,pos,p.size*(1-.46*u),u<.22?0xffc553:u<.56?0xff731c:0xe72c09,
-          2.3*pow(1-u,1.5)*(.86+.14*cos(38*p.age+p.phase)),p.phase+.9*p.age,1.27);
+        billboard(glows,pos,p.size*(1-.46*u),u<.22?0xffc553:u<.56?0xff731c:0xe72c09,
+          2.3*pow(1-u,1.5)*(.86+.14*cos(38*p.age+p.phase)),p.phase+.9*p.age,1.27,1);
       } else if(p.kind==='spark') {
         tip.copy(pos).addScaledVector(p.v,-.026);
         streak(pos,tip,s,p.c,5.6*(1-u*u));
@@ -266,7 +300,8 @@ export function createVFX(scene,camera,crater) {
     }
     for(let i=bursts.length-1;i>=0;i--) {
       const b=bursts[i],u=(b.age+=dt)/b.life;
-      if(u>=1){bursts.splice(i,1);continue}
+      if(u>=1){burstPool.push(b);const tail=bursts.pop();if(i<bursts.length)bursts[i]=tail;continue}
+      billboard(glows,b.pos,Math.min(6,b.r*2.5),0xfff7da,6*pow(1-u,5),u*.45,.68,2)
       if(!b.ground){
         sample.set(b.pos.x,.13,b.pos.z)
         ring(sample,b.r*(.5+u),b.c,3*(1-u))
@@ -283,39 +318,44 @@ export function createVFX(scene,camera,crater) {
       m.visible=m.count>0;
       if(m.visible){m.instanceMatrix.needsUpdate=true;m.instanceColor.needsUpdate=true}
     }
+    if(glows.count)tile.needsUpdate=true
     if(haze.count)density.needsUpdate=true;
   }
 
   // Break a channel recursively. Secondary forks taper away from the
   // main discharge, and the channel restrikes along a new path.
-  const lightning=[];
-  function path(a,b,levels,bend) {
-    let points=[a,b];
-    for(let n=0;n<levels;n++) {
-      const next=[a];
-      for(let i=1;i<points.length;i++) {
-        const p=points[i-1],q=points[i];
-        const jitter=Math.min(.54,p.distanceTo(q)*bend);
-        const mid=p.clone().lerp(q,rand(.38,.62));
-        mid.add(V(rand(-1,1),rand(-1,1),rand(-.74,.74)).multiplyScalar(jitter));
-        next.push(mid,q);
+  // Fixed subdivision buffers. Keep the previous channel for a fading trace.
+  const lightning=[],boltPool=Array.from({length:20},()=>({
+    from:V(),to:V(),ghost:Array.from({length:33},()=>V()),
+    arcs:[33,9,9,9,9,9,5,5,5].map(n=>Array.from({length:n},()=>V()))
+  }))
+  function path(points,a,b,bend){
+    const end=points.length-1
+    points[0].copy(a);points[end].copy(b)
+    for(let step=end;step>1;step>>=1){
+      for(let i=0;i<end;i+=step){
+        const p=points[i],q=points[i+step],jitter=Math.min(.54,p.distanceTo(q)*bend)
+        points[i+step/2].copy(p).lerp(q,rand(.38,.62))
+          .addScaledVector(offset.set(rand(-1,1),rand(-1,1),rand(-.74,.74)),jitter)
       }
-      points=next;
     }
-    return points;
   }
-  function branch(from,to) {
-    const trunk=path(from,to,5,.23),arcs=[trunk];
-    for(let i=0;i<5;i++) {
-      const start=trunk[5+i*5+Math.floor(rand(0,4))];
-      const end=start.clone().lerp(to,.13).add(radialVelocity(rand(.5,1.65),rand(-1.5,1.2)));
-      const fork=path(start,end,3,.26);arcs.push(fork);
-      if(i%2===0)arcs.push(path(fork[3],fork[3].clone().add(radialVelocity(.65,rand(-.84,.46))),2,.3));
+  const endpoint=V()
+  function branch(l){
+    const trunk=l.arcs[0]
+    path(trunk,l.from,l.to,.23)
+    l.count=detail>.6?9:3
+    for(let i=1;i<l.count;i++){
+      const start=i<=5?trunk[i*5+Math.floor(rand(0,4))]:l.arcs[(i-6)*2+1][3]
+      endpoint.copy(start).lerp(l.to,i<=5?.13:0).add(radialVelocity(i<=5?rand(.5,1.65):.65,rand(-1.5,1.2)))
+      path(l.arcs[i],start,endpoint,.26)
     }
-    return arcs;
   }
-  function arc(a,b,delay,weight=1){
-    lightning.push({from:V().copy(a),to:V().copy(b),age:-delay,step:-1,weight})
+  function arc(a,b,delay=0,weight=1){
+    const l=boltPool.pop()
+    if(!l)return
+    l.from.copy(a);l.to.copy(b);l.age=-delay;l.step=-1;l.weight=weight
+    lightning.push(l)
   }
   function flash(l) {
     const step=Math.floor(l.age/.074);
@@ -323,10 +363,13 @@ export function createVFX(scene,camera,crater) {
       if(l.step===-1) {
         burst(l.to,0x81b3ff,1.65,false);
       }
-      l.step=step;l.arcs=branch(l.from,l.to);
+      if(l.step!==-1)for(let i=0;i<33;i++)l.ghost[i].copy(l.arcs[0][i])
+      l.step=step;branch(l)
     }
     const flicker=(.74+.26*cos(l.age*133))*(1-l.age/.395);
-    for(let j=0;j<l.arcs.length;j++) {
+    if(step>0&&detail>.6)for(let i=1;i<33;i++)
+      streak(l.ghost[i-1],l.ghost[i],.032*l.weight,0x9666ff,flicker*(1-l.age%.074/.074))
+    for(let j=0;j<l.count;j++) {
       const points=l.arcs[j];
       for(let i=1;i<points.length;i++) {
         const a=points[i-1],b=points[i];
@@ -358,7 +401,7 @@ export function createVFX(scene,camera,crater) {
     if(type===3)fist.copy(origin)
     if(type===4){
       burst(origin,0xff7934,.25,false)
-      for(let i=0;i<19;i++)emit('spark',origin,V(rand(-1.8,1.8),rand(3,11),rand(-8,-2)),0xffbe39,.009,.54)
+      for(let i=0;i<19;i++)emit('spark',origin,velocity.set(rand(-1.8,1.8),rand(3,11),rand(-8,-2)),0xffbe39,.009,.54)
     }
   }
   function makeShot(type) {
@@ -380,15 +423,24 @@ export function createVFX(scene,camera,crater) {
     const flicker=.88+.12*cos(58*time);
     illuminate(pos,c.light,rock?132*flicker:hot?13*flicker:7,rock?17:9);
     billboard(glows,pos,rock?8:type===1?1.65:2.98,c.light,rock?.76:hot?1.62:1.08);
+    const history=p.trail
+    for(let i=history.length-1;i>0;i--)history[i].copy(history[i-1])
+    history[0].copy(pos)
+    const n=rock?12:8
+    for(let i=1;i<n;i++){
+      const u=1-i/n
+      streak(history[i-1],history[i],u*(rock?.68:hot?.086:.036),c.light,2.3*u)
+      if(detail>.6)streak(history[i-1],history[i],u*(rock?.21:.018),c.core,4*u)
+    }
     // Emit along the swept path so slower devices don't leave gaps.
-    const steps=Math.ceil(Math.max(pos.distanceTo(old)/(rock?.21:.16),dt*(rock?108:46)));
+    const steps=Math.min(24,Math.ceil(Math.max(pos.distanceTo(old)/(rock?.21:.16),dt*(rock?108:46))));
     for(let i=0;i<steps;i++) {
       const q=sample.copy(old).lerp(pos,i/steps),k=p.emitted++;
       if(hot) {
         const s=rock?1:.22;
         q.add(radialVelocity(rand(.09,.97)*s,rand(-.6,.94)*s));
         emit('fire',q,radialVelocity(s*1.2,rand(1,3.8)*s),0xff8023,rand(1.35,2.5)*s,rock?.49:.23);
-        if(k%2===0)emit('haze',q,V(.4,rand(.7,1.84),0),0x574840,s*rand(2.67,4.3),rock?.91:.56);
+        if(k%2===0)emit('haze',q,velocity.set(.4,rand(.7,1.84),0),0x574840,s*rand(2.67,4.3),rock?.91:.56);
         if(k%3===0)emit('spark',q,radialVelocity(rand(.5,2),rand(.6,4)),0xffb747,rock?.022:.009,.39,3);
       } else {
         emit('haze',q,radialVelocity(.35,.26),type===1?0xbeefff:0x934ed2,rand(.37,.89),.34);
@@ -400,40 +452,54 @@ export function createVFX(scene,camera,crater) {
   function impact(event){
     const {i:type,x,y,z}=event
     if(type>=5)return dynamic.impact(event)
-    const site=V(x,y,z)
+    site.set(x,y,z)
     if(type===4) {
       site.y=.19
       burst(site,book[type].light,event.radius||10,true)
       for(let i=0;i<67;i++) {
         const v=radialVelocity(rand(2,11),rand(1,8.7));
-        const q=site.clone().addScaledVector(v,.11);
+        const q=offset.copy(site).addScaledVector(v,.11);
         if(i%2)emit('stone',q,v,pick([0x352921,0x735243,0x514034]),rand(.045,.29),rand(.61,1.4),16);
         else emit('haze',q,v.multiplyScalar(1.64),0xb69974,rand(1.2,3.78),rand(.69,1.63),2.8);
         if(i%3===0)emit('fire',q,radialVelocity(3,rand(1,7)),0xff650d,rand(1.8,3.35),.55);
       }
+      crater.impact({x,z,radius:3.9+2*(event.charge||0),duration:6})
       scorch(site,1.42)
     } else {
       burst(site,book[type].light,1.7,false);
       for(let j=0;j<12;j++) {
         const v=radialVelocity(rand(1,4.3),rand(-1,4));
         emit('haze',site,v,type===0?0x796051:0xc1eaff,rand(.84,1.92),rand(.41,.96));
-        if(type===1)emit('chip',site,v.clone().multiplyScalar(1.4),0xe1fbff,rand(.14,.33),rand(.31,.65),11);
-        else emit('fire',site,v.clone(),0xff7f31,rand(.8,1.63),rand(.19,.48));
+        if(type===1)emit('chip',site,v.multiplyScalar(1.4),0xe1fbff,rand(.14,.33),rand(.31,.65),11);
+        else emit('fire',site,v,0xff7f31,rand(.8,1.63),rand(.19,.48));
       }
     }
   }
-  const pool=book.map(()=>[])
+  const pool=book.map((_,type)=>Array.from({length:type===0?18:type===1?28:type===4?3:0},()=>{
+    const obj=makeShot(type)
+    obj.visible=false
+    return {type,obj,trail:Array.from({length:12},()=>V())}
+  }))
   const used=new Uint16Array(book.length)
   const sample=V(),old=V(),dir=V()
   function drawShot(p,dt){
     const type=p.i
     const items=pool[type]
     const index=used[type]++
-    let slot=items[index]
-    if(!slot)slot=items[index]={type,obj:makeShot(type)}
+    if(index>=items.length)return
+    // Preserve the trail if an earlier projectile in the volley disappeared.
+    if(items[index].shot!==p){
+      let match=index+1
+      while(match<items.length&&items[match].shot!==p)match++
+      if(match<items.length){
+        const other=items[index];items[index]=items[match];items[match]=other
+      }
+    }
+    const slot=items[index]
     const obj=slot.obj
     if(slot.shot!==p){
       slot.shot=p;slot.emitted=0;obj.position.copy(p.start)
+      for(const point of slot.trail)point.copy(p.start)
     }
     obj.visible=true
     old.copy(obj.position)
@@ -450,13 +516,13 @@ export function createVFX(scene,camera,crater) {
   }
 
   function update(g,dt,clock){
-    time=clock
+    time=clock;detail=g.detail??1
     light.intensity=0;
     for(const m of layers)m.count=0;
     for(let i=lightning.length-1;i>=0;i--) {
       const l=lightning[i];l.age+=dt;
       if(l.age<0)continue;
-      if(l.age>.38){lightning.splice(i,1);continue}
+      if(l.age>.38){boltPool.push(l);const tail=lightning.pop();if(i<lightning.length)lightning[i]=tail;continue}
       flash(l);
     }
     used.fill(0)
@@ -466,13 +532,25 @@ export function createVFX(scene,camera,crater) {
       ring(center,4,0xff5810,.75+.2*sin(time*9))
       if(dt>0&&Math.random()<dt*18){
         center.x+=rand(-2.6,2.6);center.z+=rand(-2.6,2.6)
-        emit('fire',center,V(0,rand(1,3),0),0xff680d,rand(.6,1.4),.38)
+        emit('fire',center,velocity.set(0,rand(1,3),0),0xff680d,rand(.6,1.4),.38)
+      }
+    }
+    if(g.vision){
+      const v=g.vision,u=clamp(v.age),color=book[v.i].light
+      const radius=v.i===19?8*(1-u):2+6*Math.sqrt(u)
+      sample.set(v.x,.2,v.z)
+      ring(sample,radius,color,3*(1-u))
+      for(let j=0;j<12*detail;j++){
+        const angle=j*TAU/12+u*3
+        sample.set(v.x+radius*cos(angle),.18,v.z+radius*sin(angle))
+        tip.copy(sample);tip.y+=Math.sin(PI*u)*(j%2?1:3)
+        streak(sample,tip,.05,color,4*(1-u))
       }
     }
     dynamic.update(g,dt,time)
     for(let type=0;type<pool.length;type++){
       const items=pool[type]
-      for(let i=used[type];i<items.length;i++)items[i].obj.visible=false
+      for(let i=used[type];i<items.length;i++){items[i].obj.visible=false;items[i].shot=null}
     }
     for(const a of g.arrows){
       const pos=sample.copy(a)
@@ -485,6 +563,12 @@ export function createVFX(scene,camera,crater) {
     if(shield.visible){
       const t=clamp(((g.perks?.guard?3:2)-g.shield)/.32)
       shield.position.set(0,4.78,-3.7).lerp(fist,1-t)
+      for(let i=0;i<6;i++){
+        const angle=time*1.47+i*PI/3,r=.6+1.76*t
+        sample.copy(shield.position)
+        sample.x+=cos(angle)*r;sample.y+=sin(angle)*r
+        billboard(glows,sample,.8,0xe7acff,3*clamp(g.shield*5),angle,1,2)
+      }
       ring(shield.position,.6+1.76*t,0xe7acff,1.3+.5*sin(time*8),true)
       shield.rotation.z=time*1.47
       shield.scale.setScalar(.32+4.66*t)
@@ -497,9 +581,10 @@ export function createVFX(scene,camera,crater) {
   function clear(){
     dynamic.clear()
     while(particles.length)retire(particles.length-1)
-    bursts.length=lightning.length=0
+    while(bursts.length)burstPool.push(bursts.pop())
+    while(lightning.length)boltPool.push(lightning.pop())
     scar.visible=shield.visible=false
-    for(const items of pool)for(const slot of items)slot.obj.visible=false
+    for(const items of pool)for(const slot of items){slot.obj.visible=false;slot.shot=null}
     for(const m of layers)m.visible=false
     light.intensity=0
   }

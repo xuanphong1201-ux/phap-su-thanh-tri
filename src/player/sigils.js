@@ -168,7 +168,7 @@ export function createSigils(handCamera){
     focus.visible=true
     rig.focus.getWorldPosition(focus.position)
     focus.position.z+=.06
-    focus.scale.setScalar(rig.root.scale.x)
+    focus.scale.setScalar(rig.root.scale.x*(.78+.48*q))
     light.color.setHex(color).multiplyScalar(2+q)
     haloLight.material.emissive.setHex(color)
     haloLight.material.opacity=.28+.57*q
@@ -206,7 +206,7 @@ export function createSigils(handCamera){
     const size=rig.root.scale.x
     if(i!==10)root.position.z=Math.max(root.position.z,rig.root.position.z+.069*size)
     const drawing=stage==='drawing'
-    root.scale.setScalar(size*(.41+.59*clamp(age*8))*(drawing?.79:1))
+    root.scale.setScalar(size*(.41+.59*clamp(age*8))*(drawing?.79:1)*(i===10?.72+.64*channel.charge:1))
     const fill=i===10?channel.charge:clamp(1-age/(i===12?3:8))
     effect.pulse(time,fill,rig.s)
   }

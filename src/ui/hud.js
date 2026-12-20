@@ -154,30 +154,32 @@ export function update(g,view){
 }
 
 export function floaters(view){
-  const words=[]
+  const words=[],free=Array.from({length:56},()=>({el:document.createElement('div')}))
+  let lane=0
   function number(x,y,z,text,color,quip=false){
-    if(words.length>=56)words.shift().el.remove()
-    const el=document.createElement('div')
-    el.className='floater'+(quip?' quip':'')
+    const f=free.pop()||words.shift(),el=f.el
+    el.className='floater'+(quip?' quip':/^−|^Chí mạng/.test(text)?' damage':'')
     el.textContent=text
-    if(color)el.style.color=color
+    el.style.color=color||''
     $('floaters').append(el)
-    words.push({el,x,y,z,age:0,life:quip?1.24:.86,lean:Math.random()*24-12})
+    f.x=x;f.y=y;f.z=z;f.age=0;f.life=quip?1.24:.86
+    f.offset=quip?0:((lane++%3)-1)*18
+    words.push(f)
   }
   function update(dt){
     for(let i=words.length-1;i>=0;i--){
       const f=words[i],t=(f.age+=dt)/f.life
-      if(t>=1){f.el.remove();words.splice(i,1);continue}
+      if(t>=1){f.el.remove();free.push(f);const tail=words.pop();if(i<words.length)words[i]=tail;continue}
       const [x,y,z]=view.project(f.x,f.y,f.z)
-      const scale=1-.24*t+.34*Math.sin(Math.min(t*4,1)*Math.PI)
+      const scale=1-.12*t+.22*Math.sin(Math.min(t*4,1)*Math.PI)
       const top=y-innerHeight*(.06*t+.065*Math.sqrt(t))
       f.el.style.opacity=z>1||z< -1?0:Math.min(1,(1-t)*3.3)
-      f.el.style.transform=`translate(${x}px,${top}px) translate(-50%,-50%) rotate(${f.lean}deg) scale(${scale})`
+      f.el.style.transform=`translate(${x+f.offset*(.4+t)}px,${top}px) translate(-50%,-50%) scale(${scale})`
     }
   }
   function clear(){
     $('floaters').textContent=''
-    words.length=0
+    while(words.length)free.push(words.pop())
   }
   return {number,update,clear}
 }

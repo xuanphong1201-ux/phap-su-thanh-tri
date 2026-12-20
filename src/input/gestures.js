@@ -1,3 +1,4 @@
+import {OneEuro} from './euro.js'
 import {raised} from '../state/rules.js'
 import {createMotionTracker} from './motion.js'
 
@@ -83,13 +84,24 @@ export function classify(points,curls=fingerCurls(points),pose=pattern(points,cu
 
 // Handedness labels already name the player's own hand (verified in play).
 // Mirror x exactly once here. Only the small preview uses a CSS reflection.
-function measure(points,world,label,aspect,poses){
+function measure(points,world,label,aspect,poses,time){
   const guess=label?.categoryName==='Left'?-1:label?.categoryName==='Right'?1:(1-(points[0].x+points[9].x)/2)<.5?-1:1
   // The worker normally supplies metric landmarks. Without them use
   // image-height units on all three axes, including the width-scaled depth.
   const p=world||points.map(({x,y,z})=>({x:x*aspect,y,z:(z||0)*aspect}))
-  const raw=fingerCurls(p),curls=calibrate(raw),pose=pattern(p,curls,poses?.get(guess))
-  poses?.set(guess,pose)
+  const raw=fingerCurls(p),curls=calibrate(raw)
+  const prev=poses?.get(guess),dt=time-prev?.time
+  const current=pattern(p,curls,prev?.current)
+  let pose=current
+  // Vote only on the discrete pattern. Fingertip motion bypasses the vote
+  // even when the wrist is stationary. Never feed votes back into hysteresis.
+  if(dt>0&&dt<90&&prev.current===prev.older&&current!==prev.current){
+    const limit=Math.max(.002,dist(p[0],p[9]))*dt*.0015
+    if([0,4,8,12,16,20].every(i=>dist(p[i],prev.p[i])<limit)&&
+       Math.hypot(aspect*(points[0].x-prev.w.x),points[0].y-prev.w.y)<dt*.00045)
+      pose=prev.current
+  }
+  poses?.set(guess,{current,older:dt>0&&dt<90?prev.current:null,time,p,w:points[0]})
   const id=classify(p,curls,pose)
   const wrist=points[0], middle=points[9]
   const x=1-(wrist.x+middle.x)/2, y=(wrist.y+middle.y)/2
@@ -121,8 +133,8 @@ function measure(points,world,label,aspect,poses){
     span,aimX,aimY,call,claw,spear,together,pinky,fox,cross,width,raw,pose,confidence:label?.score||0}
 }
 
-export function interpret(landmarks,handedness=[],world=[],preferred=1,aspect=4/3,poses=null){
-  const hands=landmarks.map((points,i)=>measure(points,world[i],handedness[i]?.[0],aspect,poses))
+export function interpret(landmarks,handedness=[],world=[],preferred=1,aspect=4/3,poses=null,time=0){
+  const hands=landmarks.map((points,i)=>measure(points,world[i],handedness[i]?.[0],aspect,poses,time))
   const [a,b]=hands
   if(b){
     // Occasional duplicate labels must never drive the same rig twice.
@@ -165,18 +177,18 @@ const stretchX=x=>clamp(.5+(x-.5)*reach)
 const stretchY=y=>clamp(.5+(y-.45)*reach)
 function smoothHands(memory,hands,time){
   for(const h of hands){
-    const old=memory.get(h.side)
-    if(!old||time-old.time>300){memory.set(h.side,{...h,curls:[...h.curls],fan:[...h.fan],time});continue}
-    const dt=Math.max(.001,(time-old.time)/1000)
-    const speed=Math.hypot(h.x-old.x,h.y-old.y)/dt
-    const k=clamp(.45+speed*1.2,.45,.95)
-    // A pinch traces a sword stroke, so its aim stays raw.
-    for(const key of smoothKeys)if(!(h.pinched&&key.startsWith('aim')))h[key]=old[key]+(h[key]-old[key])*k
-    // Fingers settle a little faster than the wrist so poses still read quickly.
-    const f=Math.min(1,k+.2)
-    h.curls=h.curls.map((c,i)=>old.curls[i]+(c-old.curls[i])*f)
-    h.fan=h.fan.map((c,i)=>old.fan[i]+(c-old.fan[i])*f)
-    memory.set(h.side,{...h,curls:[...h.curls],fan:[...h.fan],time})
+    let bank=memory.get(h.side)
+    if(!bank){
+      bank={}
+      for(const key of smoothKeys)bank[key]=new OneEuro(1.45,key==='x'||key==='y'||key.startsWith('aim')?18:5)
+      for(const key of ['curls','fan'])bank[key]=h[key].map(()=>new OneEuro(2,6))
+      bank.u=new OneEuro();bank.v=new OneEuro()
+      memory.set(h.side,bank)
+    }
+    for(const key of smoothKeys)h[key]=bank[key].next(h[key],time)
+    h.aimTip={x:bank.u.next(h.tip.x,time),y:bank.v.next(h.tip.y,time)}
+    h.gestureCurls=h.curls
+    for(const key of ['curls','fan'])h[key]=h[key].map((v,i)=>bank[key][i].next(v,time))
   }
 }
 
@@ -185,7 +197,7 @@ export function createGestureTracker(enabled){
   const motion=createMotionTracker(enabled),smoothed=new Map(),poses=new Map()
   return ({landmarks,handedness,worldLandmarks,time,aspect=4/3})=>{
     if(time-last>250)poses.clear()
-    const sign=interpret(landmarks,handedness,worldLandmarks,previous.side||1,aspect,time>last?poses:null)
+    const sign=interpret(landmarks,handedness,worldLandmarks,previous.side||1,aspect,time>last?poses:null,time)
     // Without a handedness label, keep tracking a single hand across mid-frame.
     if(!handedness?.[0]?.[0]&&sign.hands.length===1&&previous.hands.length===1&&time-last<=500){
       sign.side=sign.hands[0].side=previous.side
@@ -210,6 +222,10 @@ export function createGestureTracker(enabled){
     const chosen=sign.hands.find(h=>h.side===sign.side)
     if(chosen&&sign.side!==0){sign.x=clamp(chosen.aimX);sign.y=clamp(chosen.aimY)}
 
+    if(!sign.side&&sign.hands.length===2){
+      const [a,b]=sign.hands
+      sign.x=(a.x+b.x)*.5;sign.y=(a.y+b.y)*.5
+    }
     if(sign.id!==previous.id || sign.side!==previous.side || time-last>500 ||
       chosen?.pinched||previous.hands.some(h=>h.side===sign.side&&h.pinched))since=time
     last=time
@@ -242,14 +258,43 @@ export async function webcam(signal){
   const idle={...interpret([]),progress:0,events:[]}
   let stream,worker,connections,error
   let lastVideo=-1,sent=-Infinity,received=-Infinity,busy=false,sign=idle,started
+  const metrics={bitmap:0,inference:0,classify:0,render:0}
+  let callback,latest=-Infinity,dispatch,stamp=1,capture,sourceTime,small=false
+  const native=typeof video.requestVideoFrameCallback==='function'
+  function frame(now,meta){
+    if(signal.aborted||error)return
+    callback=video.requestVideoFrameCallback(frame)
+    if(meta.mediaTime===lastVideo)return
+    lastVideo=meta.mediaTime
+    latest=meta.presentationTime??now
+    capture=meta.captureTime??latest
+    pump()
+  }
+  function pump(){
+    if(busy||latest<=sent||signal.aborted||error||video.readyState<2)return
+    busy=true
+    sent=latest
+    stamp=Math.max(stamp+1,Math.round(sent))
+    sourceTime=capture??sent
+    dispatch=performance.now()
+    const w=video.videoWidth||640,h=video.videoHeight||480
+    const scale=Math.min(1,(small?640:800)/w)
+    createImageBitmap(video,{resizeWidth:Math.round(w*scale),resizeHeight:Math.round(h*scale),resizeQuality:'low'}).then(bitmap=>{
+      if(signal.aborted){bitmap.close();return}
+      metrics.bitmap=performance.now()-dispatch
+      try{worker.postMessage({bitmap,time:stamp},[bitmap])}
+      catch(err){bitmap.close();throw err}
+    }).catch(err=>{error=err})
+  }
   function stop(){
+    if(callback!==undefined)video.cancelVideoFrameCallback?.(callback)
     stream?.getTracks().forEach(track=>track.stop())
     worker?.terminate()
     if(video.srcObject===stream)video.srcObject=null
   }
   signal.addEventListener('abort',stop,{once:true})
   try{
-    stream=await navigator.mediaDevices.getUserMedia({video:{width:{ideal:1280},height:{ideal:720},frameRate:{ideal:30},facingMode:'user'},audio:false})
+    stream=await navigator.mediaDevices.getUserMedia({video:{width:{ideal:1280},height:{ideal:720},frameRate:{ideal:60},facingMode:'user'},audio:false})
     signal.throwIfAborted()
     video.srcObject=stream
     await video.play()
@@ -265,9 +310,18 @@ export async function webcam(signal){
         if(data.error){fail();return}
         if(data.connections){connections=data.connections;resolve();return}
         busy=false
+        const start=performance.now()
+        metrics.inference=data.inference||0
+        metrics.source=sourceTime
+        if(metrics.inference>24)small=true
+        else if(metrics.inference<14)small=false
+        pump()
         if(ignorePending){ignorePending=false;return}
         received=data.time
+        const pending=sign.events
         sign=track(data)
+        if(pending.length)sign.events=pending.concat(sign.events).slice(-32)
+        metrics.classify=performance.now()-start
         read.latest=data
         drawLandmarks(ctx,data.landmarks,connections)
       }
@@ -280,15 +334,10 @@ export async function webcam(signal){
     started??=now
     if(error)throw error
     if(!stream.active||stream.getVideoTracks()[0].readyState==='ended')throw new Error('Camera đã tắt')
-    if(!busy && now-sent>=1000/30 && video.readyState>=2 && video.currentTime!==lastVideo){
-      busy=true;sent=now;lastVideo=video.currentTime
-      // Sharper fingers than 640x480, but capped so inference stays fast.
-      const scale=Math.min(1,960/(video.videoWidth||960))
-      createImageBitmap(video,{resizeWidth:Math.round((video.videoWidth||640)*scale),resizeHeight:Math.round((video.videoHeight||480)*scale)}).then(bitmap=>{
-        if(signal.aborted){bitmap.close();return}
-        worker.postMessage({bitmap,time:now},[bitmap])
-      }).catch(err=>{error=err})
-    }else if(now-Math.max(sent,started)>3500)throw new Error('Camera không phản hồi')
+    if(!native&&video.currentTime!==lastVideo){
+      lastVideo=video.currentTime;latest=now;pump()
+    }
+    if(now-Math.max(sent,started)>3500)throw new Error('Camera không phản hồi')
     if(now-received>600){
       if(sign.hands.length)sign=track({time:now,landmarks:[]})
       else return idle
@@ -308,10 +357,13 @@ export async function webcam(signal){
   const now0=()=>performance.now()
   read.connections=()=>connections
   read.video=video
+  read.metrics=metrics
+  if(native)callback=video.requestVideoFrameCallback(frame)
   read.reset=()=>{
     ignorePending=busy
     track=createGestureTracker(i=>read.enabled?.(i))
-    sign=idle;received=sent=-Infinity;started=undefined
+    sign=idle;received=-Infinity;started=undefined
   }
   return read
 }
+

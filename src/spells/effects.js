@@ -13,18 +13,43 @@ export function effects(g,r){
     grad.addColorStop(0,color+'d0');grad.addColorStop(1,color+'00')
     ctx.fillStyle=grad;ctx.fillRect(u-radius,v-radius,2*radius,2*radius)
   }
+  const free=Array.from({length:400},()=>({}))
+  function spawn(kind,life){
+    const p=free.pop()||g.effects.shift()
+    p.kind=kind;p.life=life
+    g.effects.push(p)
+    return p
+  }
+  function arc(a,b){
+    const p=spawn('arc',.27)
+    p.a=a;p.b=b
+  }
+  function blast({x,y,z}){
+    const p=spawn('blast',.55)
+    p.x=x;p.y=y;p.z=z
+  }
+  function reset(){
+    while(g.effects.length)free.push(g.effects.pop())
+    clear()
+  }
   g.burst=(x,y,z,color,n)=>{
-    for(let i=0;i<n&&g.effects.length<400;i++)g.effects.push({kind:'dust',x,y,z,color,life:.35+Math.random()*.5,
-      vx:12*Math.random()-6,vy:Math.random()*9,vz:Math.random()*10-5})
+    for(let i=0;i<n&&free.length;i++){
+      const p=spawn('dust',.35+Math.random()*.5)
+      p.x=x;p.y=y;p.z=z;p.color=color
+      p.vx=12*Math.random()-6;p.vy=Math.random()*9;p.vz=Math.random()*10-5
+    }
   }
   function tick(dt){
-    g.effects=g.effects.filter(p=>{
+    let n=0
+    for(const p of g.effects){
       if(p.kind==='dust'){
         p.x+=dt*p.vx;p.y+=dt*p.vy;p.z+=dt*p.vz;p.vy-=dt*20
       }
       p.life-=dt
-      return p.life>0
-    })
+      if(p.life>0)g.effects[n++]=p
+      else free.push(p)
+    }
+    g.effects.length=n
   }
   function clear(){
     if(layer.width!==innerWidth||layer.height!==innerHeight){
@@ -94,5 +119,5 @@ export function effects(g,r){
       ctx.fillStyle=grad;ctx.fillRect(0,0,innerWidth,innerHeight)
     }
   }
-  return {clear,glow,draw,tick}
+  return {clear,glow,draw,tick,arc,blast,reset,dispose(){reset();layer.remove()}}
 }

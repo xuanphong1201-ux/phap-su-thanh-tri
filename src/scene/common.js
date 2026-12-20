@@ -114,3 +114,16 @@ export {
   add, group, mesh, sphere, bead, shape, ball, stone, radial, quad, shadow, halo, textureCanvas,
   indexed, poseDummy, pebble, limitHighlights
 }
+
+// Mark only bright emissive pixels for the HDR extraction pass.
+export function bloomCore(material){
+  const compile=material.onBeforeCompile
+  const key=material.customProgramCacheKey()
+  material.customProgramCacheKey=()=>key+'-spell'
+  material.onBeforeCompile=function(shader,renderer){
+    compile.call(this,shader,renderer)
+    shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
+      #include <opaque_fragment>
+      gl_FragColor.a+=smoothstep(1.,2.,max(max(totalEmissiveRadiance.r,totalEmissiveRadiance.g),totalEmissiveRadiance.b));`)
+  }
+}

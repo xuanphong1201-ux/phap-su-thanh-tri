@@ -1,3 +1,4 @@
+import {qualityScaler} from './quality.js'
 import {terrain} from './terrain.js'
 import {mapOf} from '../state/maps.js'
 import {createSiege} from './batches.js'
@@ -22,9 +23,18 @@ export function createRenderer(canvas,g,number){
   const runes=createRunes(scene,crater)
   const siege=createSiege(scene)
   const actors=createActors(scene,effects.deathFX,number,crater.groundOffset)
-  let w,h,step=0,elapsed=0,frames=0,stable=0,baseFov=50
+  const quality=qualityScaler()
+  let w,h,step=0,baseFov=50
 
+  renderer.shadowMap.autoUpdate=false
+  let shadowFrame=0
+  const bodies=[],tint=new T.Color()
   function resize(){
+    g.detail=[1,.75,.54,.4,.28][step]
+    renderer.shadowMap.enabled=step===0
+    sun.castShadow=step===0
+    renderer.shadowMap.needsUpdate=step===0
+    pipeline.quality(step)
     w=innerWidth;h=innerHeight
     const aspect=w/h
     const ratio=Math.min(devicePixelRatio||1,1.5,Math.sqrt(2073600/(w*h)))
@@ -34,17 +44,6 @@ export function createRenderer(canvas,g,number){
     camera.fov=baseFov=50+clamp((1.37-aspect)*27,0,24)
     camera.updateProjectionMatrix();handCamera.updateProjectionMatrix()
     pipeline.resize()
-  }
-  // Keep text at native resolution, adapting only the render targets.
-  function measure(dt,time){
-    if(document.hidden||time<2||dt<=0||dt>.25)return
-    elapsed+=dt;frames++
-    if(elapsed<2.5)return
-    const fps=frames/elapsed
-    stable=fps>59?stable+1:0
-    if(fps<53&&step<4){step++;resize()}
-    else if(stable>=5&&step>0){step--;stable=0;resize()}
-    elapsed=frames=0
   }
   window.addEventListener('resize',resize)
   resize()
@@ -96,20 +95,23 @@ export function createRenderer(canvas,g,number){
       sun.intensity=power
       scene.fog.color.setHex(mist)
       scene.fog.density=density+(g.sand>0?.027:0)+(g.rain?.005:0)
-      const tint=new T.Color([0xffe4cc,0xffffff,0xff9963,0x596da2][g.day??1])
+      tint.setHex([0xffe4cc,0xffffff,0xff9963,0x596da2][g.day??1])
       sky.material.uniforms.tint.value.multiply(tint)
       scene.fog.color.multiply(tint)
       sun.color.multiply(tint)
       sun.intensity*=(g.rain?.68:1)*(g.day===3?.38:1)
       scene.children.find(m=>m.isHemisphereLight).intensity=g.day===3?.45:1.12
     }
-    measure(dt,time)
-    const shake=g.shake*.012
-    // Fast jitter plus a slow heavy sway, and a forward FOV kick on impacts.
-    const heavy=Math.min(1,g.shake/30)
-    camera.rotation.set(-.178+shake*.11*sin(time*91)+heavy*.03*sin(time*23),shake*.06*cos(time*103),.045*shake*sin(time*87),'YXZ')
-    camera.position.set(shake*.5*sin(time*79),height+shake*.65*cos(time*85)-heavy*.15,0)
-    const fov=baseFov-(g.zoom||0)*13-(g.punch||0)*3.2
+    if(!document.hidden&&time>=2&&(g.mode==='play'||g.mode==='menu')){
+      const next=quality(g.frameMs)
+      if(next!==step){step=next;resize()}
+    }
+    if(step===0&&shadowFrame++%3===0)renderer.shadowMap.needsUpdate=true
+    const k=g.kick,t=g.shakeTime
+    const x=.7*sin(41*t)+.3*cos(67*t),y=.74*cos(37*t)+.26*sin(59*t)
+    camera.rotation.set(-.178+.009*k*y,.006*k*x,.003*k*sin(t*28),'YXZ')
+    camera.position.set(.046*k*x,height+.068*k*y,0)
+    const fov=baseFov-(g.zoom||0)*13-Math.min(2,g.punch||0)*g.shakeLevel*.52
     if(Math.abs(camera.fov-fov)>.01){camera.fov=fov;camera.updateProjectionMatrix()}
     camera.updateMatrixWorld(true)
     sky.material.uniforms.wind.value=time*.00052
@@ -127,14 +129,30 @@ export function createRenderer(canvas,g,number){
   }
   function draw(enemies,dt,time){
     siege(g,time)
-    const bodies=enemies.filter(e=>!e.machine)
+    bodies.length=0
+    for(const e of enemies)if(!e.machine)bodies.push(e)
     if(g.climber)bodies.push(g.climber)
     actors.update(bodies,dt,time)
     effects.update(g,dt,time)
     runes.update(g,time,dt)
-    pipeline.render(hands.vortex,g.map===1?time:-1)
+    pipeline.render(hands.vortex,g.map===1?time:-1,g.shots,time)
   }
   return {
+    dispose(){
+      window.removeEventListener('resize',resize)
+      const owned=new Set()
+      for(const root of [scene,handsScene])root.traverse(o=>{
+        if(o.isInstancedMesh)o.dispose()
+        if(o.geometry)owned.add(o.geometry)
+        if(o.material)for(const m of [].concat(o.material)){
+          owned.add(m)
+          for(const v of Object.values(m))if(v?.isTexture)owned.add(v)
+          for(const u of Object.values(m.uniforms||{}))if(u.value?.isTexture)owned.add(u.value)
+        }
+      })
+      for(const resource of owned)resource.dispose()
+      crater.dispose();runes.dispose();sun.shadow.dispose();pipeline.dispose();renderer.dispose()
+    },
     snapshot(ctx){ctx.drawImage(canvas,0,0,320,180)},cue:i=>hands.cast(i),webgl:true,prepare,draw,project,ground,launch,shove(){hands.cast(21)},
     arc:effects.arc,impact(e){runes.flash(e);return effects.impact(e)},kill(e){if(e.machine)effects.impact({i:6,x:e.x,y:1,z:e.z,radius:4});else actors.kill(e)},
     clear(){effects.clear();actors.clear();hands.clear();runes.clear()}

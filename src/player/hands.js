@@ -1,4 +1,4 @@
-import {T,V,PI,sin,cos,clamp,mix,approach,group,mesh,add,halo,ball,pebble,poseDummy} from '../scene/common.js'
+import {bloomCore,T,V,PI,sin,cos,clamp,mix,approach,group,mesh,add,halo,ball,pebble,poseDummy} from '../scene/common.js'
 import {spells} from '../spells/book.js'
 import {makeHand} from './rig.js'
 import {poseGesture} from './pose.js'
@@ -33,6 +33,7 @@ export function createHands({camera,handCamera,skyNoise}){
       totalEmissiveRadiance*=intensity*intensity;
       totalEmissiveRadiance+=vec3(.96,.77,.51)*smoothstep(.7,1.45,intensity)*2.4;`);
   };
+  for(const m of [lightMat,coreMat,plasma])bloomCore(m)
   const ember=ball(orb,plasma,0,0,0,.74,.81,.74);
   const filaments=[];
   for(let i=0;i<3;i++){
@@ -143,8 +144,9 @@ export function createHands({camera,handCamera,skyNoise}){
   }
 
   // Keep the projectile on precisely the same pixel in the two camera lenses.
+  const muzzlePoint=V()
   function muzzle(i,sign){
-    const p=source(i,sign,V()).project(handCamera);
+    const p=source(i,sign,muzzlePoint).project(handCamera);
     p.z=.5;
     return p.unproject(camera).sub(camera.position).normalize().multiplyScalar(1.72).add(camera.position);
   }
@@ -201,7 +203,7 @@ export function createHands({camera,handCamera,skyNoise}){
     plasma.emissive.copy(lightMat.emissive);
     glow.material.emissive.setHex(light);
     source(i,motion||sign,orb.position);
-    const fill=channel?.i===14?.35+.65*channel.charge:sign?.progress??progress;
+    const fill=channel?.i===4?channel.charge:channel?.i===14?.35+.65*channel.charge:sign?.progress??progress;
     charge=approach(charge,mix(sign ? .16 : .46,1,fill)*(1-recoil),18,dt);
     animateOrb(((motion||sign)?.side===-1?left:right).root.scale.x*(i===14?.55+.9*(channel?.charge||0):1),time);
   }

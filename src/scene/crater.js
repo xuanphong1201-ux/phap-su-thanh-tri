@@ -61,7 +61,7 @@ export function createCrater(terrain,cover){
 
   // Move real vertices and their small props in lockstep. Cache only
   // affected positions, and restore their exact heights on reset.
-  let age=0,duration=0
+  let age=0,duration=0,lastNormal=0
   const buffers=[]
   function profile(x,z){
     const u=x-origin.x,v=z-origin.y,r=Math.hypot(u,v)*origin.z
@@ -70,35 +70,47 @@ export function createCrater(terrain,cover){
     const bowl=clamp(1-(r/.69)**2)
     return -.17*bowl*bowl/origin.z+rim*rim*(.34+.12*sin(7*u-3*v))
   }
-  function collect(attr,stride,offset){
-    const a=attr.array,points=[]
+  // Reuse compact buffers across impacts instead of allocating a record
+  // for every vertex and ground prop on each meteor strike.
+  const slots=[terrain.geometry.attributes.position,...Array.from(cover,m=>m.instanceMatrix)].map((attr,i)=>{
+    const stride=i?16:3,count=attr.array.length/stride
+    return {attr,stride,offset:i?12:0,indices:new Uint32Array(count),
+      base:new Float32Array(count),delta:new Float32Array(count),length:0}
+  })
+  function collect(slot){
+    const {attr,stride,offset,indices,base,delta}=slot,a=attr.array
+    let n=0
     for(let k=offset;k<a.length;k+=stride){
       if(a[k+1]>2)continue
       const dy=profile(a[k],a[k+2])
-      if(dy)points.push({k:k+1,base:a[k+1],dy})
+      if(!dy)continue
+      indices[n]=k+1;base[n]=a[k+1];delta[n++]=dy
     }
-    if(points.length)buffers.push({attr,points})
+    slot.length=n
+    if(n)buffers.push(slot)
   }
   function displace(value){
     if(value===power.value)return
     power.value=value
-    for(const {attr,points} of buffers){
-      for(const p of points)attr.array[p.k]=p.base+p.dy*value
+    for(const {attr,indices,base,delta,length} of buffers){
+      for(let i=0;i<length;i++)attr.array[indices[i]]=base[i]+delta[i]*value
       attr.needsUpdate=true
     }
-    terrain.geometry.computeVertexNormals()
+    if(!value||value===1||age-lastNormal>=.08){
+      terrain.geometry.computeVertexNormals()
+      lastNormal=age
+    }
   }
   function clear(){
     displace(0)
     buffers.length=0
-    age=duration=0
+    lastNormal=age=duration=0
   }
   function impact({x,z,radius,duration:life}){
     clear()
     origin.set(x,z,1/radius,0)
-    duration=life
-    collect(terrain.geometry.attributes.position,3,0)
-    for(const mesh of cover)collect(mesh.instanceMatrix,16,12)
+    duration=life??5
+    for(const slot of slots)collect(slot)
   }
   function update(dt){
     if(!duration)return
@@ -108,5 +120,5 @@ export function createCrater(terrain,cover){
     const t=clamp(Math.min(age/.19,(duration-age)/1.2))
     displace(t*t*(3-2*t))
   }
-  return {impact,update,clear,groundOffset:(x,z)=>power.value?profile(x,z)*power.value:0}
+  return {impact,update,clear,dispose:()=>map.dispose(),groundOffset:(x,z)=>power.value?profile(x,z)*power.value:0}
 }

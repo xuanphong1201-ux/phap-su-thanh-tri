@@ -127,7 +127,7 @@ export function createActors(scene,deathFX,number,groundOffset) {
       const batch=bin.batch
       batch.setMatrixAt(batch.count,m.matrixWorld)
       let color=tint
-      if(e.flash>0)color=tintColor.copy(tint).multiplyScalar(1.42).addScalar(.22)
+      if(e.flash>0)color=tintColor.copy(tint).multiplyScalar(1+e.flash*5).addScalar(10*e.flash)
       else if(e.slow>0)color=tintColor.copy(tint).lerp(frozen,.51)
       else if(e.elite||e.rage)color=tintColor.copy(tint).lerp(amber,.21)
       else if(e.variant)color=tintColor.copy(tint).lerp(variantTint.set(e.color),.46)
@@ -135,7 +135,7 @@ export function createActors(scene,deathFX,number,groundOffset) {
     }
   }
 
-  const flying=[], pool=[]
+  const flying=[], pool=[],allRigs=Object.values(rigs),deathPoint=V()
   function kill({type,x,z,phase,flat,giant}){
     // The combat object can be recycled immediately without moving a corpse.
     const e=pool.pop()||{}
@@ -143,13 +143,13 @@ export function createActors(scene,deathFX,number,groundOffset) {
     flying.push(e)
   }
   function clear(){
-    flying.length=0
+    while(flying.length)pool.push(flying.pop())
     warning.visible=false
     for(const bin of batches)if(bin.batch)bin.batch.visible=false
   }
   function update(enemies,dt,time){
     warning.visible=false
-    for(const rig of Object.values(rigs))rig.copies=0
+    for(const rig of allRigs)rig.copies=0
     for(const e of enemies)rigs[e.type].copies++
     for(const e of flying)rigs[e.type].copies++
     for(const bin of batches){
@@ -165,7 +165,7 @@ export function createActors(scene,deathFX,number,groundOffset) {
       else e.x+=e.drift*dt
       if(u<1){pose(e,time,u);continue}
       const s=stats[e.type], boss=e.type==='boss'
-      const v=V(e.x,e.flat?.2:.12+(boss?4.2:3.25)*.86+s.lift*s.scale,e.z)
+      const v=deathPoint.set(e.x,e.flat?.2:.12+(boss?4.2:3.25)*.86+s.lift*s.scale,e.z)
       deathFX(v,boss?55:25,e.type)
       number(v.x,v.y,v.z,gags[e.type]||pick(quips),'#fff2bf',true)
       flying.splice(i,1)

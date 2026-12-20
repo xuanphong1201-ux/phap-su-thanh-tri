@@ -371,3 +371,12 @@ article button.card{
 .cards:has(:nth-child(4)){grid-template-columns:repeat(2,1fr)}
 @media(max-height:800px){#menu .intro{font-size:min(1em,1.92vh)}}
 @media(max-height:550px){#menu .intro{font-size:12px}}
+
+.shake{display:flex;justify-content:space-between;align-items:center;margin:.4em 0;color:#ffe3a6}
+#shake{font:inherit;color:inherit;background:#121923;border:1px solid #d4ad70;border-radius:.4em;padding:.2em .6em}
+#frameStats{position:fixed;z-index:99;top:4px;left:4px;pointer-events:none;font:13px/1.45 monospace;color:#aeffdc;background:#091322e6;padding:5px 9px;border-radius:5px;white-space:pre-line}
+
+.floater.damage{font-variant-numeric:tabular-nums;paint-order:stroke fill;-webkit-text-stroke:3px #200e22;text-shadow:0 3px 3px #130a13}
+.damage::before,.damage::after{content:"";position:absolute;width:4px;height:4px;border-radius:50%;left:50%;top:90%;background:currentColor;box-shadow:13px -5px,-11px -9px,4px 10px,-8px 6px;animation:hitSparks .19s ease-out both}
+.damage::after{rotate:47deg;width:2px;height:2px}
+@keyframes hitSparks{from{opacity:1;transform:scale(.35)}to{opacity:0;transform:scale(2.1)}}

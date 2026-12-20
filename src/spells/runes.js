@@ -96,16 +96,15 @@ export function createRunes(scene,crater){
   function material(map,color){
     return new T.MeshBasicMaterial({map,color,transparent:true,depthWrite:false,blending:T.AdditiveBlending,fog:false,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-4})
   }
-  function circle(){
-    let m=pool.find(m=>!m.used)
-    if(!m){
-      const inner=new T.Mesh(flat,material(null,0xffffff)),outer=new T.Mesh(flat,material(null,0xffffff))
-      const root=new T.Group();root.add(outer,inner);root.renderOrder=3;scene.add(root)
-      m={root,inner,outer,used:false};pool.push(m)
-    }
-    m.used=true;m.root.visible=true
-    return m
+  for(let i=0;i<20;i++){
+    const inner=new T.Mesh(flat,material(textures.get(4),0xffffff))
+    const outer=new T.Mesh(flat,material(textures.get(4),0xffffff))
+    const root=new T.Group()
+    root.add(outer,inner);root.renderOrder=3;root.visible=false;scene.add(root)
+    pool.push({root,inner,outer})
   }
+  let cursor=0,detail=1
+  function circle(){return pool[cursor++]}
   // Sky portal: two counter-rotating discs plus a rune ring around them.
   const portal=new T.Group()
   const swirl=new T.Mesh(new T.CircleGeometry(1,48),material(portalMap,0xffb070))
@@ -113,7 +112,7 @@ export function createRunes(scene,crater){
   const ring=new T.Mesh(new T.PlaneGeometry(2.6,2.6),material(textures.get(4),0xffd29a))
   swirl2.scale.setScalar(.7)
   portal.add(ring,swirl,swirl2);portal.visible=false;scene.add(portal)
-  const flashes=[]
+  const flashes=[],spare=Array.from({length:8},()=>({}))
   // Flying earth: rocks and dirt clods burst up from big impacts, bounce once
   // and settle. One instanced mesh keeps it to a single draw call.
   const MAX=320
@@ -125,16 +124,17 @@ export function createRunes(scene,crater){
   const tint=new T.Color(),dummy=new T.Object3D(),palette=[0x6b5440,0x7d6650,0x5a4636,0x8f8a80,0x6e6a62,0x4e6a2e]
   for(let k=0;k<MAX;k++){rocks.setColorAt(k,tint.setHex(palette[k%palette.length]))}
   rocks.count=0;scene.add(rocks)
-  const bits=[]
+  const bits=[],free=Array.from({length:MAX},()=>({}))
   function debris(x,z,count,power){
-    for(let k=0;k<count;k++){
-      if(bits.length>=MAX)bits.shift()
+    for(let k=0;k<count*detail&&free.length;k++){
+      const b=free.pop()
       const a=Math.random()*TAU,r=Math.random()*power*.35
-      bits.push({x:x+Math.cos(a)*r,y:.2,z:z+Math.sin(a)*r,
-        vx:Math.cos(a)*(1+Math.random()*power*.8),vz:Math.sin(a)*(1+Math.random()*power*.8),
-        vy:4+Math.random()*power*1.6,size:.07+Math.random()**2*.32*Math.min(2,power/4),
-        rx:Math.random()*TAU,ry:Math.random()*TAU,spin:(Math.random()-.5)*14,age:0,bounced:false,
-        color:palette[Math.floor(Math.random()*palette.length)]})
+      bits.push(b)
+      b.x=x+Math.cos(a)*r;b.y=.2;b.z=z+Math.sin(a)*r
+      b.vx=Math.cos(a)*(1+Math.random()*power*.8);b.vz=Math.sin(a)*(1+Math.random()*power*.8)
+      b.vy=4+Math.random()*power*1.6;b.size=.07+Math.random()**2*.32*Math.min(2,power/4)
+      b.rx=Math.random()*TAU;b.ry=Math.random()*TAU;b.spin=(Math.random()-.5)*14
+      b.age=0;b.bounced=false;b.color=palette[Math.floor(Math.random()*palette.length)]
     }
   }
   function stepDebris(dt){
@@ -151,7 +151,7 @@ export function createRunes(scene,crater){
         else{b.vy=0;b.vx*=.8;b.vz*=.8;b.spin*=.8}
       }
       const fade=Math.min(1,(3.2-b.age)/.6)
-      if(fade<=0){bits.splice(k,1);continue}
+      if(fade<=0){free.push(b);const tail=bits.pop();if(k<bits.length)bits[k]=tail;continue}
       dummy.position.set(b.x,b.y,b.z);dummy.rotation.set(b.rx,b.ry,0)
       dummy.scale.setScalar(b.size*fade);dummy.updateMatrix()
       rocks.setMatrixAt(n,dummy.matrix);rocks.setColorAt(n,tint.setHex(b.color));n++
@@ -162,10 +162,12 @@ export function createRunes(scene,crater){
   }
 
   function place(m,i,x,z,size,spin,alpha,time){
+    if(!m)return
+    m.root.visible=true
     const look=looks[i]
     const tex=textures.get(i)
     m.inner.material.map=m.outer.material.map=tex
-    m.inner.material.color.setHex(0xffffff).lerp(new T.Color(look.color),.35)
+    m.inner.material.color.setHex(0xffffff).lerp(tint.setHex(look.color),.35)
     m.outer.material.color.setHex(look.color)
     m.inner.material.opacity=alpha;m.outer.material.opacity=alpha*.8
     m.root.position.set(x,(crater?.groundOffset?.(x,z)||0)+.06,z)
@@ -174,8 +176,9 @@ export function createRunes(scene,crater){
     m.inner.position.y=.02+.04*Math.sin(time*6)
   }
   function update(g,time,dt=1/60){
+    cursor=0;detail=g.detail??1
     stepDebris(Math.min(.05,dt))
-    for(const m of pool){m.used=false;m.root.visible=false}
+    for(const m of pool){m.root.visible=false}
     portal.visible=false
     // Charging spells project their circle onto the aim point.
     const c=g.channel
@@ -213,7 +216,7 @@ export function createRunes(scene,crater){
       const f=flashes[k]
       f.age+=dt
       const life=1-f.age/1.1
-      if(life<=0){flashes.splice(k,1);continue}
+      if(life<=0){spare.push(f);const tail=flashes.pop();if(k<flashes.length)flashes[k]=tail;continue}
       place(circle(),f.i,f.x,f.z,f.size*(1+f.age*.6),time*.5,life*life,time)
     }
   }
@@ -223,9 +226,10 @@ export function createRunes(scene,crater){
     if(rubble[event.i])debris(event.x,event.z,rubble[event.i],{4:9,12:7,14:6,10:5}[event.i]||3.5)
     if(!looks[event.i]||event.i===11)return
     const size={4:2*(event.radius||10),10:9,12:20,13:7,14:8}[event.i]||6
-    flashes.push({i:event.i,x:event.x,z:event.z,size,age:0})
-    if(flashes.length>8)flashes.shift()
+    const f=spare.pop()||flashes.shift()
+    f.i=event.i;f.x=event.x;f.z=event.z;f.size=size;f.age=0
+    flashes.push(f)
   }
-  function clear(){flashes.length=0;bits.length=0;rocks.count=0;for(const m of pool){m.used=false;m.root.visible=false}portal.visible=false}
-  return {update,flash,clear}
+  function clear(){while(flashes.length)spare.push(flashes.pop());while(bits.length)free.push(bits.pop());rocks.count=0;for(const m of pool){m.root.visible=false}portal.visible=false}
+  return {update,flash,clear,dispose(){for(const map of textures.values())map.dispose()}}
 }

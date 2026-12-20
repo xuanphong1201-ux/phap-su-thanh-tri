@@ -66,6 +66,7 @@
 </svg>
 
 <canvas id="world" aria-label="Góc nhìn của pháp sư trên tường thành"></canvas>
+<output id="frameStats" hidden></output>
 <div id="floaters" aria-hidden="true"></div>
 <main id="menu">
   <div class="intro">
@@ -74,6 +75,7 @@
     <div class="rule" aria-hidden="true"><svg viewBox="0 0 24 16"><use href="#spark" x="12" y="8"/></svg></div>
     <p>Vung tay thi triển phép thuật, bảo vệ cổng thành trước từng đợt quái vật.</p>
     <select id="mode" aria-label="Chế độ chơi"><option value="campaign">Chiến dịch</option><option value="endless">Vô tận</option><option value="rush">Đấu Boss</option><option value="daily">Thử thách hằng ngày</option></select>
+    <label class="shake">Rung màn hình <select id="shake"><option>Tắt</option><option selected>Nhẹ</option><option>Mạnh</option></select></label>
     <small id="modeInfo"></small>
     <button id="maps">Bản đồ</button>
     <button id="handMenu">Điều khiển trình đơn bằng tay</button>

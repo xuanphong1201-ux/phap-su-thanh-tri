@@ -137,7 +137,8 @@ export function createCanvas(canvas,g,number){
       }
       paint(background)
     }
-    dx=(Math.random()-.5)*g.shake;dy=(Math.random()-.5)*g.shake
+    dx=g.kick*(3*Math.sin(g.shakeTime*41)+Math.sin(g.shakeTime*67))
+    dy=g.kick*(4*Math.cos(g.shakeTime*37)+Math.sin(g.shakeTime*59))
     faces=[]
     fx.tick(dt);fx.clear()
     for(const light of lamps)fx.glow(...light)
@@ -165,9 +166,9 @@ export function createCanvas(canvas,g,number){
     draw,webgl:false,prepare(dt,clock,sign){hands.prepare(dt,sign);f=base*(1+.24*(g.zoom||0))},
     ground(x,y){return ground(x,y)},
     project(x,y,z){const [u,v,d]=project(x,y,z);return [u,v,d>0?0:2]},
-    arc(a,b){g.effects.push({kind:'arc',a,b,life:.27})},
+    arc:fx.arc,
     impact(p){
-      if([4,6,8,10,12].includes(p.i))g.effects.push({kind:'blast',...p,life:.55})
+      if([4,6,8,10,12].includes(p.i))fx.blast(p)
       g.burst(p.x,p.y,p.z,p.i===7?'#8dfbff':p.i===9?'#fff2ae':'#ff9133',12)
     },
     launch(i,sign){hands.cue(i,sign);return {x:sign?.side||1,y:5,z:4}},
@@ -175,6 +176,7 @@ export function createCanvas(canvas,g,number){
       g.burst(e.x,e.size,e.z,e.color,17)
       number(e.x,2*e.size+1,e.z,'Bay màu!','#fff2bf',true)
     },
-    clear(){g.effects=[];fx.clear()}
+    dispose(){window.removeEventListener('resize',resize);fx.dispose()},
+    clear:fx.reset
   }
 }

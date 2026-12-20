@@ -50,10 +50,11 @@ export function createPipeline(renderer,scene,camera,handsScene,handCamera) {
     }`);
   // Warp only the world behind the pinky sigil. Hands and UI stay sharp.
   const vortex=new T.Vector4(0,0,1,-1),center=new T.Vector3()
-  const sao=screenMaterial({tDiffuse:{value:null},mask:{value:occlusionRT.texture},texel:{value:invSize},vortex:{value:vortex}},`
-    uniform sampler2D tDiffuse,mask;
+  const flame=new T.Vector4()
+  const sao=screenMaterial({flame:{value:flame},tDiffuse:{value:null},useAO:{value:true},mask:{value:occlusionRT.texture},texel:{value:invSize},vortex:{value:vortex}},`
+    uniform bool useAO;uniform sampler2D tDiffuse,mask;
     uniform vec2 texel;
-    uniform vec4 vortex;
+    uniform vec4 vortex,flame;
     void main(){
       vec2 at=uv0;
       if(vortex.w>=0.){
@@ -64,10 +65,16 @@ export function createPipeline(renderer,scene,camera,handsScene,handCamera) {
         float twist=pull*(.32+.08*cos(61.*r-vortex.w));
         at+=(-.28*pull*q+vec2(-q.y,q.x)*twist)/metric;
       }
+      if(flame.z>0.){
+        vec2 p=(at-flame.xy)*vec2(vortex.z,1.)/flame.z;
+        float halo=1.-smoothstep(.22,1.,length(p));
+        at.x+=.0028*halo*sin(27.*p.y+flame.w+2.*sin(13.*p.x-flame.w*.36));
+      }
       vec2 d=1.45*texel;
-      float occ=(texture2D(mask,at+d).r+texture2D(mask,at-d).r+
-        texture2D(mask,at+vec2(d.x,-d.y)).r+texture2D(mask,at-vec2(d.x,-d.y)).r)*.25;
-      gl_FragColor=vec4(texture2D(tDiffuse,at).rgb*occ,1.);
+      float occ=useAO?(texture2D(mask,at+d).r+texture2D(mask,at-d).r+
+        texture2D(mask,at+vec2(d.x,-d.y)).r+texture2D(mask,at-vec2(d.x,-d.y)).r)*.25:1.;
+      vec4 surface=texture2D(tDiffuse,at);
+      gl_FragColor=vec4(surface.rgb*occ,surface.a);
     }`);
   aoQuad.uniforms.zMap.value=world.depthTexture
   sao.uniforms.tDiffuse.value=world.texture
@@ -79,7 +86,10 @@ export function createPipeline(renderer,scene,camera,handsScene,handCamera) {
     uniform sampler2D source;
     uniform vec2 texel;
     vec3 bright(vec2 uv){
-      vec3 c=texture2D(source,uv).rgb;
+      // Additive sprites accumulate alpha above one in the HDR buffer.
+      // Opaque spell cores write the same marker explicitly.
+      vec4 sampleColor=texture2D(source,uv);
+      vec3 c=sampleColor.rgb*smoothstep(1.001,1.16,sampleColor.a);
       float m=max(max(c.r,c.g),c.b);
       return min(c,vec3(10.))*smoothstep(2.65,4.3,m);
     }
@@ -122,7 +132,17 @@ export function createPipeline(renderer,scene,camera,handsScene,handCamera) {
     }`);
   brightQuad.uniforms.source.value=combined.texture
   finish.uniforms.tDiffuse.value=combined.texture
-  function render(sigil,heat){
+  let level=0
+  function render(sigil,heat,shots,time){
+    flame.z=0
+    vortex.z=camera.aspect
+    if(level<3)for(const p of shots){
+      if(p.i!==0&&p.i!==4&&p.i!==6&&p.i!==14)continue
+      center.copy(p).project(camera)
+      if(Math.abs(center.z)>1)continue
+      const r=Math.min(.27,(p.i===4?4:p.i===14?2.4:1.1)/Math.max(1,-p.z))
+      if(r>flame.z)flame.set(.5+.5*center.x,.5+.5*center.y,r,time*12)
+    }
     finish.uniforms.heat.value=heat
     if(sigil){
       sigil.getWorldPosition(center).project(handCamera)
@@ -130,7 +150,7 @@ export function createPipeline(renderer,scene,camera,handsScene,handCamera) {
     }else vortex.w=-1
     renderer.setRenderTarget(world)
     renderer.render(scene,camera)
-    pass(aoQuad,occlusionRT)
+    if(level<2)pass(aoQuad,occlusionRT)
     pass(sao,combined)
     renderer.autoClear=false
     renderer.clearDepth()
@@ -139,7 +159,8 @@ export function createPipeline(renderer,scene,camera,handsScene,handCamera) {
     const [a,b]=bloomTargets
     pass(brightQuad,a)
     const u=blurQuad.uniforms
-    for(const radius of [1,2.15]){
+    for(let i=0;i<(level?1:2);i++){
+      const radius=i?2.15:1
       u.source.value=a.texture;u.stepUV.value.set(radius/a.width,0)
       pass(blurQuad,b)
       u.source.value=b.texture;u.stepUV.value.set(0,radius/a.height)
@@ -154,7 +175,10 @@ export function createPipeline(renderer,scene,camera,handsScene,handCamera) {
     invSize.set(1/size.x,1/size.y);
     lens.set(1/camera.projectionMatrix.elements[0],1/camera.projectionMatrix.elements[5]);
     occlusionRT.setSize(Math.ceil(size.x/2),Math.ceil(size.y/2));
-    for(const rt of bloomTargets)rt.setSize(Math.ceil(size.x/4),Math.ceil(size.y/4));
+    for(const rt of bloomTargets)rt.setSize(Math.ceil(size.x/(level?6:4)),Math.ceil(size.y/(level?6:4)));
   }
-  return {resize:resizePipeline, render}
+  return {resize:resizePipeline,render,quality(n){level=n;sao.uniforms.useAO.value=n<2},
+    dispose(){
+      for(const obj of [world,combined,occlusionRT,...bloomTargets,quad.geometry,aoQuad,sao,brightQuad,blurQuad,finish])obj.dispose()
+    }}
 }

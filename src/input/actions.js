@@ -93,7 +93,7 @@ export function stepActions(g,dt){
 // Aim between the two hands' fingertips.
 function cursor2(g,sign,w,h){
   const [a,b]=sign.hands
-  g.cursor={x:(a.tip.x+b.tip.x)/2*w,y:(a.tip.y+b.tip.y)/2*h}
+  g.cursor={x:((a.aimTip||a.tip).x+(b.aimTip||b.tip).x)/2*w,y:((a.aimTip||a.tip).y+(b.aimTip||b.tip).y)/2*h}
 }
 
 export function cameraActions(g,sign,w,h){
@@ -120,7 +120,7 @@ export function cameraActions(g,sign,w,h){
   const c14=g.channel?.i===14&&g.channel.source==='camera'?g.channel:null
   if(c14){
     if(sign.hands.length)c14.seen=c14.age
-    if(sign.hands.length===2&&sign.hands.some(h=>h.curls[1]>.55||h.id===3))
+    if(sign.hands.length===2&&sign.hands.some(h=>(h.gestureCurls||h.curls)[1]>.55||h.id===3))
       return action(g,{i:14,action:'end',side:0,cursor:g.cursor,source:'camera'})||message
     if(c14.age-(c14.seen||0)>.6){cancelAction(g);return 'Đã hủy Hỗn Nguyên Cầu'}
     g.active=14

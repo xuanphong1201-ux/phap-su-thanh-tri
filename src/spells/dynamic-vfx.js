@@ -4,7 +4,14 @@ import {spells} from './book.js'
 // All flashes, arcs, streaks, rings and particles share the bounded instanced
 // batches in vfx.js. The spectral sword is the only additional permanent mesh.
 export function createDynamicFX({scene,crater,burst,streak,ring,arc,emit,illuminate,scorch,glow}){
-  const pulses=[]
+  const pulses=[],spare=Array.from({length:24},()=>({pos:V()}))
+  const velocity=V(),site=V(),orbitColors=[0xff7a2a,0x52c8ff],wolves=[]
+  let detail=1
+  function addPulse(i,origin,life,radius,color,face=false){
+    const p=spare.pop()||pulses.shift()
+    p.pos.copy(origin);p.age=0;p.i=i;p.life=life;p.radius=radius;p.color=color;p.face=face
+    pulses.push(p)
+  }
   const a=V(),b=V(),axis=V(),pos=V()
   const blade=group(scene)
   const glass=new T.MeshBasicMaterial({color:0x45d6ff,transparent:true,opacity:.68,
@@ -56,9 +63,10 @@ export function createDynamicFX({scene,crater,burst,streak,ring,arc,emit,illumin
   }
   const heads=[makeHead(),makeHead()]
   function drawWolves(g,time){
-    const list=(g.wolves||[]).filter(w=>w.age>=0)
+    wolves.length=0
+    if(g.wolves)for(const w of g.wolves)if(w.age>=0)wolves.push(w)
     heads.forEach((m,n)=>{
-      const w=list[n]
+      const w=wolves[n]
       m.root.visible=!!w
       if(!w)return
       const fade=clamp(w.age*5)*clamp((1.95-w.age)*3)
@@ -72,7 +80,7 @@ export function createDynamicFX({scene,crater,burst,streak,ring,arc,emit,illumin
       fur.opacity=.5*fade;core.opacity=.55*fade;fangMat.opacity=.9*fade
       for(let k=0;k<3;k++){
         pos.set(w.x+w.side*rand(1,4),2.4+rand(-1.5,2),w.z+rand(-1.6,1.6))
-        emit('haze',pos,V(w.side*rand(2,5),rand(.4,1.4),rand(-.5,.5)),0x9fe3ff,rand(.5,1.1),rand(.4,.8),-.3)
+        emit('haze',pos,velocity.set(w.side*rand(2,5),rand(.4,1.4),rand(-.5,.5)),0x9fe3ff,rand(.5,1.1),rand(.4,.8),-.3)
       }
       a.copy(m.root.position);a.x-=w.side*2.5
       glow(a,7,0x7fd8ff,1.6*fade)
@@ -83,10 +91,10 @@ export function createDynamicFX({scene,crater,burst,streak,ring,arc,emit,illumin
   function launch(i,p){
     if(i!==5&&i!==8)return
     const color=spells[i].light
-    pulses.push({i,pos:V().copy(p),age:0,life:i===5?.115:.2,radius:i===5?.12:.28,color,face:true})
+    addPulse(i,p,i===5?.115:.2,i===5?.12:.28,color,true)
     for(let j=0;j<12;j++){
       const t=j*TAU/12,s=rand(.38,1.45)
-      emit('spark',p,V(s*cos(t),s*sin(t),rand(-1.2,-.1)),j%2?color:0xfff9e1,.004,rand(.07,.16))
+      emit('spark',p,velocity.set(s*cos(t),s*sin(t),rand(-1.2,-.1)),j%2?color:0xfff9e1,.004,rand(.07,.16))
     }
   }
 
@@ -96,57 +104,58 @@ export function createDynamicFX({scene,crater,burst,streak,ring,arc,emit,illumin
       const t=TAU*(j+rand())/22,d=rand(.27,.73)*radius,speed=rand(1.5,4)
       const r=rand(.45,1.08)
       a.set(site.x+d*cos(t),r*.58,site.z+d*sin(t))
-      emit('boulder',a,V(speed*cos(t),rand(5,11.6),speed*sin(t)),
+      emit('boulder',a,velocity.set(speed*cos(t),rand(5,11.6),speed*sin(t)),
         pick([0x735245,0x57453b,0x998678,0x675654]),r,rand(1.45,2.15),17)
     }
     for(let j=0;j<110;j++){
       const t=rand(0,TAU),d=radius*rand(.17,.71),speed=rand(1,9)
       a.set(site.x+d*cos(t),.2,site.z+d*sin(t))
-      emit('stone',a,V(speed*cos(t),rand(3,13),speed*sin(t)),
+      emit('stone',a,velocity.set(speed*cos(t),rand(3,13),speed*sin(t)),
         pick([0x493a2d,0x96735a,0x615753]),rand(.034,.175),rand(.72,1.67),20)
       if(j%2)continue
       const lingering=j%4===0
-      emit('haze',a,V(6*cos(t),rand(1.7,4),6*sin(t)),lingering?0xa68c81:0xceb79c,
+      emit('haze',a,velocity.set(6*cos(t),rand(1.7,4),6*sin(t)),lingering?0xa68c81:0xceb79c,
         rand(2.3,4.6),lingering?rand(3,5):rand(1,1.7),lingering?.13:1.6)
     }
   }
 
   function impact(event){
     const {i,x,y,z,radius=1,charge=0}=event
-    const site=V(x,y,z),color=spells[i].light
+    site.set(x,y,z)
+    const color=spells[i].light
     if(i===5||i===11){
       burst(site,color,i===5?.8:2.5,false)
       return
     }
     if(i===6){
       scorch(site,radius*.37)
-      for(let j=0;j<38;j++)emit('fire',site,V(rand(-6,6),rand(2,13),rand(-6,6)),color,rand(1,3),.68,9)
+      for(let j=0;j<38;j++)emit('fire',site,velocity.set(rand(-6,6),rand(2,13),rand(-6,6)),color,rand(1,3),.68,9)
     }
     if(i===13){
       burst(site,0xbfefff,radius*.6,false)
-      for(let j=0;j<6;j++)emit('haze',site,V(rand(-2,2),rand(1,3),rand(-2,2)),0x9fe3ff,rand(.4,.8),.6)
+      for(let j=0;j<6;j++)emit('haze',site,velocity.set(rand(-2,2),rand(1,3),rand(-2,2)),0x9fe3ff,rand(.4,.8),.6)
       return
     }
     if(i===14){
       burst(site,j2(),event.end?radius:1.2,!!event.end)
       if(event.end){
         scorch(site,radius*.8)
-        pulses.push({i:8,pos:site,age:0,life:.7,radius:radius*1.6,color:0xd9a8ff})
+        addPulse(8,site,.7,radius*1.6,0xd9a8ff)
       }
       return
     }
     if(i===10){
       // A broad central channel restrikes between two independent forks.
-      arc(V(x+1,29,z-2),site,0,3.1+charge*2)
-      arc(V(x-4,17,z+1),site,.087,1.4+charge)
-      arc(V(x+2,12,z-2),site,.16,1.8+charge)
+      arc(velocity.set(x+1,29,z-2),site,0,3.1+charge*2)
+      arc(velocity.set(x-4,17,z+1),site,.087,1.4+charge)
+      arc(velocity.set(x+2,12,z-2),site,.16,1.8+charge)
       scorch(site,.85+charge*.66)
     }else if(i===12){
       crater.impact(event)
       crush(site,radius)
     }
     burst(site,color,radius,true)
-    if(i===8||i===12)pulses.push({i,pos:site,age:0,life:i===8?.92:.65,radius,color})
+    if(i===8||i===12)addPulse(i,site,i===8?.92:.65,radius,color)
   }
 
   function pulse(p){
@@ -187,7 +196,7 @@ export function createDynamicFX({scene,crater,burst,streak,ring,arc,emit,illumin
       streak(pos,a,.085,core,7)
       for(let j=0;j<6;j++){
         b.copy(pos).lerp(a,rand())
-        emit('fire',b,V(rand(-1,1),rand(1,4),1),light,rand(.45,1.45),.34)
+        emit('fire',b,velocity.set(rand(-1,1),rand(1,4),1),light,rand(.45,1.45),.34)
       }
       glow(pos,4,light,4)
     }else if(p.i===7){
@@ -197,7 +206,7 @@ export function createDynamicFX({scene,crater,burst,streak,ring,arc,emit,illumin
         a.set(p.x+d*cos(t),.25+u*5,p.z+d*sin(t))
         b.set(p.x+d*cos(t+.19),a.y+.11,p.z+d*sin(t+.19))
         streak(a,b,.018+.025*u,j%4?light:core,1.6)
-        if(j%13===0)emit('spark',a,V(-3*sin(t),-4,3*cos(t)),core,.044,.52)
+        if(j%13===0)emit('spark',a,velocity.set(-3*sin(t),-4,3*cos(t)),core,.044,.52)
       }
     }else{
       a.copy(pos);a.y=29
@@ -207,7 +216,7 @@ export function createDynamicFX({scene,crater,burst,streak,ring,arc,emit,illumin
         b.set(p.x+cos(t)*r,.14,p.z+sin(t)*r)
         a.copy(b);a.y=3+2*sin(2*t)
         streak(a,b,.034,core,3)
-        if(j%3===0)emit('spark',b,V(0,6,0),light,.036,.45)
+        if(j%3===0)emit('spark',b,velocity.set(0,6,0),light,.036,.45)
       }
       ring(pos,r,core,4);glow(pos,r*3,light,4)
     }
@@ -242,7 +251,7 @@ export function createDynamicFX({scene,crater,burst,streak,ring,arc,emit,illumin
     b.set(.85,3.85,0).applyMatrix4(blade.matrixWorld)
     streak(a,b,.068,0xffe4a2,4)
     glow(blade.position,4,0x5affff,2.7)
-    for(let j=0;j<5;j++)emit('spark',blade.position,V(rand(-3,3),rand(2,9),rand(-3,3)),0x7efbff,.019,.32,7)
+    for(let j=0;j<5;j++)emit('spark',blade.position,velocity.set(rand(-3,3),rand(2,9),rand(-3,3)),0x7efbff,.019,.32,7)
   }
 
   const j2=()=>Math.random()<.5?0xff8a3c:0x6fd4ff
@@ -252,11 +261,18 @@ export function createDynamicFX({scene,crater,burst,streak,ring,arc,emit,illumin
     const r=p.radius*.42
     glow(pos,r*4.2,0xc77dff,4)
     glow(pos,r*2,0xffffff,6)
-    for(const [k,color] of [[0,0xff7a2a],[PI,0x52c8ff]]){
-      const t=time*9+k
-      a.set(pos.x+cos(t)*r*1.25,pos.y+sin(t*1.3)*r*.4,pos.z+sin(t)*r*1.25)
+    for(let k=0;k<2;k++){
+      const color=orbitColors[k],t=time*9+k*PI
+      const steps=detail>.6?24:12
+      for(let j=0;j<=steps;j++){
+        const u=j/steps,phase=t-7.8*u,d=r*(1.25-.92*u)
+        b.set(pos.x+cos(phase)*d,pos.y+sin(phase)*d*.74,pos.z+u*Math.min(5,p.age*20))
+        if(j)streak(a,b,(.035+.105*(1-u))*r,color,3.8*(1-u))
+        a.copy(b)
+      }
+      a.set(pos.x+cos(t)*r*1.25,pos.y+sin(t)*r*.925,pos.z)
       glow(a,r*1.6,color,5)
-      emit(k?'spark':'fire',a,V(rand(-1,1),rand(0,2),rand(1,4)),color,k?.03:rand(.5,.9),rand(.25,.5),k?2:0)
+      emit(k?'spark':'fire',a,velocity.set(rand(-1,1),rand(0,2),rand(1,4)),color,k?.03:rand(.5,.9),rand(.25,.5),k?2:0)
     }
     // Short tapered comet tail, never long enough to reach the camera.
     b.copy(pos);b.z+=Math.min(5,p.age*20)
@@ -264,7 +280,7 @@ export function createDynamicFX({scene,crater,burst,streak,ring,arc,emit,illumin
     streak(pos,b,r*.12,0xffffff,3)
     for(const x of [-1,1]){
       a.set(pos.x+x*p.radius,.12,pos.z)
-      emit(x<0?'fire':'spark',a,V(x*rand(1,3),rand(1,4),rand(0,3)),x<0?0xff7a2a:0x8fe4ff,x<0?rand(.5,1):.03,.5,x<0?0:4)
+      emit(x<0?'fire':'spark',a,velocity.set(x*rand(1,3),rand(1,4),rand(0,3)),x<0?0xff7a2a:0x8fe4ff,x<0?rand(.5,1):.03,.5,x<0?0:4)
     }
   }
   function missile(p,time){
@@ -322,10 +338,11 @@ export function createDynamicFX({scene,crater,burst,streak,ring,arc,emit,illumin
 
   function update(g,dt,time){
     blade.visible=false
+    detail=g.detail??1
     crater.update(dt)
     for(let j=pulses.length-1;j>=0;j--){
       const p=pulses[j]
-      if((p.age+=dt)>=p.life)pulses.splice(j,1)
+      if((p.age+=dt)>=p.life){spare.push(p);const tail=pulses.pop();if(j<pulses.length)pulses[j]=tail}
       else pulse(p)
     }
     for(const p of g.shots)if(p.i>=5)missile(p,time)
@@ -335,7 +352,7 @@ export function createDynamicFX({scene,crater,burst,streak,ring,arc,emit,illumin
   function clear(){
     blade.visible=false
     for(const m of heads)m.root.visible=false
-    pulses.length=0
+    while(pulses.length)spare.push(pulses.pop())
     crater.clear()
   }
   return {launch,impact,update,clear}

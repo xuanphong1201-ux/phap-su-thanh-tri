@@ -33,14 +33,25 @@ function contacts(state,h,s,events){
   for(const [j,f] of s.fingers.entries()){
     // Looser than before so a quick, casual flick registers at 30 fps; the OK
     // sign (ice) is excluded so opening it never throws a fireball.
-    if(f.gap<.28){
-      state.pressed[j]={...f,t:s.t,ok:h.id===1}
+    if(state.releasing===j){
+      if(f.gap>.39||f.gap<.12)state.releasing=null
+      if(f.gap>=.12)continue
+    }
+    const old=state.pressed[j],last=state.history.at(-1)
+    const prev=last?.fingers[j],dt=(s.t-last?.t)*.001
+    // Separation alone also responds to a moving thumb. Require outward
+    // wrist-relative travel from the same fingertip on the same frame.
+    const spike=dt>0&&dt<=.09&&f.gap>.21&&f.gap-prev.gap>Math.max(.105,5*dt)&&
+      f.reach-prev.reach>Math.max(.045,2.4*dt)
+    if(f.gap<.28&&!(spike&&old&&s.t-old.t<=260)){
+      state.pressed[j]={...f,t:s.t,ok:h.id===1||!!(old?.ok&&s.t-old.t<=260)}
       continue
     }
-    const old=state.pressed[j]
-    if(!old||old.ok||s.t-old.t>260||f.gap<.4||f.curl>.5)continue
-    if(f.reach-old.reach>.13||old.curl-f.curl>.16){
+    if(old?.ok&&f.gap>.39)state.pressed[j]=null
+    if(!old||old.ok||h.id===1||s.t-old.t>260)continue
+    if(spike||(f.gap>=.4&&f.curl<=.5&&(f.reach-old.reach>.13||old.curl-f.curl>.16))){
       events.push({...event(0,'cast',h,f),finger:j+1,flick:true})
+      state.releasing=f.gap<.4?j:null
       state.pressed=[]
       state.palmAt=-Infinity
       break
@@ -212,7 +223,7 @@ export function createMotionTracker(enabled=()=>false){
     }
     for(const {state,s} of frames){
       state.history.push(s)
-      if(state.history.length>10)state.history.shift()
+      while(state.history.length>1&&s.t-state.history[0].t>260)state.history.shift()
     }
     return events
   }

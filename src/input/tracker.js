@@ -18,13 +18,15 @@ async function start(){
     blank.getContext('2d').fillRect(0,0,640,480)
     tracker.detectForVideo(blank,1)
   }catch{
+    tracker?.close()
     tracker=await HandLandmarker.createFromOptions(files,options('CPU'))
   }
   self.onmessage=({data:{bitmap,time}})=>{
     try{
+      const start=performance.now()
       const {landmarks,worldLandmarks,handedness,handednesses}=tracker.detectForVideo(bitmap,time)
       self.postMessage({landmarks,worldLandmarks,handedness:handedness||handednesses,
-        time,aspect:bitmap.width/bitmap.height})
+        time,inference:performance.now()-start,aspect:bitmap.width/bitmap.height})
     }catch{
       self.postMessage({error:true})
     }finally{bitmap.close()}
