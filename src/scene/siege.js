@@ -4,6 +4,31 @@ const wood='#81462b',iron='#384256',gold='#ffc154',straw='#e7b562',snow='#f9f4df
 export function scenery(g,t,put){
   atmosphere(g,t,put)
   if(g.mode==='menu')return
+  if(g.mode==='pvp'){
+    // The far keep and the parapet beneath the player's hands.
+    const stone='#575974',trim='#ac9a9a'
+    // Canvas has a higher viewpoint, twelve units behind the WebGL camera.
+    const near=g.fx.webgl?-4:5,far=g.fx.webgl?-30:-14
+    put(0,stone,0,2,far,14,5,3)
+    put(0,wood,0,1.8,far+1.6,3,3.6,.3)
+    put(0,gold,0,3.65,far+1.6,3.5,.2,.4)
+    for(const x of [-1.5,1.5])put(0,iron,x,1.8,far+1.7,.18,3.6,.3)
+    for(let j=-5;j<=5;j++){
+      put(0,trim,j*1.1,4.8,far+1,.66,.8,1)
+      put(0,stone,j*1.6,2,near,1.58,3,.9)
+      put(0,trim,j*1.6,3.56,near,1.6,.16,1)
+      if(j)put(0,stone,j*1.6,3.94,near,.84,.7,.86)
+    }
+    for(const j of [-1,0,1]){
+      const h=j?7:9,x=j*6,z=far+(j?1:-3)
+      put(0,stone,x,h/2,z,3,h,3)
+      put(0,trim,x,h,z,3.5,.45,3.5)
+      put(2,'#702444',x,h+1.7,z,4,3.5,4)
+      put(3,gold,x,h+3.5,z,.16,.8,.16)
+      for(const d of [-1,1])put(3,gold,x+d*.6,h-1.2,z+1.52,.28,1,.1)
+    }
+    return
+  }
   if(g.hazard){
     const {x,z}=g.hazard
     put(1,'#514856',x,.57,z,1.9,1.4,1.75)

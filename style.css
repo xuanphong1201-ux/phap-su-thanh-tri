@@ -14,6 +14,34 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;user-select:none}
 body{background:#1b2021;color:var(--linen);font:400 16px/1.5 var(--ui)}
 #world,#hud,#floaters,#menu,#modal{position:fixed;inset:0;width:100%;height:100%}
 #world{display:block;touch-action:none}
+#menu #friends{color:#ffdb8f;background:linear-gradient(#55343b,#271828)}
+#duel{position:fixed;inset:0;display:flex;overflow:auto;background:#100d15a8;padding:3vh 0;font-size:clamp(13px,1.9vh,18px)}
+#duel:has(#arena:not([hidden])){background:none;overflow:hidden}
+#lobby{width:min(94vw,34em);border-radius:10px}
+#lobby h2{color:var(--gold);font:700 1.7em var(--title);margin:.4em}
+#lobby input{user-select:text;color:white;background:#16141b;border:1px solid #948063;border-radius:4px;font:inherit;padding:.6em;width:12em;max-width:90%;margin:.4em}
+#lobby #roomCode{width:8em;text-transform:uppercase}
+#lobby button{padding:.65em .9em;margin:.3em}
+#lobby #connection{color:#ffe298}
+#arena{position:absolute;inset:0;text-align:center;text-shadow:0 2px 4px #000}
+#arena header{display:flex;justify-content:space-between;align-items:center;padding:1em;background:linear-gradient(#100f19eb,transparent)}
+#arena header div{width:min(36vw,22em);font-weight:700;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#arena progress{width:100%;display:block;height:1.3em;accent-color:#39dca7}
+#rival progress{accent-color:#ff6851}
+#quit,#turn,#tips,#handCards>div{background:#15121bed;border:1px solid #cfae71;border-radius:6px;padding:.5em .8em}
+#turn{display:inline-block;font:700 1.3em var(--title);color:#ffdf9c}
+#arena footer{position:absolute;bottom:2vh;width:100%}
+#tips{display:inline-block;max-width:96vw}
+#handCards{display:flex;justify-content:center;gap:.5em;margin:.5em auto 0;width:min(98vw,55em)}
+#handCards>div{flex:1;font-weight:700;padding:.55em .3em;background:linear-gradient(90deg,#735527 var(--charge,0%),#131320f2 0)}
+#handCards small{display:block;color:var(--linen);font-weight:500}
+#handCards svg{vertical-align:middle;width:2em;height:2em;margin-right:.4em}
+#orb,#target{position:absolute;left:50%;pointer-events:none}
+#orb{width:10vmin;filter:drop-shadow(0 0 1em currentColor);background:radial-gradient(#fff,currentColor 18%,transparent 68%)}
+#target{top:54%;transform:translate(-50%,-50%);width:20vmin;aspect-ratio:1;border:4px dashed #fff1bb;border-radius:50%;box-shadow:0 0 1em #ffae36,inset 0 0 2em #ffad43;display:grid;place-items:center;background:#17162277}
+#target div{position:absolute;inset:-4px;border-radius:50%;border:4px solid #66fbff;box-shadow:0 0 1em cyan}
+#target strong{font-size:3vmin}
+@media(max-height:520px){#arena header{padding:.2em}#turn{font-size:1em}#handCards small{font-size:10px}#tips{padding:.25em}}
 button{
   font:600 1em/1.4 var(--ui);color:inherit;cursor:pointer;pointer-events:auto;
   transition:transform .18s,filter .18s;outline-offset:4px;-webkit-tap-highlight-color:transparent;

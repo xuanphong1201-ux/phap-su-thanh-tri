@@ -2,6 +2,17 @@
 
 Giữ cổng trên ba đường tiến quân qua sông. Lính khiên đỡ hai đòn trực diện, dơi bay nhanh, pháp sư hồi máu cho đồng đội và yêu tinh ôm bom tăng tốc sát cổng. Quái tinh nhuệ ánh cam khỏe hơn. Cứ 5 đợt có trùm theo vòng Gà Trùm → Vua Heo Đá → Gà Trùm → Nữ Hoàng Dơi. Khi còn nửa máu, trùm nổi giận. Canh lúc đạn tới để bật Hộ thuẫn.
 
+## Đấu bạn bè
+
+1. Chọn **Đấu bạn bè (PvP)**, nhập biệt danh rồi chọn **Tạo phòng**. Dùng **Sao chép link** để gửi lời mời hoặc đọc mã phòng 6 ký tự cho bạn. Giữ trang trò chơi mở.
+2. Người bạn mở link hoặc nhập mã ở **Vào phòng**. Biệt danh được lưu trên trình duyệt. Nếu muốn chơi bằng cử chỉ, chọn **Bật camera**. Khi đã thấy tên nhau, cả hai chọn **Sẵn sàng**.
+3. Mỗi thành có 1.000 HP. Mỗi vòng, hai người nhận ba lá phép và lần lượt tấn công. Trong 12 giây, làm cử chỉ trên một lá hoặc giữ phím **1**, **2**, **3** tương ứng rồi thả. Gồng càng lâu, sát thương càng cao. Hết giờ sẽ mất lượt.
+4. Khi phòng thủ, **xòe cả hai lòng bàn tay**, rồi **nắm cả hai tay** khi vòng xanh thu về trùng vòng vàng. Với bàn phím, giữ rồi thả **phím cách** lúc đó. Lệch tối đa 0,25 giây sẽ chặn hoàn hảo, tối đa 0,5 giây sẽ giảm một nửa sát thương. Mỗi đòn chỉ được chặn một lần.
+
+Thành về 0 HP trước sẽ thua. Cả hai có thể chọn **Đấu lại**. Để tập riêng, chọn **Luyện chặn** ngay trong màn hình tạo phòng. Máy sẽ liên tục tấn công, không cần kết nối với người khác.
+
+Máy chủ công cộng của PeerJS chỉ giúp hai trình duyệt thiết lập kết nối. Biệt danh và các sự kiện nhỏ của trận đấu đi trực tiếp qua WebRTC. Video và tọa độ bàn tay chỉ được xử lý trên máy của bạn. Trình duyệt chủ phòng chia bài và tính sát thương. Một số mạng hạn chế WebRTC có thể ngăn kết nối trực tiếp.
+
 ## Chạy trên máy
 
 Cần Node.js 20 trở lên và npm. Mở cửa sổ lệnh trong thư mục trò chơi rồi chạy

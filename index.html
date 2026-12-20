@@ -86,12 +86,38 @@
     <button id="cam"  class="primary" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 13V5a1.5 1.5 0 0 1 3 0v6-8a1.5 1.5 0 0 1 3 0v8-7a1.5 1.5 0 0 1 3 0v8-5a1.5 1.5 0 0 1 3 0v8q0 7-7 7-4 0-6-4L2 12q0-3 3-1l2 2Z"/></svg>Bật camera</button>
     <button id="train" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V9m4 11V5m4 15v-8m4 8V7m4 13v-5"/></svg>Luyện tay &amp; hiệu chỉnh</button>
     <button id="keys" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5h20v14H2Z M5 9h1m3 0h1m3 0h1m3 0h1M5 12h1m3 0h1m3 0h1m3 0h1M8 15h8"/></svg>Chơi bằng bàn phím</button>
+    <button id="friends" disabled>⚔ Đấu bạn bè (PvP)</button>
     <button id="tower">Tháp Pháp Sư</button>
     <small id="loading" role="status">Đang dựng thành trì…</small>
   </div>
   <button id="achievements">★ Thành tựu</button>
   <button id="help"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>Sổ phép</button>
 </main>
+<section id="duel" hidden>
+  <div id="arena" hidden>
+    <header><div id="mine"></div><button id="quit">Rời trận</button><div id="rival"></div></header>
+    <b id="turn"></b>
+    <div id="target" hidden><div></div><strong></strong></div>
+    <div id="orb" hidden></div>
+    <footer><div id="tips"></div><div id="handCards"></div></footer>
+  </div>
+  <article id="lobby">
+    <h2 id="duelTitle">Đấu bạn bè</h2>
+    <div id="setup">
+      <label>Tên hiển thị <input id="nickname" maxlength="20" placeholder="Biệt danh"></label>
+      <p><button id="hostRoom" class="primary">Tạo phòng</button></p>
+      <input id="roomCode" maxlength="6" placeholder="Mã phòng" aria-label="Mã phòng"><button id="joinRoom">Vào phòng</button>
+      <p><button id="practice">Luyện chặn</button></p>
+    </div>
+    <div id="invite" hidden><h2></h2><input readonly aria-label="Link mời"><button>Sao chép link</button></div>
+    <p id="players"></p>
+    <p id="connection" role="status"></p>
+    <button id="duelCam">Bật camera</button>
+    <button id="ready" class="primary" hidden>Sẵn sàng</button>
+    <button id="exitRoom">Về menu</button>
+    <p>Giữ 1, 2 hoặc 3 rồi thả để tung phép. Khi phòng thủ, xòe cả hai tay rồi nắm lại đúng lúc hai vòng trùng nhau, hoặc giữ rồi thả phím cách.</p>
+  </article>
+</section>
 <section id="hud" hidden>
   <div id="rainfall" hidden></div><div id="shove" hidden></div><div id="placements" hidden></div>
   <div id="weather" ></div><div id="vignette" hidden></div>

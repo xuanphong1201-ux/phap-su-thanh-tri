@@ -19,6 +19,7 @@ import {$,init,notice,update,modal,shop,guide,floaters} from './ui/hud.js'
 import * as sfx from './audio/sfx.js'
 import {openTrainer} from './ui/trainer.js'
 import {assist,autoAim} from './input/aim.js'
+import {duelUI} from './ui/duel.js'
 
 
 const g={map:0,rotate:false,mode:'menu',p:load(),effects:[],enemies:[],arrows:[],shots:[],active:0,shield:0,shake:0}
@@ -140,7 +141,7 @@ function showMute(){mute.classList.toggle('off',sfx.isMuted());mute.title=sfx.is
 mute.onclick=()=>{sfx.unlock();sfx.setMuted(!sfx.isMuted());showMute()}
 window.addEventListener('keydown',e=>{
   if(e.repeat)return
-  if(e.code==='KeyM')mute.onclick()
+  if(e.code==='KeyM'&&e.target?.tagName!=='INPUT')mute.onclick()
   if(e.code==='KeyT'&&g.mode==='play'){autoAim.on=!autoAim.on;notice('Tự ngắm: '+(autoAim.on?'Bật':'Tắt'),1200)}
 })
 showMute()
@@ -229,6 +230,7 @@ function stopCamera(){
 }
 function fallback(){
   stopCamera();cancelAction(g);g.combo=null
+  if(g.mode==='pvp')return duel.camera('Không mở được camera. Hãy dùng bàn phím hoặc kiểm tra quyền camera.')
   // From the training room, stay on the menu instead of starting a game.
   if(g.mode==='menu'&&!training)start()
   notice(training?'Không mở được camera. Kiểm tra quyền camera của trình duyệt rồi thử lại.':'Camera không khả dụng. Dùng chuột và bàn phím (xem Sổ phép).',5000)
@@ -447,16 +449,27 @@ function tick(dt,sign,world,real){
     }
   }
 }
+const duel=duelUI(g,view,{
+  enter(){
+    if(!readHands)stopCamera()
+    resetScene();g.mode='pvp';g.enemies=[];$('menu').hidden=true
+    if(readHands)readHands.enabled=()=>true
+    $('handDot').hidden=true
+  },
+  camera:()=>connect(()=>{readHands.enabled=()=>true;duel.camera()},true),
+  reset:hand=>{if(readHands){readHands.enabled=i=>hand.includes(i);readHands.reset()}},
+  leave(){stopCamera();menu()}
+})
 window.addEventListener('resize',()=>{dirty=true})
 function frame(now){
-  const moving=g.mode==='play'||g.mode==='menu'
+  const moving=g.mode==='play'||g.mode==='menu'||g.mode==='pvp'
   let dt=moving?Math.max(0,Math.min(.05,(now-previous)/1000)):0
   const real=dt
   const elapsed=Math.max(0,Math.min(.05,(now-previous)/1000))
   let menuSign
   if(readHands&&g.mode!=='play'&&$('trainer').hidden){
     menuSign=input(now)
-    menuHands(menuSign,g)
+    if(g.mode!=='pvp')menuHands(menuSign,g)
     if(g.mode==='play'){tracking();$('handDot').hidden=true;previous=now;requestAnimationFrame(frame);return}
   }else if($('trainer').hidden)$('handDot').hidden=true
   if(!moving&&(menuSign||g.animate>0)){
@@ -477,6 +490,7 @@ function frame(now){
     dirty=false;clock+=dt
     const sign=g.mode==='play'?input(now):menuSign
     const onControl=g.mode==='play'&&sign&&!g.channel&&menuHands(sign,g,$('pause').parentElement)
+    if(g.mode==='pvp')duel.frame(now,sign)
     view.prepare(moving?dt:elapsed,clock,sign)
     const slow=g.mode==='play'?slowmo():1
     document.body?.classList?.toggle('slowmo',slow<1)
