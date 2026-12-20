@@ -94,7 +94,7 @@ export function createPipeline(renderer,scene,camera,handsScene,handCamera) {
   aoQuad.uniforms.zMap.value=world.depthTexture
   sao.uniforms.tDiffuse.value=world.texture
 
-  // Separable blurs at drawing-buffer resolution. Only bright HDR
+  // Extract each 2x2 footprint before blurring at half resolution. Only bright HDR
   // emission can enter the bloom buffer. The sky and daylight stay below it.
   const bloomTargets=Array.from({length:2},()=>new T.WebGLRenderTarget(2,2,{type:pixelType,depthBuffer:false}));
   const brightQuad=screenMaterial({source:{value:null},texel:{value:invSize}},`
@@ -109,7 +109,7 @@ export function createPipeline(renderer,scene,camera,handsScene,handCamera) {
       return min(c,vec3(9.))*smoothstep(1.8,3.6,m);
     }
     void main(){
-      vec2 d=texel*.88;
+      vec2 d=texel*.5;
       gl_FragColor=vec4((bright(uv0-d)+bright(uv0+d)+bright(uv0+vec2(d.x,-d.y))+bright(uv0-vec2(d.x,-d.y)))*.25,1.);
     }`);
   const blurQuad=screenMaterial({source:{value:null},stepUV:{value:new T.Vector2()}},`
@@ -220,7 +220,7 @@ export function createPipeline(renderer,scene,camera,handsScene,handCamera) {
     pass(brightQuad,a)
     const u=blurQuad.uniforms
     for(let i=0;i<(level?1:2);i++){
-      const radius=(i?2.15:1)*4
+      const radius=(i?2.15:1)*2
       u.source.value=a.texture;u.stepUV.value.set(radius/a.width,0)
       pass(blurQuad,b)
       u.source.value=b.texture;u.stepUV.value.set(0,radius/a.height)
@@ -233,7 +233,8 @@ export function createPipeline(renderer,scene,camera,handsScene,handCamera) {
     combined.setSize(size.x,size.y)
     invSize.set(1/size.x,1/size.y);
     lens.set(1/camera.projectionMatrix.elements[0],1/camera.projectionMatrix.elements[5]);
-    for(const rt of [occlusionRT,...bloomTargets,display,smaa])rt?.setSize(size.x,size.y)
+    for(const rt of bloomTargets)rt.setSize(Math.ceil(size.x/2),Math.ceil(size.y/2))
+    for(const rt of [occlusionRT,display,smaa])rt?.setSize(size.x,size.y)
   }
   return {resize:resizePipeline,render,quality,
     dispose(){

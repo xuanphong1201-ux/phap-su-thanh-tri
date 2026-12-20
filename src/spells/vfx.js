@@ -7,6 +7,8 @@ import {meteorPosition} from './rune-stack.js'
 export function createVFX(scene,camera,crater) {
   const particles=[],free=Array.from({length:560},()=>({pos:V(),v:V()})),bursts=[]
   const burstPool=Array.from({length:40},()=>({pos:V()}))
+  const release=V()
+  let releaseAge=1,releaseColor
   const velocity=V(),site=V(),offset=V()
   let detail=1,budget=0
   let time=0
@@ -261,7 +263,28 @@ export function createVFX(scene,camera,crater) {
       emit('spark',pos,radialVelocity(rand(1.8,ground?13:6),rand(-1,ground?9:5)),
            j%3?c:0xffeed2,rand(.008,.026),rand(.17,.63),9);
   }
+  // A camera-facing corona breaks into short tangential strokes. Reuse the
+  // spark batch so overlapping hits do not add objects or draw calls.
+  const rimStart=V(),rimEnd=V()
+  function corona(b,u){
+    const count=detail>.6?10:6
+    const radius=Math.min(1.4,b.r*.72)*Math.sqrt(u)
+    for(let n=0;n<count;n++){
+      const a=TAU*n/count+b.pos.x+u*.46
+      const end=a+(.42-.34*u)
+      const r=radius*(n%2?.81:1)
+      rimStart.set(cos(a)*r,sin(a)*r,.07).applyQuaternion(camera.quaternion).add(b.pos)
+      rimEnd.set(cos(end)*r,sin(end)*r,.07).applyQuaternion(camera.quaternion).add(b.pos)
+      streak(rimStart,rimEnd,.026*(1-u),b.c,4*(1-u))
+    }
+  }
   function updateEffects(dt) {
+    if(releaseAge<.15){
+      const fade=1-releaseAge/.15
+      billboard(glows,release,.46,releaseColor,3*fade*fade,.4,.74,2)
+      ring(release,.06+.17*(1-fade),releaseColor,1.4*fade,true)
+      releaseAge+=dt
+    }
     if(scar.visible) {
       scar.position.y=.049+crater.groundOffset(scar.position.x,scar.position.z)
       scarAge+=dt;scar.material.emissiveIntensity=3.2*Math.exp(-1.75*scarAge);
@@ -305,6 +328,7 @@ export function createVFX(scene,camera,crater) {
       if(u>=1){burstPool.push(b);const tail=bursts.pop();if(i<bursts.length)bursts[i]=tail;continue}
       billboard(glows,b.pos,Math.min(6,b.r*2.5),0xfff7da,6*pow(1-u,5),u*.45,.68,2)
       if(!b.ground){
+        if(b.age<.24&&b.pos.z<-3)corona(b,b.age/.24)
         sample.set(b.pos.x,.13,b.pos.z)
         ring(sample,b.r*(.5+u),b.c,3*(1-u))
       }
@@ -318,10 +342,18 @@ export function createVFX(scene,camera,crater) {
     }
     for(const m of layers) {
       m.visible=m.count>0;
-      if(m.visible){m.instanceMatrix.needsUpdate=true;m.instanceColor.needsUpdate=true}
+      if(m.visible){
+        upload(m.instanceMatrix,m.count)
+        upload(m.instanceColor,m.count)
+      }
     }
-    if(glows.count)tile.needsUpdate=true
-    if(haze.count)density.needsUpdate=true;
+    if(glows.count)upload(tile,glows.count)
+    if(haze.count)upload(density,haze.count)
+  }
+  function upload(attribute,count){
+    attribute.clearUpdateRanges()
+    attribute.addUpdateRange(0,count*attribute.itemSize)
+    attribute.needsUpdate=true
   }
 
   // Break a channel recursively. Secondary forks taper away from the
@@ -401,6 +433,11 @@ export function createVFX(scene,camera,crater) {
   const dynamic=createDynamicFX({scene,crater,burst,streak,ring,arc,emit,illuminate,scorch,
     glow:(p,r,c,s)=>billboard(glows,p,r,c,s)})
   function launch(type,origin){
+    if(type>=0&&type<=2){
+      release.copy(origin)
+      releaseAge=0
+      releaseColor=book[type].light
+    }
     if(type>=5)return dynamic.launch(type,origin)
     if(type===3)fist.copy(origin)
     if(type===4){
@@ -587,6 +624,7 @@ export function createVFX(scene,camera,crater) {
     updateEffects(dt)
   }
   function clear(){
+    releaseAge=1
     skyRunes.clear()
     dynamic.clear()
     while(particles.length)retire(particles.length-1)

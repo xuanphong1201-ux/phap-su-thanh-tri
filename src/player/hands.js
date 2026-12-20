@@ -84,7 +84,8 @@ export function createHands({camera,handCamera,skyNoise,sealMap}){
         mix(-.199+(helper ? -.009 : 0)+bob+kick*.072,-.244+.008*sin(time*1.95),seal),
         -1.08+kick*.055+.007*sin(time*2.44+s));
     }
-    const speed=key?39:24;
+    // Catch up during a sweep without amplifying small resting movements.
+    const speed=sample?24+48*clamp(root.position.distanceTo(target)/height*7):key?39:24;
     root.position.lerp(target,1-Math.exp(-speed*dt));
     root.scale.setScalar(approach(root.scale.x,scale,14,dt));
     root.rotation.order='ZXY';
@@ -210,7 +211,7 @@ export function createHands({camera,handCamera,skyNoise,sealMap}){
 
   function animateOrb(size,time){
     orb.scale.setScalar(size*(.019+.034*charge+seal*.029)*(1+sin(time*6)*.065));
-    glow.material.opacity=.74+.19*sin(time*6);
+    glow.material.opacity=.48+.39*charge+.1*sin(time*6);
     spellLight.color.copy(lightMat.emissive);
     spellLight.position.copy(orb.position);
     spellLight.intensity=.023*charge*size*size*(1+seal);
@@ -219,7 +220,10 @@ export function createHands({camera,handCamera,skyNoise,sealMap}){
     ember.rotation.z=.14*sin(time*6);
     for(let i=0;i<sparks.count;i++){
       const t=(time*(.65+.3*sin(i))+i*.273)%1,a=i*7.52+time*1.42;
-      poseDummy.position.set(cos(a)*(1.03+1.1*t),.78*sin(a)+t*t*3.31-.33,sin(a)*.94);
+      // Motes spiral into the core during a hold and scatter on release.
+      const radius=mix(2.55,.7,t)+recoil*3.4*t
+      const angle=a+t*(1+charge*2)
+      poseDummy.position.set(cos(angle)*radius,sin(angle)*radius*.82,sin(a)*.94);
       const size=(i%3===0?.06:.034)*sin(PI*t);
       poseDummy.scale.set(size,size*(1.2+2*t),size);poseDummy.rotation.set(.4*sin(a),a,.36*cos(a));
       poseDummy.updateMatrix();sparks.setMatrixAt(i,poseDummy.matrix);

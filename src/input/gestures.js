@@ -166,7 +166,7 @@ export function interpret(landmarks,handedness=[],world=[],preferred=1,aspect=4/
 // and the aim. Gesture logic reads the raw sample first (so flicks and swipes
 // stay crisp); afterwards the values used for display and aiming are smoothed
 // with a speed-adaptive filter: heavy when still, light when moving fast.
-const smoothKeys=['x','y','aimX','aimY','roll','pitch','yaw']
+const smoothKeys=['x','y','roll','pitch','yaw']
 // Reach: a comfortable movement in front of the camera should sweep the whole
 // screen, as in a seated play position. Positions are scaled around the
 // centre of the frame (slightly above it, where a raised hand rests).
@@ -182,12 +182,24 @@ function smoothHands(memory,hands,time){
     let bank=memory.get(h.side)
     if(!bank){
       bank={}
-      for(const key of smoothKeys)bank[key]=new OneEuro(1.45,key==='x'||key==='y'||key.startsWith('aim')?28:5)
+      for(const key of smoothKeys)bank[key]=new OneEuro(1.45,key==='x'||key==='y'?28:5)
       for(const key of ['curls','fan'])bank[key]=h[key].map(()=>new OneEuro(2,6))
       bank.u=new OneEuro();bank.v=new OneEuro()
       memory.set(h.side,bank)
     }
     for(const key of smoothKeys)h[key]=bank[key].next(h[key],time)
+    // A new aiming finger is a new location, not a fast sweep from the palm.
+    if(h.id===0||h.id===1){
+      if(bank.anchor!==h.id){
+        bank.ax=new OneEuro()
+        bank.ay=new OneEuro()
+      }
+      h.aimX=bank.ax.next(h.aimX,time)
+      h.aimY=bank.ay.next(h.aimY,time)
+    }else{
+      h.aimX=h.x;h.aimY=h.y
+    }
+    bank.anchor=h.id
     h.aimTip={x:bank.u.next(h.tip.x,time),y:bank.v.next(h.tip.y,time)}
     h.gestureCurls=h.curls
     for(const key of ['curls','fan'])h[key]=h[key].map((v,i)=>bank[key][i].next(v,time))
@@ -308,20 +320,26 @@ export async function webcam(signal){
       catch(err){bitmap.close();throw err}
     }).catch(err=>{error=err})
   }
+  let stopped=false
   function stop(){
+    stopped=true
     if(callback!==undefined)video.cancelVideoFrameCallback?.(callback)
     stream?.getTracks().forEach(track=>track.stop())
     worker?.terminate()
     if(video.srcObject===stream)video.srcObject=null
   }
   signal.addEventListener('abort',stop,{once:true})
-  try{
-    stream=await navigator.mediaDevices.getUserMedia({video:{width:{ideal:1280},height:{ideal:720},frameRate:{ideal:60},facingMode:'user'},audio:false})
-    signal.throwIfAborted()
+  async function openCamera(){
+    const camera=await navigator.mediaDevices.getUserMedia({video:{width:{ideal:1280},height:{ideal:720},frameRate:{ideal:60},facingMode:'user'},audio:false})
+    // Permission can arrive after cancellation or a worker startup failure.
+    if(stopped){camera.getTracks().forEach(t=>t.stop());return}
+    stream=camera
     video.srcObject=stream
     await video.play()
     canvas.height=Math.round(320*(video.videoHeight||480)/(video.videoWidth||640))
     signal.throwIfAborted()
+  }
+  async function openTracker(){
     // Classic worker because the WebAssembly loader uses importScripts.
     worker=new Worker(new URL('./tracker.js',import.meta.url))
     await new Promise((resolve,reject)=>{
@@ -342,12 +360,17 @@ export async function webcam(signal){
         received=data.time
         const pending=sign.events
         sign=track(data)
-        if(pending.length)sign.events=pending.concat(sign.events).slice(-32)
+        if(pending.length)sign={...sign,events:pending.concat(sign.events).slice(-32)}
         metrics.classify=performance.now()-start
         read.latest=data
         drawLandmarks(ctx,data.landmarks,connections)
       }
     })
+  }
+  try{
+    signal.throwIfAborted()
+    await Promise.all([openCamera(),openTracker()])
+    signal.throwIfAborted()
   }catch(err){stop();throw err}
 
   // One transferable frame in flight at a time. Slow inference drops video
