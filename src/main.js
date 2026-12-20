@@ -461,7 +461,7 @@ const duel=duelUI(g,view,{
   leave(){stopCamera();menu()}
 })
 window.addEventListener('resize',()=>{dirty=true})
-function frame(now){
+function step(now){
   const moving=g.mode==='play'||g.mode==='menu'||g.mode==='pvp'
   let dt=moving?Math.max(0,Math.min(.05,(now-previous)/1000)):0
   const real=dt
@@ -470,7 +470,7 @@ function frame(now){
   if(readHands&&g.mode!=='play'&&$('trainer').hidden){
     menuSign=input(now)
     if(g.mode!=='pvp')menuHands(menuSign,g)
-    if(g.mode==='play'){tracking();$('handDot').hidden=true;previous=now;requestAnimationFrame(frame);return}
+    if(g.mode==='play'){tracking();$('handDot').hidden=true;previous=now;return}
   }else if($('trainer').hidden)$('handDot').hidden=true
   if(!moving&&(menuSign||g.animate>0)){
     dirty=true
@@ -499,6 +499,27 @@ function frame(now){
     view.draw(g.mode==='menu'?showcase:g.enemies,dt*slow,worldClock)
     words.update(real)
     profile(g.frameMs,sign)
+  }
+}
+// One bad frame must never freeze the game: report the error on screen and keep looping.
+const seenErrors=new Set()
+function frame(now){
+  try{step(now)}
+  catch(error){
+    previous=now
+    const text=String(error?.message||error)
+    console.error(error)
+    if(!seenErrors.has(text)){
+      seenErrors.add(text)
+      let box=document.getElementById('crash')
+      if(!box){
+        box=document.createElement('div');box.id='crash'
+        box.style.cssText='position:fixed;z-index:200;left:8px;bottom:8px;max-width:60vw;padding:6px 10px;border-radius:6px;background:#3a0d0de6;color:#ffd6d6;font:12px/1.4 monospace;white-space:pre-wrap;pointer-events:auto;cursor:pointer'
+        box.title='Bấm để ẩn';box.onclick=()=>box.remove()
+        document.body.append(box)
+      }
+      box.textContent='Lỗi (game vẫn chạy tiếp, chụp gửi để sửa): '+text+'\n'+String(error?.stack||'').split('\n').slice(1,3).join('\n')
+    }
   }
   requestAnimationFrame(frame)
 }
