@@ -30,7 +30,7 @@ export function mapMenu(g,view,debug,close){
       description.innerHTML='<strong>'+m.name+'</strong><small>'+m.lanes.length+' lối · Kỷ lục '+(bests[id]||0)+'</small><small>'+m.tip+'</small><small>'+(b.disabled?'🔒 '+maps[id-1].name+' · Đợt 10':'◆ '+m.hazard)+'</small>'
       b.append(description)
       b.onclick=()=>{g.map=id;label();close()}
-      document.querySelector('.atlas').append(b)
+      document.querySelector('#modal .atlas').append(b)
     })
     g.map=saved
   }

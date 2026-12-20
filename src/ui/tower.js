@@ -19,7 +19,7 @@ export function showTower(close){
     b.textContent=name+(owned?' ✓':m[id]?' · Chọn':' · ★ '+cost)
     b.disabled=!!owned||!m[id]&&cost>m.stars
     b.onclick=()=>{purchase(id,value);refresh();showTower(close)}
-    document.querySelector('.tower').append(b)
+    document.querySelector('#modal .tower').append(b)
   }
   option('gold','Vốn liếng · 100 vàng')
   option('mana','Bể sâu · +5% ma lực')

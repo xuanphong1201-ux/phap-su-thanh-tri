@@ -187,7 +187,7 @@ export function floaters(view){
 
 export function modal(title,body,actions){
   clearTimeout(timer);$('notice').hidden=true
-  const article=document.querySelector('article')
+  const article=document.querySelector('#modal article')
   $('modal').scrollTop=0
   article.innerHTML='<h2 id="modalTitle">'+title+'</h2>'+body
   actions.forEach(([label,action],i)=>{
@@ -228,14 +228,14 @@ export function shop(g,next){
     b.disabled=cost>p.gold||full
     b.innerHTML=`<span>${name+(p[id]&&isFinite(cost)?' · '+p[id]:'')}<small>${hint}</small></span><span class="price">${tag}</span>`
     b.onclick=()=>{if(buy(g,item)){g.persist();shop(g,next)}}
-    document.querySelector('.grid').append(b)
+    document.querySelector('#modal .grid').append(b)
   }
   for(const [type,[name,cost,hint]] of Object.entries(structures)){
     const b=document.createElement('button')
     b.innerHTML='<span>'+name+'<small>'+hint+'</small></span><span class="price">'+cost+' ◈</span>'
     b.disabled=p.gold<cost||!sites.some((_,j)=>(j<2)===['bow','frost'].includes(type)&&!g.defenses[j])
     b.onclick=()=>g.place(type)
-    document.querySelector('.forts').append(b)
+    document.querySelector('#modal .forts').append(b)
   }
   g.defenses.forEach((d,j)=>{
     if(!d)return
@@ -243,7 +243,7 @@ export function shop(g,next){
     b.textContent='Ô '+(j+1)+' · '+name+' '+d.level+'/3'+(d.level<3?' ↑ '+cost*(d.level+1)+' ◈':'')
     b.disabled=d.level===3||p.gold<cost*(d.level+1)
     b.onclick=()=>g.install(d.type,j)
-    document.querySelector('.forts').append(b)
+    document.querySelector('#modal .forts').append(b)
   }
 )
 }

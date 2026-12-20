@@ -47,7 +47,7 @@ export function draft(g,next){
   modal(g.pending==='rush'?'Chiến lợi phẩm trùm':'Lĩnh ngộ · Cấp '+g.level,
     '<p>Chỉ 0,6 giây hoặc chụm trỏ và cái · Nắm tay 0,85 giây để đổi · '+g.p.gold+' vàng · '+g.tokens+' vé đổi</p><div class="cards"></div>',
     [['Đổi thẻ · '+label,()=>{if(reroll(g)){g.persist();draft(g,next)}}]])
-  document.querySelector('article').querySelector('.primary').disabled=cost>g.p.gold
+  document.querySelector('#modal article').querySelector('.primary').disabled=cost>g.p.gold
   let chosen=false
   for(const p of cards){
     const b=document.createElement('button')
@@ -60,7 +60,7 @@ export function draft(g,next){
       pickup()
       next()
     }
-    document.querySelector('.cards').append(b)
+    document.querySelector('#modal .cards').append(b)
   }
 }
 export function summary(g){
