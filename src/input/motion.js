@@ -1,3 +1,5 @@
+import {sensitivityScale} from './sensitivity.js'
+
 // Gesture timing uses captured video timestamps (ms), never render frames.
 const unit=n=>Math.max(0,Math.min(1,n))
 function event(i,action,hand,point=hand){
@@ -117,7 +119,7 @@ function combos(state,h,s,events,fists,locked){
   if(locked||state.waitClosed)return
   if(s.open){
     state.openSince??=t
-    if(t-state.openSince>=40)state.palmAt=t
+    if(t-state.openSince>=30*sensitivityScale())state.palmAt=t
     state.candidate=null
   }
   if(t-state.palmAt>2000){state.candidate=null;return}

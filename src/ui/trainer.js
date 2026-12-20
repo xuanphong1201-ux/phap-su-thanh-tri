@@ -1,3 +1,4 @@
+import {getSensitivity,setSensitivity} from '../input/sensitivity.js'
 import {handUI} from '../input/picker.js'
 import {spells} from '../spells/book.js'
 import {drawLandmarks,getCalibration,setCalibration,getReach,setReach} from '../input/gestures.js'
@@ -43,6 +44,10 @@ export function openTrainer(read,{onPlay,onBack}){
         </div>
         <label class="tr-reach">Độ nhạy di chuyển <b></b><input type="range" min="1" max="3" step="0.1"></label>
         <small class="tr-note">Cao hơn: chỉ cần đưa tay một đoạn ngắn là tay trong game quét hết màn hình (hợp khi ngồi xa camera).</small>
+        <label class="tr-reach tr-sensitivity">Độ nhạy cử chỉ
+          <input type="range" min="0" max="100" step="1">
+          <small>Chậm chắc chắn ↔ Nhanh nhạy</small>
+        </label>
         <div class="tr-log"></div>
       </div>
     </div>
@@ -155,6 +160,9 @@ export function openTrainer(read,{onPlay,onBack}){
     root.classList.toggle('success',ok)
     if(ok&&!done.has(target)){done.add(target);paintDrills()}
   }
+  const sensitivity=$('.tr-sensitivity input')
+  sensitivity.value=String(getSensitivity())
+  sensitivity.oninput=()=>setSensitivity(+sensitivity.value)
   const slider=$('.tr-reach input'),value=$('.tr-reach b')
   slider.value=String(getReach());value.textContent='×'+getReach().toFixed(1)
   slider.oninput=()=>{setReach(+slider.value);value.textContent='×'+getReach().toFixed(1)}

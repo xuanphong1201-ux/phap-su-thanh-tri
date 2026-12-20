@@ -1,3 +1,5 @@
+import {createContinuity} from './continuity.js'
+import {sensitivityScale} from './sensitivity.js'
 import {OneEuro} from './euro.js'
 import {raised} from '../state/rules.js'
 import {createMotionTracker} from './motion.js'
@@ -96,9 +98,9 @@ function measure(points,world,label,aspect,poses,time){
   // Vote only on the discrete pattern. Fingertip motion bypasses the vote
   // even when the wrist is stationary. Never feed votes back into hysteresis.
   if(dt>0&&dt<90&&prev.current===prev.older&&current!==prev.current){
-    const limit=Math.max(.002,dist(p[0],p[9]))*dt*.0015
+    const limit=Math.max(.002,dist(p[0],p[9]))*dt*.0015*sensitivityScale()
     if([0,4,8,12,16,20].every(i=>dist(p[i],prev.p[i])<limit)&&
-       Math.hypot(aspect*(points[0].x-prev.w.x),points[0].y-prev.w.y)<dt*.00045)
+       Math.hypot(aspect*(points[0].x-prev.w.x),points[0].y-prev.w.y)<dt*.00045*sensitivityScale())
       pose=prev.current
   }
   poses?.set(guess,{current,older:dt>0&&dt<90?prev.current:null,time,p,w:points[0]})
@@ -180,7 +182,7 @@ function smoothHands(memory,hands,time){
     let bank=memory.get(h.side)
     if(!bank){
       bank={}
-      for(const key of smoothKeys)bank[key]=new OneEuro(1.45,key==='x'||key==='y'||key.startsWith('aim')?18:5)
+      for(const key of smoothKeys)bank[key]=new OneEuro(1.45,key==='x'||key==='y'||key.startsWith('aim')?28:5)
       for(const key of ['curls','fan'])bank[key]=h[key].map(()=>new OneEuro(2,6))
       bank.u=new OneEuro();bank.v=new OneEuro()
       memory.set(h.side,bank)
@@ -193,17 +195,36 @@ function smoothHands(memory,hands,time){
 }
 
 export function createGestureTracker(enabled){
+  const continuity=createContinuity()
   let palms=null,previous=interpret([]),since=0,last=-Infinity
+  let latest=previous,sampleTime=-Infinity
   const motion=createMotionTracker(enabled),smoothed=new Map(),poses=new Map()
   return ({landmarks,handedness,worldLandmarks,time,aspect=4/3})=>{
+    if(time<=sampleTime)return {...latest,events:[]}
+    sampleTime=time
     if(time-last>250)poses.clear()
-    const sign=interpret(landmarks,handedness,worldLandmarks,previous.side||1,aspect,time>last?poses:null,time)
-    // Without a handedness label, keep tracking a single hand across mid-frame.
-    if(!handedness?.[0]?.[0]&&sign.hands.length===1&&previous.hands.length===1&&time-last<=500){
-      sign.side=sign.hands[0].side=previous.side
-    }
-    if(time<=last)return {...previous,time:last,events:[]}
+    const frame=continuity(landmarks,handedness,time)
+    const sign=interpret(landmarks,frame.handedness,worldLandmarks,previous.side||1,aspect,poses,time)
     sign.time=time
+    // Bridge a brief dropout for display and aiming only. Keep the real
+    // timestamps, votes and motion history untouched until reacquisition.
+    if(frame.missing.size&&time-last<=100){
+      const hands=previous.hands.map(h=>{
+        const points=frame.missing.get(h.side)||landmarks[sign.hands.findIndex(p=>p.side===h.side)]
+        if(!points)return h
+        const x=1-(points[0].x+points[9].x)/2,y=(points[0].y+points[9].y)/2
+        const dx=(x-h.rawX)*reach,dy=(y-h.rawY)*reach
+        return {...h,x:clamp(h.x+dx),y:clamp(h.y+dy),aimX:clamp(h.aimX+dx),aimY:clamp(h.aimY+dy)}
+      })
+      const chosen=hands.find(h=>h.side===previous.side)
+      latest={...previous,hands,predicted:true,events:[],raised:false,
+        x:chosen?.aimX??previous.x,y:chosen?.aimY??previous.y}
+      if(!previous.side&&hands.length===2){
+        latest.x=(hands[0].x+hands[1].x)/2
+        latest.y=(hands[0].y+hands[1].y)/2
+      }
+      return latest
+    }
     sign.events=motion(sign.hands,landmarks,worldLandmarks,time,aspect)
     if(sign.hands.some(h=>h.fusing))sign.id=-1
     const high=raised(sign.hands)
@@ -215,7 +236,7 @@ export function createGestureTracker(enabled){
     sign.combo=sign.hands.find(h=>h.combo?.i)?.combo||sign.hands.find(h=>h.combo)?.combo
     // Gesture logic above used raw frame coordinates; from here on positions
     // drive the screen, so apply reach to hands and to event cursors alike.
-    for(const h of sign.hands){h.x=stretchX(h.x);h.y=stretchY(h.y);h.aimX=stretchX(h.aimX);h.aimY=stretchY(h.aimY)}
+    for(const h of sign.hands){h.rawX=h.x;h.rawY=h.y;h.x=stretchX(h.x);h.y=stretchY(h.y);h.aimX=stretchX(h.aimX);h.aimY=stretchY(h.aimY)}
     for(const e of sign.events){if(e.x!==undefined){e.x=stretchX(e.x);e.y=stretchY(e.y)}}
     sign.x=stretchX(sign.x);sign.y=stretchY(sign.y)
     smoothHands(smoothed,sign.hands,time)
@@ -226,11 +247,12 @@ export function createGestureTracker(enabled){
       const [a,b]=sign.hands
       sign.x=(a.x+b.x)*.5;sign.y=(a.y+b.y)*.5
     }
-    if(sign.id!==previous.id || sign.side!==previous.side || time-last>500 ||
+    if(sign.id!==previous.id || sign.side!==previous.side || time-last>250 ||
       chosen?.pinched||previous.hands.some(h=>h.side===sign.side&&h.pinched))since=time
     last=time
-    previous={...sign,progress:sign.id<0?0:clamp((time-since)/300)}
-    return previous
+    previous={...sign,progress:sign.id<0?0:clamp((time-since)/(200*sensitivityScale()))}
+    latest=previous
+    return latest
   }
 }
 

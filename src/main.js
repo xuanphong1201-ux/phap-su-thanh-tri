@@ -50,6 +50,22 @@ $('tower').onclick=()=>showTower(close)
 $('achievements').onclick=()=>achievements(g,close)
 $('help').onclick=()=>guide(close)
 
+function setting(id,choices,fallback){
+  const input=$(id),key='thanh-tri-'+id
+  let saved
+  try{saved=localStorage.getItem(key)}catch{}
+  g[id]=choices.includes(saved)?saved:fallback
+  if(g[id])input.value=g[id]
+  input.onchange=()=>{
+    g[id]=input.value
+    try{localStorage.setItem(key,input.value)}catch{}
+    view.resize()
+  }
+}
+setting('resolution',['auto','high','medium','low'],'auto')
+setting('aa',['off','fxaa','smaa'],null)
+g.showAA=mode=>{$('aa').value=mode}
+
 async function openScene(){
   const emit=(...args)=>g.number(...args)
   if(window.WebGL2RenderingContext){
@@ -64,6 +80,7 @@ async function openScene(){
   return createCanvas($('world'),g,emit)
 }
 const view=await openScene()
+$('aa').disabled=!view.webgl
 const menuHands=handUI(),mapLabel=mapMenu(g,view,debug,close)
 const words=floaters(view)
 g.number=words.number

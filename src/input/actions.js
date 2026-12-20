@@ -115,6 +115,7 @@ export function cameraActions(g,sign,w,h){
     const result=action(g,{...event,cursor,source:'camera'})
     if(result)message=result
   }
+  if(sign.predicted)return message
   // Hỗn Nguyên Cầu: both hands raise index+middle with the fingertips touching;
   // fold either hand to fire. Takes priority over a one-hand spear charge.
   const c14=g.channel?.i===14&&g.channel.source==='camera'?g.channel:null

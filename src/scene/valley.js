@@ -121,6 +121,7 @@ export function createValley(renderer,scene,handsScene,height) {
   const granite=relief('stone'),woodgrain=relief('wood',256),earth=relief('soil');
   const stoneMat=new T.MeshStandardMaterial({...granite,roughness:.98});
   const bark=new T.MeshStandardMaterial({...woodgrain,roughness:1});
+  for(const map of Object.values(earth))map.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy())
   const groundMat=new T.MeshStandardMaterial({...earth,roughness:1,vertexColors:true});
   let terrain
   const groundCover=[]

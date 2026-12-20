@@ -1,4 +1,4 @@
-import {qualityScaler} from './quality.js'
+import {qualityScaler,displaySettings} from './quality.js'
 import {terrain} from './terrain.js'
 import {mapOf} from '../state/maps.js'
 import {createSiege} from './batches.js'
@@ -36,12 +36,13 @@ export function createRenderer(canvas,g,number){
     renderer.shadowMap.enabled=step===0
     sun.castShadow=step===0
     renderer.shadowMap.needsUpdate=step===0
-    pipeline.quality(step)
-    w=innerWidth;h=innerHeight
+    w=Math.max(1,innerWidth);h=Math.max(1,innerHeight)
     const aspect=w/h
-    const ratio=Math.min(devicePixelRatio||1,1.5,Math.sqrt(2073600/(w*h)))
-    renderer.setPixelRatio(ratio*[1,.91,.82,.74,.64][step])
-    renderer.setSize(w,h,false)
+    const {ratio,aa}=displaySettings(g.resolution,g.aa,step,devicePixelRatio)
+    g.showAA(aa)
+    pipeline.quality(step,aa)
+    const limit=renderer.capabilities.maxTextureSize
+    renderer.setDrawingBufferSize(w,h,Math.min(ratio,limit/w,limit/h))
     camera.aspect=handCamera.aspect=aspect
     camera.fov=baseFov=50+clamp((1.37-aspect)*27,0,24)
     camera.updateProjectionMatrix();handCamera.updateProjectionMatrix()
@@ -140,6 +141,7 @@ export function createRenderer(canvas,g,number){
     pipeline.render(hands.vortex,g.map===1?time:-1,g.shots,time,dusk(g.day))
   }
   return {
+    resize,
     dispose(){
       window.removeEventListener('resize',resize)
       const owned=new Set()

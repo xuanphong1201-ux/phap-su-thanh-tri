@@ -9,7 +9,7 @@ import {field} from './field.js'
 import {drawEnemy} from '../enemies/fallback.js'
 import {effects} from '../spells/effects.js'
 import {duskGrade} from '../spells/rune-stack.js'
-import {qualityScaler} from './quality.js'
+import {qualityScaler,displaySettings} from './quality.js'
 
 const angle=.47, c=Math.cos(angle), s=Math.sin(angle)
 const colors=new Map()
@@ -37,32 +37,33 @@ export function createCanvas(canvas,g,number){
   canvas.before(sky)
   let w,h,f,base,dx=0,dy=0,faces=[]
   function resize(){
+    const {ratio:scale}=displaySettings(g.resolution,g.aa,0,devicePixelRatio)
     scenery.width=0
     w=innerWidth; h=innerHeight
     f=base=Math.min(h*1.02,Math.max(h*.91,w*.49))
-    const scale=Math.min(devicePixelRatio,1.5)
     canvas.width=w*scale;canvas.height=h*scale
     ctx.setTransform(scale,0,0,scale,0,0)
-    sky.width=w;sky.height=h
-    const g=sky.getContext('2d')
-    const grad=g.createLinearGradient(0,0,0,h*.41)
+    sky.width=canvas.width;sky.height=canvas.height
+    const skyCtx=sky.getContext('2d')
+    skyCtx.setTransform(scale,0,0,scale,0,0)
+    const grad=skyCtx.createLinearGradient(0,0,0,h*.41)
     ;(activeMap?['#24223b',mapOf(activeMap).sky,mapOf(activeMap).sky,'#ffe09f']:['#283463','#a05d86','#ff996c','#ffe09f']).forEach((v,i)=>grad.addColorStop(i/3,v))
-    g.fillStyle=grad;g.fillRect(0,0,w,h)
+    skyCtx.fillStyle=grad;skyCtx.fillRect(0,0,w,h)
     for(let i=0;i<160;i++){
-      g.fillStyle='#fff5deae';g.fillRect(Math.random()*w,Math.random()*h*.18,1.5,1.5)
+      skyCtx.fillStyle='#fff5deae';skyCtx.fillRect(Math.random()*w,Math.random()*h*.18,1.5,1.5)
     }
     const x=w*.69,y=h*.145,r=h*.062
-    g.shadowColor='#ffb570';g.shadowBlur=48
-    g.fillStyle='#fff1c6';g.beginPath();g.arc(x,y,r,0,7);g.fill()
-    g.shadowBlur=0
+    skyCtx.shadowColor='#ffb570';skyCtx.shadowBlur=48
+    skyCtx.fillStyle='#fff1c6';skyCtx.beginPath();skyCtx.arc(x,y,r,0,7);skyCtx.fill()
+    skyCtx.shadowBlur=0
     for(let j=0;j<4;j++){
-      g.fillStyle=['#a56786','#765479','#4e476b','#2d3856'][j]
-      g.beginPath();g.moveTo(0,h)
+      skyCtx.fillStyle=['#a56786','#765479','#4e476b','#2d3856'][j]
+      skyCtx.beginPath();skyCtx.moveTo(0,h)
       for(let i=0;i<=42;i++){
         const v=.12+j*.045+.035*Math.sin(i*1.7+j)+.037*Math.sin(i*.55+j)+.065*Math.cos((i/42-.69)*7)
-        g.lineTo(w*i/42,h*v)
+        skyCtx.lineTo(w*i/42,h*v)
       }
-      g.lineTo(w,h);g.fill()
+      skyCtx.lineTo(w,h);skyCtx.fill()
     }
   }
   resize();window.addEventListener('resize',resize)
@@ -170,7 +171,7 @@ export function createCanvas(canvas,g,number){
     }
   }
   return {
-    snapshot(c){c.drawImage(sky,0,0,320,180);c.drawImage(canvas,0,0,320,180)},
+    resize, snapshot(c){c.drawImage(sky,0,0,320,180);c.drawImage(canvas,0,0,320,180)},
     cue:hands.cue,shove:()=>hands.cue(21),
     draw,webgl:false,prepare(dt,clock,sign){
       hands.prepare(dt,sign);f=base*(1+.24*(g.zoom||0))

@@ -1,6 +1,12 @@
 import { T } from './common.js'
 import {meteorPosition} from '../spells/rune-stack.js'
 
+// Keep the existing renderer usable if the optional CDN add-ons fail to load.
+const [smaaModule,fxaaModule]=await Promise.all([
+  import('three/addons/postprocessing/SMAAPass.js').catch(()=>null),
+  import('three/addons/shaders/FXAAShader.js').catch(()=>null)
+])
+
 export function createPipeline(renderer,scene,camera,handsScene,handCamera) {
   // All render targets stay linear until the last pass. The world depth is sampled
   // before clearing for the independent first-person lens.
@@ -88,7 +94,7 @@ export function createPipeline(renderer,scene,camera,handsScene,handCamera) {
   aoQuad.uniforms.zMap.value=world.depthTexture
   sao.uniforms.tDiffuse.value=world.texture
 
-  // Two short, separable blurs at reduced resolution. Only bright HDR
+  // Separable blurs at drawing-buffer resolution. Only bright HDR
   // emission can enter the bloom buffer. The sky and daylight stay below it.
   const bloomTargets=Array.from({length:2},()=>new T.WebGLRenderTarget(2,2,{type:pixelType,depthBuffer:false}));
   const brightQuad=screenMaterial({source:{value:null},texel:{value:invSize}},`
@@ -115,30 +121,61 @@ export function createPipeline(renderer,scene,camera,handsScene,handCamera) {
         (texture2D(source,uv0-a)+texture2D(source,uv0+a))*.316216+
         (texture2D(source,uv0-b)+texture2D(source,uv0+b))*.07027;
     }`);
-  const finish=screenMaterial({bloomStrength:{value:0},heat:{value:-1},tDiffuse:{value:null},bloom:{value:bloomTargets[0].texture},texel:{value:invSize}},`
+  const finish=screenMaterial({
+    bloomStrength:{value:0},toneMappingExposure:{value:renderer.toneMappingExposure},
+    heat:{value:-1},tDiffuse:{value:null},bloom:{value:bloomTargets[0].texture}
+  },`
     uniform float heat,bloomStrength;
     uniform sampler2D tDiffuse,bloom;
-    uniform vec2 texel;
-    float localLuma(vec3 c){return dot(c,vec3(.299,.587,.114));}
+    #include <tonemapping_pars_fragment>
     void main(){
       vec2 offset=vec2(0.);
       if(heat>=0.)offset.x=.0019*sin(uv0.y*235.+heat*4.+sin(uv0.x*29.+heat))*smoothstep(.22,.55,uv0.y);
       vec3 c=texture2D(tDiffuse,uv0+offset).rgb;
-      vec2 x=vec2(texel.x,0.),y=vec2(0.,texel.y);
-      vec3 a=texture2D(tDiffuse,uv0-x).rgb,b=texture2D(tDiffuse,uv0+x).rgb;
-      vec3 d=texture2D(tDiffuse,uv0-y).rgb,e=texture2D(tDiffuse,uv0+y).rgb;
-      vec3 mean=(a+b+d+e)*.25;
-      float l=localLuma(c);
-      float aliasing=smoothstep(.09,.6,abs(localLuma(mean)-l)/(.12+l));
-      c=mix(c,mean,.32*aliasing);
+
       vec2 q=uv0-.5;
       if(bloomStrength>0.)c+=texture2D(bloom,uv0).rgb*bloomStrength;
       c*=1.-.25*smoothstep(.062,.49,dot(q,q));
-      gl_FragColor=vec4(c,1.);
-      #include <tonemapping_fragment>
-      #include <colorspace_fragment>
+      // AA sees display colors. Offscreen targets bypass renderer tone mapping.
+      c=ACESFilmicToneMapping(c);
+      gl_FragColor=vec4(mix(1.055*pow(c,vec3(1./2.4))-.055,12.92*c,lessThanEqual(c,vec3(.0031308))),1.);
       gl_FragColor.rgb+=(fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5)/255.;
     }`);
+  finish.toneMapped=false
+  const display=new T.WebGLRenderTarget(2,2,{depthBuffer:false})
+  const fxaa=fxaaModule&&new T.ShaderMaterial({...fxaaModule.FXAAShader,depthTest:false,depthWrite:false,toneMapped:false})
+  if(fxaa){
+    fxaa.uniforms.tDiffuse.value=display.texture
+    fxaa.uniforms.resolution.value=invSize
+  }
+  const gl=renderer.getContext()
+  const samples=renderer.capabilities.isWebGL2&&renderer.capabilities.maxSamples>=4&&
+    gl.getInternalformatParameter(gl.RENDERBUFFER,hdr?gl.RGBA16F:gl.RGBA8,gl.SAMPLES)?.includes(4)?4:0
+  let smaa,aa
+  function quality(n,mode){
+    level=n
+    sao.uniforms.useAO.value=n<2
+    if(aa===mode)return
+    aa=mode
+    const count=mode==='smaa'?samples:0
+    for(const rt of [world,combined]){
+      if(rt.samples!==count){rt.dispose();rt.samples=count}
+    }
+    scene.traverse(o=>{
+      if(o.material?.alphaTest>0){
+        o.material.alphaToCoverage=count>0
+        o.material.needsUpdate=true
+      }
+    })
+    if(mode==='smaa'&&smaaModule){
+      smaa=new smaaModule.SMAAPass(2,2)
+      smaa.renderToScreen=true
+    }else{
+      smaa?.dispose()
+      smaa=null
+    }
+    if(mode==='off')display.dispose()
+  }
   brightQuad.uniforms.source.value=combined.texture
   finish.uniforms.tDiffuse.value=combined.texture
   let level=0
@@ -173,14 +210,17 @@ export function createPipeline(renderer,scene,camera,handsScene,handCamera) {
     const enabled=hdr&&level<3
     finish.uniforms.bloomStrength.value=enabled ? .32 : 0
     if(enabled)bloom()
-    pass(finish,null)
+    if(aa==='off'||(!smaa&&!fxaa))return pass(finish,null)
+    pass(finish,display)
+    if(smaa)smaa.render(renderer,null,display)
+    else pass(fxaa,null)
   }
   function bloom(){
     const [a,b]=bloomTargets
     pass(brightQuad,a)
     const u=blurQuad.uniforms
     for(let i=0;i<(level?1:2);i++){
-      const radius=i?2.15:1
+      const radius=(i?2.15:1)*4
       u.source.value=a.texture;u.stepUV.value.set(radius/a.width,0)
       pass(blurQuad,b)
       u.source.value=b.texture;u.stepUV.value.set(0,radius/a.height)
@@ -193,11 +233,11 @@ export function createPipeline(renderer,scene,camera,handsScene,handCamera) {
     combined.setSize(size.x,size.y)
     invSize.set(1/size.x,1/size.y);
     lens.set(1/camera.projectionMatrix.elements[0],1/camera.projectionMatrix.elements[5]);
-    occlusionRT.setSize(Math.ceil(size.x/2),Math.ceil(size.y/2));
-    for(const rt of bloomTargets)rt.setSize(Math.ceil(size.x/(level?6:4)),Math.ceil(size.y/(level?6:4)));
+    for(const rt of [occlusionRT,...bloomTargets,display,smaa])rt?.setSize(size.x,size.y)
   }
-  return {resize:resizePipeline,render,quality(n){level=n;sao.uniforms.useAO.value=n<2},
+  return {resize:resizePipeline,render,quality,
     dispose(){
-      for(const obj of [world,combined,occlusionRT,...bloomTargets,quad.geometry,aoQuad,sao,brightQuad,blurQuad,finish])obj.dispose()
+      smaa?.dispose();fxaa?.dispose()
+      for(const obj of [display,world,combined,occlusionRT,...bloomTargets,quad.geometry,aoQuad,sao,brightQuad,blurQuad,finish])obj.dispose()
     }}
 }

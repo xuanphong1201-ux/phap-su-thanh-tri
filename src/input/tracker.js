@@ -8,7 +8,7 @@ async function start(){
   // GPU inference is several times faster; fall back to CPU where WebGL in a
   // worker is unavailable. Looser thresholds keep tracking hands in dim rooms.
   const options=delegate=>({baseOptions:{modelAssetPath:model,delegate},runningMode:'VIDEO',numHands:2,
-    minHandDetectionConfidence:.4,minHandPresenceConfidence:.4,minTrackingConfidence:.4})
+    minHandDetectionConfidence:.35,minHandPresenceConfidence:.35,minTrackingConfidence:.35})
   let tracker
   // The first GPU frame compiles shaders (several seconds). Do it now, while
   // the menu shows the loading message, never during play.

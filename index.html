@@ -12,6 +12,7 @@
 <script type="importmap">
 {
   "imports": {
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/",
     "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
     "three-alt": "https://unpkg.com/three@0.170.0/build/three.module.js"
   }
@@ -76,6 +77,8 @@
     <p>Vung tay thi triển phép thuật, bảo vệ cổng thành trước từng đợt quái vật.</p>
     <select id="mode" aria-label="Chế độ chơi"><option value="campaign">Chiến dịch</option><option value="endless">Vô tận</option><option value="rush">Đấu Boss</option><option value="daily">Thử thách hằng ngày</option></select>
     <label class="shake">Rung màn hình <select id="shake"><option>Tắt</option><option selected>Nhẹ</option><option>Mạnh</option></select></label>
+    <label class="shake">Độ phân giải <select id="resolution"><option value="auto">Tự động</option><option value="high">Cao</option><option value="medium">Trung bình</option><option value="low">Thấp</option></select></label>
+    <label class="shake">Khử răng cưa <select id="aa"><option value="off">Tắt</option><option value="fxaa">FXAA</option><option value="smaa">SMAA+MSAA</option></select></label>
     <small id="modeInfo"></small>
     <button id="maps">Bản đồ</button>
     <button id="handMenu">Điều khiển trình đơn bằng tay</button>

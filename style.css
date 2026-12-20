@@ -373,7 +373,7 @@ article button.card{
 @media(max-height:550px){#menu .intro{font-size:12px}}
 
 .shake{display:flex;justify-content:space-between;align-items:center;margin:.4em 0;color:#ffe3a6}
-#shake{font:inherit;color:inherit;background:#121923;border:1px solid #d4ad70;border-radius:.4em;padding:.2em .6em}
+.shake select{font:inherit;color:inherit;background:#121923;border:1px solid #d4ad70;border-radius:.4em;padding:.2em .6em}
 #frameStats{position:fixed;z-index:99;top:4px;left:4px;pointer-events:none;font:13px/1.45 monospace;color:#aeffdc;background:#091322e6;padding:5px 9px;border-radius:5px;white-space:pre-line}
 
 .floater.damage{font-variant-numeric:tabular-nums;paint-order:stroke fill;-webkit-text-stroke:3px #200e22;text-shadow:0 3px 3px #130a13}
