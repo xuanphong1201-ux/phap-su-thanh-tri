@@ -6,10 +6,10 @@ import {createSigils} from './sigils.js'
 
 const openFan=[.215,.06,-.116,-.34], iceFan=[.247,-.235,-.06,-.15], closedFan=[.035,.01,-.02,-.07];
 
-export function createHands({camera,handCamera,skyNoise}){
+export function createHands({camera,handCamera,skyNoise,sealMap}){
   const left=makeHand(handCamera,-1),right=makeHand(handCamera,1);
   const flames=[left,right].map(r=>halo(r.focus,0xff5919,.42))
-  const sigils=createSigils(handCamera);
+  const sigils=createSigils(handCamera,sealMap);
   const orb=group(handCamera);
   const spellLight=new T.PointLight(spells[0].light,.006,.45,2);
   handCamera.add(spellLight);

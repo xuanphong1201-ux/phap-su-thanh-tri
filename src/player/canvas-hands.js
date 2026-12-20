@@ -1,15 +1,17 @@
 import {poseGesture} from './pose.js'
 import {spells} from '../spells/book.js'
+import {sealCanvas} from '../spells/canvas-runes.js'
 
 // Draw the same finger curls and thrust keyframes when WebGL is unavailable.
 export function canvasHands(ctx,g){
+  const seal=sealCanvas(2,true)
   let action,sign
   function cue(i,event){action={i,age:0,side:event?.side||1,finger:event?.finger}}
   function prepare(dt,s){
     sign=s
     if(action&&(action.age+=dt)>.72)action=null
   }
-  function paint(w,h){
+  function paint(w,h,time){
     const motion=g.channel||action
     const id=motion?.i??sign?.combo?.i??sign?.id??g.active
     for(const side of [-1,1]){
@@ -40,6 +42,14 @@ export function canvasHands(ctx,g){
         const halo=ctx.createRadialGradient(0,-.42,0,0,-.42,r)
         halo.addColorStop(0,color);halo.addColorStop(1,color+'00')
         ctx.fillStyle=halo;ctx.fillRect(-r,-.42-r,2*r,2*r)
+      }
+      if(g.channel&&(g.channel.side||1)===side){
+        ctx.translate(0,-.24)
+        ctx.rotate(-time*.88)
+        ctx.shadowBlur=g.detail<.54?0:6
+        ctx.shadowColor='#ff1939'
+        ctx.globalAlpha=Math.min(1,g.channel.age*8)
+        ctx.drawImage(seal,-1,-1,2,2)
       }
       ctx.restore()
     }

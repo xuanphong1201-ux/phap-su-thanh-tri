@@ -1,9 +1,12 @@
 import {spells} from './magic.js'
+import {canvasRunes} from './canvas-runes.js'
+import {meteorProgress} from './rune-stack.js'
 export function effects(g,r){
   const layer=document.createElement('canvas')
   layer.style='position:fixed;inset:0;pointer-events:none'
   document.querySelector('#floaters').before(layer)
   const ctx=layer.getContext('2d')
+  const runes=canvasRunes(ctx,r)
   const at=p=>r.project(p.x,p.y,p.z)
   function glow(x,y,z,color,size){
     const [u,v,d]=r.project(x,y,z)
@@ -29,6 +32,7 @@ export function effects(g,r){
     p.x=x;p.y=y;p.z=z
   }
   function reset(){
+    runes.clear()
     while(g.effects.length)free.push(g.effects.pop())
     clear()
   }
@@ -57,7 +61,8 @@ export function effects(g,r){
     }
     ctx.clearRect(0,0,innerWidth,innerHeight)
   }
-  function draw(){
+  function draw(dt,time){
+    runes.draw(g,dt,time)
     for(const e of g.enemies){
       const [x,y,d]=r.project(e.x,2.22*e.size+(e.altitude||0),e.z)
       const w=Math.max(24,innerHeight*1.4*e.size/d)
@@ -71,7 +76,8 @@ export function effects(g,r){
       ctx.strokeStyle=spells[i].color;ctx.lineWidth=5
       ctx.beginPath();ctx.arc(x,y,32,-Math.PI/2,Math.PI*(charge*2-.5));ctx.stroke()
     }
-    for(const p of [...g.shots,...g.arrows]){
+    for(const shot of [...g.shots,...g.arrows]){
+      const p=shot.i===4?{...shot.point,i:4,y:r.crown(shot.point.z)*(1-meteorProgress(shot)**2)}:shot
       const color=spells[p.i]?.color||'#ff4a37'
       if(p.i===7||p.i===9){
         const [x,y,d]=at(p),rad=p.radius*innerHeight/d

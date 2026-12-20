@@ -1,6 +1,8 @@
 import {bloomCore,T, V, PI, TAU, Y, sin, cos, pow, clamp, mix, rand, pick, add, group, mesh, ball, flat} from '../scene/common.js'
 import {spells as book} from './magic.js'
 import {createDynamicFX} from './dynamic-vfx.js'
+import {createSkyRunes} from './sky-runes.js'
+import {meteorPosition} from './rune-stack.js'
 
 export function createVFX(scene,camera,crater) {
   const particles=[],free=Array.from({length:560},()=>({pos:V(),v:V()})),bursts=[]
@@ -394,6 +396,8 @@ export function createVFX(scene,camera,crater) {
     scar.scale.set(size,size,1)
     scarAge=0;scar.visible=true
   }
+  const skyRunes=createSkyRunes(scene,camera,(pos,size,color,power,angle,stretch,frame)=>
+    billboard(glows,pos,size,color,power,angle,stretch,frame))
   const dynamic=createDynamicFX({scene,crater,burst,streak,ring,arc,emit,illuminate,scorch,
     glow:(p,r,c,s)=>billboard(glows,p,r,c,s)})
   function launch(type,origin){
@@ -498,16 +502,19 @@ export function createVFX(scene,camera,crater) {
     const slot=items[index]
     const obj=slot.obj
     if(slot.shot!==p){
-      slot.shot=p;slot.emitted=0;obj.position.copy(p.start)
-      for(const point of slot.trail)point.copy(p.start)
+      slot.shot=p;slot.emitted=0
+      if(type===4)meteorPosition(p,camera.fov,obj.position)
+      else obj.position.copy(p.start)
+      for(const point of slot.trail)point.copy(obj.position)
     }
     obj.visible=true
     old.copy(obj.position)
-    obj.position.copy(p)
     if(type===4){
+      meteorPosition(p,camera.fov,obj.position)
       obj.rotation.set(p.age*5,p.age*3,p.age*7)
-      obj.scale.setScalar(.05+.95*clamp(p.age*3))
+      obj.scale.setScalar((.1+.9*clamp(p.age*5))*(1+.35*p.charge))
     }else{
+      obj.position.copy(p)
       dir.subVectors(obj.position,old)
       if(dir.lengthSq()>0)obj.quaternion.setFromUnitVectors(Y,dir.normalize())
       if(type===1){obj.rotateY(time*8);obj.rotateZ(.52);obj.scale.y=1.28}
@@ -527,6 +534,7 @@ export function createVFX(scene,camera,crater) {
     }
     used.fill(0)
     for(const p of g.shots)if(p.i<5)drawShot(p,dt)
+    skyRunes.update(g,dt,time)
     for(const f of g.fires||[]){
       const center=sample.set(f.x,.15,f.z)
       ring(center,4,0xff5810,.75+.2*sin(time*9))
@@ -579,6 +587,7 @@ export function createVFX(scene,camera,crater) {
     updateEffects(dt)
   }
   function clear(){
+    skyRunes.clear()
     dynamic.clear()
     while(particles.length)retire(particles.length-1)
     while(bursts.length)burstPool.push(bursts.pop())

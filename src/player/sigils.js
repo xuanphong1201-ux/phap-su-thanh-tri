@@ -1,4 +1,5 @@
 import {spells} from '../spells/book.js'
+import {runeCharge} from '../spells/rune-stack.js'
 import {T,V,PI,TAU,Y,clamp,sin,cos,group,add,mesh,quad,textureCanvas,halo,poseDummy} from '../scene/common.js'
 
 // A two-ended lightning spear. The continuous channel crosses behind the
@@ -152,7 +153,11 @@ function gravity(parent){
   return {root,pulse}
 }
 
-export function createSigils(handCamera){
+export function createSigils(handCamera,sealMap){
+  const seal=mesh(handCamera,quad,new T.MeshBasicMaterial({map:sealMap,transparent:true,
+    depthWrite:false,depthTest:false,blending:T.AdditiveBlending}))
+  seal.material.color.setRGB(4.2,.064,.21)
+  seal.renderOrder=6
   const focus=group(handCamera)
   const light=new T.MeshBasicMaterial({transparent:true,depthTest:false,depthWrite:false,blending:T.AdditiveBlending})
   const meter=mesh(focus,new T.RingGeometry(.105,.114,96,1,PI/2),light)
@@ -190,10 +195,19 @@ export function createSigils(handCamera){
   }
   const bolt=lightning(handCamera),blade=sword(handCamera),vortex=gravity(handCamera)
   function hide(){
+    seal.visible=false
     focus.visible=bolt.root.visible=blade.root.visible=vortex.root.visible=false
   }
   function update(channel,rig,time){
     hide()
+    if(channel){
+      const q=runeCharge(channel)
+      seal.visible=true
+      rig.focus.getWorldPosition(seal.position)
+      seal.scale.setScalar(rig.root.scale.x*(.29+.052*q))
+      seal.rotation.set(.18,rig.s*.26,-rig.s*time*.88)
+      seal.material.opacity=clamp(channel.age*8)*(.7+.15*q)
+    }
     if(channel&&spells[channel.i].charge)return charge(channel,rig,time)
     if(!channel||channel.i<10||channel.i>12)return
     const {i,age,stage}=channel

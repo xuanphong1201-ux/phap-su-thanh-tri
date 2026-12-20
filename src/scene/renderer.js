@@ -11,6 +11,7 @@ import {gate,spawn,bend,widthAt} from '../enemies/road.js'
 import {createHands} from '../player/hands.js'
 import {createVFX} from '../spells/vfx.js'
 import {createRunes} from '../spells/runes.js'
+import {duskGrade} from '../spells/rune-stack.js'
 import {spells} from '../spells/magic.js'
 
 export function createRenderer(canvas,g,number){
@@ -18,9 +19,10 @@ export function createRenderer(canvas,g,number){
   const pipeline=createPipeline(renderer,scene,camera,handsScene,handCamera)
   const {land,sky,skyNoise,sway,crater}=createValley(renderer,scene,handsScene,height)
   const changeMap=terrain(scene,land)
-  const hands=createHands({camera,handCamera,skyNoise})
-  const effects=createVFX(scene,camera,crater)
   const runes=createRunes(scene,crater)
+  const hands=createHands({camera,handCamera,skyNoise,sealMap:runes.target})
+  const effects=createVFX(scene,camera,crater)
+  const dusk=duskGrade()
   const siege=createSiege(scene)
   const actors=createActors(scene,effects.deathFX,number,crater.groundOffset)
   const quality=qualityScaler()
@@ -135,7 +137,7 @@ export function createRenderer(canvas,g,number){
     actors.update(bodies,dt,time)
     effects.update(g,dt,time)
     runes.update(g,time,dt)
-    pipeline.render(hands.vortex,g.map===1?time:-1,g.shots,time)
+    pipeline.render(hands.vortex,g.map===1?time:-1,g.shots,time,dusk(g.day))
   }
   return {
     dispose(){

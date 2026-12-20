@@ -8,6 +8,8 @@ import {castle} from './castle.js'
 import {field} from './field.js'
 import {drawEnemy} from '../enemies/fallback.js'
 import {effects} from '../spells/effects.js'
+import {duskGrade} from '../spells/rune-stack.js'
+import {qualityScaler} from './quality.js'
 
 const angle=.47, c=Math.cos(angle), s=Math.sin(angle)
 const colors=new Map()
@@ -26,6 +28,7 @@ export function createCanvas(canvas,g,number){
   }
   const ctx=canvas.getContext('2d')
   const hands=canvasHands(ctx,g)
+  const dusk=duskGrade(),quality=qualityScaler()
   let activeMap=g.map
   const scenery=document.createElement('canvas')
   const lamps=[]
@@ -108,7 +111,12 @@ export function createCanvas(canvas,g,number){
     solid(x,y,z,width/Math.SQRT2,height,color,4,width/Math.SQRT2,length/Math.SQRT2,Math.PI/4)
   }
 
-  const r={box,solid,project,face}
+  function crown(z){
+    const groundY=project(0,0,z)[1]
+    const t=(Math.min(.14*h,groundY*.32)-h/2)/f
+    return 10-(12-z)*(s+t*c)/(c-t*s)
+  }
+  const r={box,solid,project,face,crown}
   const fx=effects(g,r)
   function paint(ctx){
     faces.sort((a,b)=>b[0]-a[0])
@@ -148,7 +156,7 @@ export function createCanvas(canvas,g,number){
       if(k===0||k===3)box(x,y-h/2,z,w,h,l,c)
       else solid(x,y-h/2,z,w/2,h,c,7,k===1?w*.42:0,l/2)
     })
-    fx.draw()
+    fx.draw(dt,time)
     ctx.clearRect(0,0,w,h)
     const zoom=f/base
     ctx.drawImage(scenery,dx+w*(1-zoom)/2,dy+h*(1-zoom)/2,w*zoom,h*zoom)
@@ -157,13 +165,17 @@ export function createCanvas(canvas,g,number){
       ctx.fillStyle=['#ffe59618','#fffac705','#ff733728','#07154380'][g.day]
       ctx.fillRect(0,0,w,h)
       if(g.sand>0){ctx.fillStyle='#e7964255';ctx.fillRect(0,0,w,h)}
-      hands.paint(w,h)
+      if(dusk(g.day)){ctx.fillStyle='#80246638';ctx.fillRect(0,0,w,h)}
+      hands.paint(w,h,time)
     }
   }
   return {
     snapshot(c){c.drawImage(sky,0,0,320,180);c.drawImage(canvas,0,0,320,180)},
     cue:hands.cue,shove:()=>hands.cue(21),
-    draw,webgl:false,prepare(dt,clock,sign){hands.prepare(dt,sign);f=base*(1+.24*(g.zoom||0))},
+    draw,webgl:false,prepare(dt,clock,sign){
+      hands.prepare(dt,sign);f=base*(1+.24*(g.zoom||0))
+      if(!document.hidden&&clock>=2&&g.mode==='play')g.detail=[1,.75,.54,.4,.28][quality(g.frameMs)]
+    },
     ground(x,y){return ground(x,y)},
     project(x,y,z){const [u,v,d]=project(x,y,z);return [u,v,d>0?0:2]},
     arc:fx.arc,

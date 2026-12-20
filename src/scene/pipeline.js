@@ -1,4 +1,5 @@
 import { T } from './common.js'
+import {meteorPosition} from '../spells/rune-stack.js'
 
 export function createPipeline(renderer,scene,camera,handsScene,handCamera) {
   // All render targets stay linear until the last pass. The world depth is sampled
@@ -51,7 +52,8 @@ export function createPipeline(renderer,scene,camera,handsScene,handCamera) {
   // Warp only the world behind the pinky sigil. Hands and UI stay sharp.
   const vortex=new T.Vector4(0,0,1,-1),center=new T.Vector3()
   const flame=new T.Vector4()
-  const sao=screenMaterial({flame:{value:flame},tDiffuse:{value:null},useAO:{value:true},mask:{value:occlusionRT.texture},texel:{value:invSize},vortex:{value:vortex}},`
+  const sao=screenMaterial({dusk:{value:false},flame:{value:flame},tDiffuse:{value:null},useAO:{value:true},mask:{value:occlusionRT.texture},texel:{value:invSize},vortex:{value:vortex}},`
+    uniform bool dusk;
     uniform bool useAO;uniform sampler2D tDiffuse,mask;
     uniform vec2 texel;
     uniform vec4 vortex,flame;
@@ -74,7 +76,14 @@ export function createPipeline(renderer,scene,camera,handsScene,handCamera) {
       float occ=useAO?(texture2D(mask,at+d).r+texture2D(mask,at-d).r+
         texture2D(mask,at+vec2(d.x,-d.y)).r+texture2D(mask,at-vec2(d.x,-d.y)).r)*.25:1.;
       vec4 surface=texture2D(tDiffuse,at);
-      gl_FragColor=vec4(surface.rgb*occ,surface.a);
+      vec3 color=surface.rgb*occ;
+      if(dusk){
+        float sky=smoothstep(.48,.94,uv0.y);
+        vec3 graded=color*mix(vec3(.97,.78,.94),vec3(.81,.50,.88),sky)
+          +vec3(.037,.009,.064)+sky*vec3(.095,.017,.078);
+        color=mix(graded,color,smoothstep(1.,1.45,surface.a));
+      }
+      gl_FragColor=vec4(color,surface.a);
     }`);
   aoQuad.uniforms.zMap.value=world.depthTexture
   sao.uniforms.tDiffuse.value=world.texture
@@ -91,7 +100,7 @@ export function createPipeline(renderer,scene,camera,handsScene,handCamera) {
       vec4 sampleColor=texture2D(source,uv);
       vec3 c=sampleColor.rgb*smoothstep(1.001,1.16,sampleColor.a);
       float m=max(max(c.r,c.g),c.b);
-      return min(c,vec3(10.))*smoothstep(2.65,4.3,m);
+      return min(c,vec3(9.))*smoothstep(1.8,3.6,m);
     }
     void main(){
       vec2 d=texel*.88;
@@ -106,8 +115,8 @@ export function createPipeline(renderer,scene,camera,handsScene,handCamera) {
         (texture2D(source,uv0-a)+texture2D(source,uv0+a))*.316216+
         (texture2D(source,uv0-b)+texture2D(source,uv0+b))*.07027;
     }`);
-  const finish=screenMaterial({heat:{value:-1},tDiffuse:{value:null},bloom:{value:bloomTargets[0].texture},texel:{value:invSize}},`
-    uniform float heat;
+  const finish=screenMaterial({bloomStrength:{value:0},heat:{value:-1},tDiffuse:{value:null},bloom:{value:bloomTargets[0].texture},texel:{value:invSize}},`
+    uniform float heat,bloomStrength;
     uniform sampler2D tDiffuse,bloom;
     uniform vec2 texel;
     float localLuma(vec3 c){return dot(c,vec3(.299,.587,.114));}
@@ -123,7 +132,7 @@ export function createPipeline(renderer,scene,camera,handsScene,handCamera) {
       float aliasing=smoothstep(.09,.6,abs(localLuma(mean)-l)/(.12+l));
       c=mix(c,mean,.32*aliasing);
       vec2 q=uv0-.5;
-      c+=texture2D(bloom,uv0).rgb*.19;
+      if(bloomStrength>0.)c+=texture2D(bloom,uv0).rgb*bloomStrength;
       c*=1.-.25*smoothstep(.062,.49,dot(q,q));
       gl_FragColor=vec4(c,1.);
       #include <tonemapping_fragment>
@@ -133,14 +142,17 @@ export function createPipeline(renderer,scene,camera,handsScene,handCamera) {
   brightQuad.uniforms.source.value=combined.texture
   finish.uniforms.tDiffuse.value=combined.texture
   let level=0
-  function render(sigil,heat,shots,time){
+  function render(sigil,heat,shots,time,dusk){
+    sao.uniforms.dusk.value=dusk
     flame.z=0
     vortex.z=camera.aspect
     if(level<3)for(const p of shots){
       if(p.i!==0&&p.i!==4&&p.i!==6&&p.i!==14)continue
-      center.copy(p).project(camera)
+      if(p.i===4)meteorPosition(p,camera.fov,center)
+      else center.copy(p)
+      center.project(camera)
       if(Math.abs(center.z)>1)continue
-      const r=Math.min(.27,(p.i===4?4:p.i===14?2.4:1.1)/Math.max(1,-p.z))
+      const r=Math.min(.27,(p.i===4?4:p.i===14?2.4:1.1)/Math.max(1,p.i===4?-p.point.z:-p.z))
       if(r>flame.z)flame.set(.5+.5*center.x,.5+.5*center.y,r,time*12)
     }
     finish.uniforms.heat.value=heat
@@ -156,6 +168,14 @@ export function createPipeline(renderer,scene,camera,handsScene,handCamera) {
     renderer.clearDepth()
     renderer.render(handsScene,handCamera)
     renderer.autoClear=true
+    // Byte targets cannot preserve the HDR spell marker. Skip extraction
+    // and both blurs there and on the bottom two automatic quality tiers.
+    const enabled=hdr&&level<3
+    finish.uniforms.bloomStrength.value=enabled ? .32 : 0
+    if(enabled)bloom()
+    pass(finish,null)
+  }
+  function bloom(){
     const [a,b]=bloomTargets
     pass(brightQuad,a)
     const u=blurQuad.uniforms
@@ -166,7 +186,6 @@ export function createPipeline(renderer,scene,camera,handsScene,handCamera) {
       u.source.value=b.texture;u.stepUV.value.set(0,radius/a.height)
       pass(blurQuad,a)
     }
-    pass(finish,null)
   }
   function resizePipeline(){
     const size=renderer.getDrawingBufferSize(new T.Vector2());
